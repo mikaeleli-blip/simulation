@@ -36,11 +36,37 @@ namespace Simulation.EditorTools
                 {
                     if (GraphicsSettings.defaultRenderPipeline == null || !File.Exists(PipelinePath)) SetupPipeline();
                     if (!File.Exists(ScenePath)) CreateScene();
+                    CheckWorldTextures();
                     var active = SceneManager.GetActiveScene();
                     if (string.IsNullOrEmpty(active.path) && !active.isDirty) EditorSceneManager.OpenScene(ScenePath);
                 }
                 catch (Exception e) { Debug.LogException(e); }
             };
+        }
+
+        /// <summary>
+        /// On a fresh clone a texture can be imported before this editor code has compiled, with Unity's defaults
+        /// (sRGB, 2048 px). Data textures must be linear and full size, so reimport any that slipped through.
+        /// </summary>
+        [MenuItem("Simulation/Graphics/Fix World Texture Imports")]
+        public static void CheckWorldTextures()
+        {
+            foreach (var name in new[] { "albedo", "parchment", "splat", "lakedepth", "water" })
+            {
+                foreach (var guid in AssetDatabase.FindAssets(name + " t:Texture2D", new[] { "Assets/Resources/World" }))
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    if (Path.GetFileNameWithoutExtension(path).ToLowerInvariant() != name) continue;
+                    var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+                    if (ti == null) continue;
+                    bool wantSrgb = name == "albedo" || name == "parchment";
+                    if (ti.sRGBTexture != wantSrgb || ti.maxTextureSize < 8192)
+                    {
+                        Debug.Log("[Simulation] Re-importing " + path + " with world-map settings.");
+                        ti.SaveAndReimport();
+                    }
+                }
+            }
         }
 
         [MenuItem("Simulation/Open World Scene", priority = 0)]
