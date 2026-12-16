@@ -59,12 +59,12 @@ namespace Simulation.Map
         {
             if (world == null) { world = WorldData.Current; if (world == null) return; }
             float dt = Time.unscaledDeltaTime;
-            bool overUI = GUIUtility.hotControl != 0;
+            bool overUI = MapHUD.PointerOverHud(Input.mousePosition);
 
             // ---------------- zoom (towards the point under the cursor)
             float wheel = Input.mouseScrollDelta.y;
-            if (Input.GetKey(KeyCode.Equals) || Input.GetKey(KeyCode.KeypadPlus)) wheel += 6f * dt;
-            if (Input.GetKey(KeyCode.Minus) || Input.GetKey(KeyCode.KeypadMinus)) wheel -= 6f * dt;
+            if (Input.GetKey(KeyCode.Equals) || Input.GetKey(KeyCode.Plus) || Input.GetKey(KeyCode.KeypadPlus) || Input.GetKey(KeyCode.PageUp)) wheel += 6f * dt;
+            if (Input.GetKey(KeyCode.Minus) || Input.GetKey(KeyCode.KeypadMinus) || Input.GetKey(KeyCode.PageDown)) wheel -= 6f * dt;
             if (Mathf.Abs(wheel) > 0.0001f && !overUI)
             {
                 bool haveAnchor = MouseGround(out Vector3 before);

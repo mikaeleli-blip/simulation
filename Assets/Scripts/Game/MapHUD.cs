@@ -44,7 +44,7 @@ namespace Simulation.Map
 
             hoverValid = mapCam != null && mapCam.MouseGround(out hover) && world.InBounds(hover.x, hover.z);
 
-            if (rulerOn && hoverValid && GUIUtility.hotControl == 0 && Input.GetMouseButtonDown(0) && !MouseOverPanels())
+            if (rulerOn && hoverValid && Input.GetMouseButtonDown(0) && !PointerOverHud(Input.mousePosition))
             {
                 var p = new Vector2(hover.x, hover.z);
                 if (rulerStage == 0 || rulerStage == 2) { rulerA = p; rulerB = p; rulerStage = 1; }
@@ -58,12 +58,6 @@ namespace Simulation.Map
         }
 
         void ToggleRuler() { rulerOn = !rulerOn; rulerStage = 0; rulerLines.Clear(); }
-
-        bool MouseOverPanels()
-        {
-            Vector2 m = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
-            return m.y < 70 * ui || (m.x < 380 * ui && m.y > Screen.height - 300 * ui && rulerOn);
-        }
 
         // ------------------------------------------------------------------ ruler
 
@@ -114,6 +108,24 @@ namespace Simulation.Map
             buttonOn = new GUIStyle(button) { normal = { background = on, textColor = Color.white } };
         }
 
+        // panels drawn this frame (GUI coordinates), so the camera ignores clicks/scrolls over them
+        static readonly List<Rect> panels = new List<Rect>();
+        static int panelFrame = -1;
+
+        static void Panel(Rect r)
+        {
+            if (panelFrame != Time.frameCount) { panels.Clear(); panelFrame = Time.frameCount; }
+            panels.Add(r);
+        }
+
+        /// <summary>True if the screen position (pixels, origin bottom-left) is over a HUD panel.</summary>
+        public static bool PointerOverHud(Vector2 screen)
+        {
+            var g = new Vector2(screen.x, Screen.height - screen.y);
+            foreach (var r in panels) if (r.Contains(g)) return true;
+            return false;
+        }
+
         void OnGUI()
         {
             if (world == null) return;
@@ -132,7 +144,7 @@ namespace Simulation.Map
             var c = clock.Clock;
             float w = 560 * ui, h = 62 * ui;
             var r = new Rect((Screen.width - w) * 0.5f, 6 * ui, w, h);
-            GUI.Box(r, GUIContent.none, panel);
+            GUI.Box(r, GUIContent.none, panel); Panel(r);
             GUI.Label(new Rect(r.x, r.y + 2 * ui, r.width, 28 * ui), c.ToString(), title);
             float bw = 84 * ui, bx = r.x + (r.width - bw * 6 - 5 * 4 * ui) * 0.5f, by = r.y + 32 * ui;
             for (int s = 0; s < 6; s++)
@@ -150,7 +162,7 @@ namespace Simulation.Map
         void DrawToolbar()
         {
             var r = new Rect(Screen.width - 330 * ui, 6 * ui, 324 * ui, showSettings ? 170 * ui : 40 * ui);
-            GUI.Box(r, GUIContent.none, panel);
+            GUI.Box(r, GUIContent.none, panel); Panel(r);
             float x = r.x + 8 * ui, y = r.y + 7 * ui, bh = 26 * ui;
             if (GUI.Button(new Rect(x, y, 70 * ui, bh), "Ruler", rulerOn ? buttonOn : button)) ToggleRuler();
             string mode = mapCam != null ? mapCam.Mode.ToString() : "Auto";
@@ -193,7 +205,7 @@ namespace Simulation.Map
             var content = new GUIContent(sb.ToString());
             float w = 430 * ui, h = small.CalcHeight(content, w - 24 * ui) + 18 * ui;
             var r = new Rect(Screen.width - w - 8 * ui, Screen.height - h - 8 * ui, w, h);
-            GUI.Box(r, GUIContent.none, panel);
+            GUI.Box(r, GUIContent.none, panel); Panel(r);
             GUI.Label(new Rect(r.x + 12 * ui, r.y + 8 * ui, w - 24 * ui, h), content, small);
         }
 
@@ -210,7 +222,7 @@ namespace Simulation.Map
             float nice = target / p10 >= 5 ? 5 * p10 : target / p10 >= 2 ? 2 * p10 : p10;
             float px = nice / kmPerPx;
             var r = new Rect(10 * ui, Screen.height - 60 * ui, px + 24 * ui, 50 * ui);
-            GUI.Box(r, GUIContent.none, panel);
+            GUI.Box(r, GUIContent.none, panel); Panel(r);
             var bar = new Rect(r.x + 12 * ui, r.y + 30 * ui, px, 6 * ui);
             GUI.color = new Color(0.93f, 0.89f, 0.80f);
             GUI.DrawTexture(bar, white);
@@ -247,7 +259,7 @@ namespace Simulation.Map
             var content = new GUIContent(string.Join("\n", lines));
             float w2 = 380 * ui, h2 = small.CalcHeight(content, w2 - 24 * ui) + 18 * ui;
             var r = new Rect(10 * ui, Screen.height - 70 * ui - h2, w2, h2);
-            GUI.Box(r, GUIContent.none, panel);
+            GUI.Box(r, GUIContent.none, panel); Panel(r);
             GUI.Label(new Rect(r.x + 12 * ui, r.y + 8 * ui, w2 - 24 * ui, h2), content, small);
         }
 
@@ -266,7 +278,7 @@ namespace Simulation.Map
             var content = new GUIContent(t);
             float w = 640 * ui, h = small.CalcHeight(content, w - 24 * ui) + 24 * ui;
             var r = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-            GUI.Box(r, GUIContent.none, panel);
+            GUI.Box(r, GUIContent.none, panel); Panel(r);
             GUI.Label(new Rect(r.x + 12 * ui, r.y + 12 * ui, w - 24 * ui, h), content, small);
         }
 

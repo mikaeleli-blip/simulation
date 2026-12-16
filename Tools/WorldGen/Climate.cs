@@ -125,9 +125,16 @@ public sealed class Climate
         var dIn = Edt.DistanceTo(outside, w, h);            // cells from the region edge / coast
         var soft = new Grid(w, h);
         for (int i = 0; i < w * h; i++) soft.D[i] = m.D[i] > 0.5f ? 1f : 0f;
+        var wide = soft.GaussBlur(280f / km);                // the warm air mass reaches up to the great range
         soft = soft.GaussBlur(130f / km);                    // ~300 km steppe transition outside the line
         for (int i = 0; i < w * h; i++)
         {
+            float rw = M.Smooth(0.02f, 0.5f, wide.D[i]);
+            if (rw > 0)
+            {
+                if (c.TSea.D[i] < 15f) c.TSea.D[i] += (15f - c.TSea.D[i]) * 0.6f * rw;
+                c.TAmp.D[i] = M.Lerp(c.TAmp.D[i], MathF.Min(c.TAmp.D[i], 9f), 0.6f * rw);
+            }
             float r = M.Smooth(0.08f, 0.6f, soft.D[i]);
             if (r <= 0) continue;
             float core = M.Smooth(30f, 480f, dIn.D[i] * km);   // 0 at coasts/edge → 1 deep inside

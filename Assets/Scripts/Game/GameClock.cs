@@ -8,8 +8,8 @@ namespace Simulation.Map
         public static GameClock Instance { get; private set; }
         public WorldClock Clock { get; private set; }
 
-        /// <summary>Start of history: Year 1 BE, first day of the year, 06:00.</summary>
-        public long StartHour = 6;
+        /// <summary>Start of history: Year 1 BE, first day of spring (Month 4, day 1), 06:00.</summary>
+        public long StartHour = (31 + 28 + 31) * 24 + 6;
 
         void Awake()
         {
