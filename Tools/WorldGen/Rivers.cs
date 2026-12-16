@@ -152,7 +152,8 @@ public static class Rivers
                 r.Y[i] = oy[i] + tx / tl * off * endFade;
             }
             int n = r.X.Count;
-            if (n >= 2 && coast.Sdf.Bilinear(r.X[n - 1], r.Y[n - 1]) > 0 && coast.Sdf.Bilinear(r.X[n - 1], r.Y[n - 1]) < 25f)
+            // a mouth that stops just short of the sea gets a short final reach to the shore
+            if (n >= 2 && coast.Sdf.Bilinear(r.X[n - 1], r.Y[n - 1]) > 0 && coast.Sdf.Bilinear(r.X[n - 1], r.Y[n - 1]) < 6f)
             {
                 float dx = r.X[n - 1] - r.X[n - 2], dy = r.Y[n - 1] - r.Y[n - 2];
                 float l = MathF.Sqrt(dx * dx + dy * dy);
@@ -160,7 +161,7 @@ public static class Rivers
                 {
                     dx /= l; dy /= l;
                     float x = r.X[n - 1], y = r.Y[n - 1], q = r.Q[n - 1];
-                    for (int s = 0; s < 50; s++)
+                    for (int s = 0; s < 16; s++)
                     {
                         x += dx * 0.5f; y += dy * 0.5f;
                         if (x < 0 || y < 0 || x >= Cfg.W || y >= Cfg.H) break;
@@ -169,6 +170,74 @@ public static class Rivers
                 }
             }
         });
+        int before = rivers.Count;
+        var pieces = new System.Collections.Concurrent.ConcurrentBag<River>();
+        Parallel.ForEach(rivers, r => { foreach (var p in SplitToLand(r, coast)) if (p.X.Count >= 2 && Length(p) >= 3f) pieces.Add(p); });
+        rivers.Clear();
+        rivers.AddRange(pieces.OrderByDescending(p => p.Q.Count > 0 ? p.Q[^1] : 0f));
+        Log.Info($"Rivers clipped to the shore: {before} reaches → {rivers.Count} land stretches");
+    }
+
+    static float Length(River r)
+    {
+        float l = 0;
+        for (int i = 1; i < r.X.Count; i++) l += MathF.Sqrt(Sq(r.X[i] - r.X[i - 1]) + Sq(r.Y[i] - r.Y[i - 1]));
+        return l;
+    }
+
+    static bool Wet(Coast c, float x, float y)
+    {
+        if (c.Sdf.Bilinear(x, y) < 0) return true;
+        int ix = Math.Clamp((int)x, 0, Cfg.W - 1), iy = Math.Clamp((int)y, 0, Cfg.H - 1);
+        return c.Lake[iy * Cfg.W + ix] != 0;
+    }
+
+    /// <summary>
+    /// Split a river into its stretches over land. Each stretch that meets water ends (or starts) exactly on the
+    /// shoreline, so no ribbon is ever drawn out over a lake or the sea.
+    /// </summary>
+    static List<River> SplitToLand(River r, Coast c)
+    {
+        var res = new List<River>();
+        int n = r.X.Count;
+        var wet = new bool[n];
+        for (int i = 0; i < n; i++) wet[i] = Wet(c, r.X[i], r.Y[i]);
+        int k = 0;
+        while (k < n)
+        {
+            while (k < n && wet[k]) k++;
+            if (k >= n) break;
+            int s0 = k;
+            while (k < n && !wet[k]) k++;
+            int e = k;                       // first wet index after the run (or n)
+            var p = new River();
+            if (s0 > 0)
+            {
+                var (px, py) = Shore(c, r.X[s0], r.Y[s0], r.X[s0 - 1], r.Y[s0 - 1]);
+                p.X.Add(px); p.Y.Add(py); p.Q.Add(r.Q[s0]);
+            }
+            for (int i = s0; i < e; i++) { p.X.Add(r.X[i]); p.Y.Add(r.Y[i]); p.Q.Add(r.Q[i]); }
+            if (e < n)
+            {
+                var (px, py) = Shore(c, r.X[e - 1], r.Y[e - 1], r.X[e], r.Y[e]);
+                p.X.Add(px); p.Y.Add(py); p.Q.Add(r.Q[e - 1]);
+            }
+            res.Add(p);
+        }
+        return res;
+    }
+
+    /// <summary>Point on the segment land→water where the shore is crossed (bisection).</summary>
+    static (float, float) Shore(Coast c, float lx, float ly, float wx, float wy)
+    {
+        float a = 0, b = 1;
+        for (int k = 0; k < 16; k++)
+        {
+            float m = 0.5f * (a + b);
+            if (Wet(c, lx + (wx - lx) * m, ly + (wy - ly) * m)) b = m; else a = m;
+        }
+        float t = 0.5f * (a + b) + 0.02f;   // a hair past the shore so the ribbon meets the water
+        return (lx + (wx - lx) * t, ly + (wy - ly) * t);
     }
 
     /// <summary>River width in metres from discharge (hydraulic geometry).</summary>

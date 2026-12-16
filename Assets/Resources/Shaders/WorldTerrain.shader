@@ -151,15 +151,18 @@ Shader "Simulation/WorldTerrain"
                     float3 body = WaterColor(depth);
                     // see the bottom in very shallow water
                     body = lerp(SRGB(float3(0.62, 0.60, 0.50)), body, saturate(depth / 5.0 + 0.4));
-                    // waves (only visible up close)
-                    float waveFade = saturate(1.0 - viewDist / 400.0);
-                    float2 wp = posWS.xz * 1.7 + _Time.y * float2(0.05, 0.03);
-                    float w0 = VNoise(wp), wx = VNoise(wp + float2(0.03, 0)), wz = VNoise(wp + float2(0, 0.03));
-                    float2 wp2 = posWS.xz * 0.45 - _Time.y * float2(0.02, 0.035);
-                    float v0 = VNoise(wp2), vx = VNoise(wp2 + float2(0.03, 0)), vz = VNoise(wp2 + float2(0, 0.03));
-                    float3 wn = normalize(float3(-((wx - w0) + (vx - v0)) * 6.0 * waveFade, 1.0, -((wz - w0) + (vz - v0)) * 6.0 * waveFade));
+                    // waves: a few smooth directional wave trains (no noise grid, so no square glints)
+                    float waveFade = saturate(1.0 - viewDist / 300.0);
+                    float2 p2 = posWS.xz;
+                    float t = _Time.y;
+                    float2 slopeW = 0;
+                    slopeW += float2(0.80, 0.60) * cos(dot(p2, float2(0.80, 0.60)) * 7.0  - t * 0.9 + 0.0) * 0.30;
+                    slopeW += float2(-0.45, 0.89) * cos(dot(p2, float2(-0.45, 0.89)) * 11.0 - t * 1.2 + 1.7) * 0.22;
+                    slopeW += float2(0.97, -0.24) * cos(dot(p2, float2(0.97, -0.24)) * 17.0 - t * 1.6 + 4.1) * 0.15;
+                    slopeW += float2(-0.70, -0.71) * cos(dot(p2, float2(-0.70, -0.71)) * 4.0 - t * 0.6 + 2.3) * 0.25;
+                    float3 wn = normalize(float3(-slopeW.x * 0.35 * waveFade, 1.0, -slopeW.y * 0.35 * waveFade));
                     float3 H = normalize(sun.direction + V);
-                    float spec = pow(saturate(dot(wn, H)), 180.0) * 1.6 * shadow;
+                    float spec = pow(saturate(dot(wn, H)), 90.0) * 0.55 * shadow;
                     float fres = 0.02 + 0.98 * pow(1.0 - saturate(dot(wn, V)), 5.0);
                     float3 sky = SRGB(float3(0.62, 0.72, 0.84));
                     float3 wcol = body * (sun.color * (0.55 + 0.45 * saturate(dot(wn, sun.direction))) * shadow * 0.75 + amb * 0.6);
