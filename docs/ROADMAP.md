@@ -1,0 +1,25 @@
+# Roadmap
+
+## M1 – The world map (now)
+- [x] World generator: coastlines from the drawing, relief, erosion, rivers, lakes, climate, biomes
+- [x] North-African desert in the southern lobe of the great continent
+- [x] HD 3D terrain renderer with LOD, water, seasons, parchment far view
+- [x] Map camera, scale bar, terrain inspector, travel-time ruler, world clock
+- [ ] Polish pass from first look in Unity (colours, exaggeration, haze)
+
+## M2 – Settlements appear
+- Site suitability (water, soil, climate, terrain, coast)
+- First villages seeded across the world in Year 1 BE, shown as icons and labels
+- Population, food production, births/deaths per hour/day
+
+## M3 – Economy
+- Resources by biome and terrain, production chains, local markets and prices
+- Trade between settlements along real paths and travel times; roads emerge from traffic
+
+## M4 – Polities
+- Villages → towns → cities; chiefdoms, kingdoms, republics forming from conditions and triggers
+- Taxes, manpower, armies, war with marching times and supply
+
+## Later
+- Weather events, plague, famine, migration
+- Naming the world, cultures and peoples (D&D races)

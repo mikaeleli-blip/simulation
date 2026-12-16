@@ -1,0 +1,32 @@
+# Unity
+.utmp/
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+*.log
+*.blend1
+*.blend1.meta
+.vs/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.pidb
+*.booproj
+*.unityproj
+*.DotSettings.user
+sysinfo.txt
+crashlytics-build.properties
+# World generator build/output
+/Tools/WorldGen/bin/
+/Tools/WorldGen/obj/
+/Tools/WorldGen/out/
+!/Tools/WorldGen/WorldGen.csproj
