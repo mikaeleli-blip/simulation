@@ -133,14 +133,18 @@ Shader "Simulation/WorldTerrain"
                 float3 col = alb * (sun.color * ndl * shadow + amb);
 
                 // ---- water: ocean below sea level, lakes from the depth map; crisp antialiased shores
-                float fw = max(fwidth(h), 0.25);
-                float oceanMask = saturate(0.5 - h / fw);
+                // shorelines come from smooth distance fields (km), with a little sub-km wiggle up close
+                float2 shore = SAMPLE_TEXTURE2D(_WorldWater, sampler_WorldWater, uv).rg * 25.5 - 12.8;
+                float nearF = saturate(1.0 - viewDist / 220.0);
+                float shoreN = ((VNoise(posWS.xz * 6.0) - 0.5) * 0.25 + (VNoise(posWS.xz * 1.7 + 9.0) - 0.5) * 0.35) * nearF;
+                float coastKm = shore.x + shoreN, lakeKm = shore.y - shoreN * 0.6;
+                float oceanMask = saturate(0.5 - coastKm / max(fwidth(coastKm), 1e-4));
+                float lakeMask = saturate(0.5 + lakeKm / max(fwidth(lakeKm), 1e-4));
                 float lakeDepth = SAMPLE_TEXTURE2D(_WorldLake, sampler_WorldLake, uv).r * 510.0;
-                float lakeMask = saturate((lakeDepth - 1.0) / max(fwidth(lakeDepth), 0.5) + 0.5);
                 float waterMask = max(oceanMask, lakeMask);
                 if (waterMask > 0.001)
                 {
-                    float depth = lakeMask > oceanMask ? lakeDepth : max(-h, 0.0);
+                    float depth = lakeMask > oceanMask ? max(lakeDepth, lakeKm * 8.0) : max(max(-h, 0.0), -coastKm * 2.5);
                     float3 body = WaterColor(depth);
                     // see the bottom in very shallow water
                     body = lerp(alb * 0.8, body, saturate(depth / 6.0 + 0.35));
@@ -161,7 +165,7 @@ Shader "Simulation/WorldTerrain"
                     float ice = lakeMask * saturate((-2.0 - tNow) / 4.0);
                     wcol = lerp(wcol, SRGB(float3(0.82, 0.88, 0.93)) * (sun.color * ndl * shadow + amb), ice);
                     // thin bright surf line at the shore
-                    float surf = saturate(1.0 - depth / 1.5) * oceanMask * 0.35 * saturate(1.0 - viewDist / 250.0);
+                    float surf = saturate(1.0 - depth / 1.5) * oceanMask * 0.12 * saturate(1.0 - viewDist / 250.0);
                     wcol += surf;
                     col = lerp(col, wcol, waterMask);
                 }

@@ -143,6 +143,13 @@ namespace Simulation.EditorTools
                     ti.alphaSource = TextureImporterAlphaSource.None;
                     ti.textureCompression = TextureImporterCompression.CompressedHQ;
                     break;
+                case "water":
+                    ti.textureType = TextureImporterType.Default;
+                    ti.sRGBTexture = false;
+                    ti.alphaSource = TextureImporterAlphaSource.None;
+                    ti.textureCompression = TextureImporterCompression.CompressedHQ;
+                    ti.filterMode = FilterMode.Bilinear;
+                    break;
                 case "splat":
                     ti.textureType = TextureImporterType.Default;
                     ti.sRGBTexture = false;

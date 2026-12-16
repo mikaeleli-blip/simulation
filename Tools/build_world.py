@@ -20,7 +20,7 @@ subprocess.check_call([sys.executable, os.path.join(root, "Tools", "scripts", "e
 tex_dst = os.path.join(root, "Assets", "Resources", "World")
 raw_dst = os.path.join(root, "Assets", "StreamingAssets", "World")
 os.makedirs(tex_dst, exist_ok=True); os.makedirs(raw_dst, exist_ok=True)
-for name in ("albedo.jpg", "parchment.jpg", "splat.png", "lakedepth.png"):
+for name in ("albedo.jpg", "parchment.jpg", "splat.png", "lakedepth.png", "water.png"):
     shutil.copy2(os.path.join(out, "Textures", name), os.path.join(tex_dst, name))
 for name in os.listdir(os.path.join(out, "StreamingAssets", "World")):
     shutil.copy2(os.path.join(out, "StreamingAssets", "World", name), os.path.join(raw_dst, name))

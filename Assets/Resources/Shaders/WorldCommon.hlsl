@@ -7,6 +7,7 @@ TEXTURE2D(_WorldAlbedo);    SAMPLER(sampler_WorldAlbedo);
 TEXTURE2D(_WorldParchment); SAMPLER(sampler_WorldParchment);
 TEXTURE2D(_WorldSplat);     SAMPLER(sampler_WorldSplat);
 TEXTURE2D(_WorldLake);      SAMPLER(sampler_WorldLake);
+TEXTURE2D(_WorldWater);     SAMPLER(sampler_WorldWater);
 TEXTURE2D(_WorldClimT);     SAMPLER(sampler_WorldClimT);
 TEXTURE2D(_WorldClimA);     SAMPLER(sampler_WorldClimA);
 

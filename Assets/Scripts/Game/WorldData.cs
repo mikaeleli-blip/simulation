@@ -42,7 +42,7 @@ namespace Simulation.Map
         public byte[] Biomes;                     // 4096 × 2048, rows south-first
         public int BiomeW = 4096, BiomeH = 2048;
         public River[] Rivers = Array.Empty<River>();
-        public Texture2D HeightTex, ClimTSeaTex, ClimTAmpTex, Albedo, Parchment, Splat, Lake;
+        public Texture2D HeightTex, ClimTSeaTex, ClimTAmpTex, Albedo, Parchment, Splat, Lake, Water;
 
         public float MaxDisplayKm(float heightScale) => MaxH * 0.001f * heightScale;
 
@@ -85,8 +85,9 @@ namespace Simulation.Map
             w.Parchment = Resources.Load<Texture2D>("World/parchment");
             w.Splat = Resources.Load<Texture2D>("World/splat");
             w.Lake = Resources.Load<Texture2D>("World/lakedepth");
-            if (w.Albedo == null || w.Parchment == null || w.Splat == null || w.Lake == null)
-                Debug.LogError("[World] Missing textures in Assets/Resources/World (albedo, parchment, splat, lakedepth).");
+            w.Water = Resources.Load<Texture2D>("World/water");
+            if (w.Albedo == null || w.Parchment == null || w.Splat == null || w.Lake == null || w.Water == null)
+                Debug.LogError("[World] Missing textures in Assets/Resources/World (albedo, parchment, splat, lakedepth, water).");
             w.LakeDepth = ReadLake(w.Lake, w.Width, w.Height);
 
             // ---- rivers
@@ -185,6 +186,7 @@ namespace Simulation.Map
             Shader.SetGlobalTexture("_WorldParchment", Parchment);
             Shader.SetGlobalTexture("_WorldSplat", Splat);
             Shader.SetGlobalTexture("_WorldLake", Lake);
+            Shader.SetGlobalTexture("_WorldWater", Water);
             Shader.SetGlobalTexture("_WorldClimT", ClimTSeaTex);
             Shader.SetGlobalTexture("_WorldClimA", ClimTAmpTex);
             Shader.SetGlobalVector("_WorldSize", new Vector4(Width, Height, 1f / Width, 1f / Height));

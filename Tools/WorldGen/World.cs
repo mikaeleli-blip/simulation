@@ -243,6 +243,24 @@ public sealed class World
         for (int i = 0; i < W * H; i++) ld[i] = (byte)Math.Clamp((int)MathF.Ceiling(LakeDepth.D[i] / 2f), 0, 255);
         IO.WritePng(Path.Combine(tex, "lakedepth.png"), ld, W, H, 1);
 
+        // shoreline distance fields (smooth coasts at any zoom): R = coast (+land), G = lakes (+inside), 0.1 km steps around 128
+        {
+            var lakeIn = new bool[W * H];
+            for (int i = 0; i < W * H; i++) lakeIn[i] = Coast.Lake[i] != 0;
+            var lsdf = Edt.Signed(lakeIn, W, H);
+            var wpx = new byte[W * H * 3];
+            Parallel.For(0, H, y =>
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    int i = y * W + x;
+                    wpx[i * 3] = (byte)Math.Clamp((int)MathF.Round(128f + Coast.Sdf.D[i] * 10f), 0, 255);
+                    wpx[i * 3 + 1] = (byte)Math.Clamp((int)MathF.Round(128f + lsdf.D[i] * 10f), 0, 255);
+                }
+            });
+            IO.WritePng(Path.Combine(tex, "water.png"), wpx, W, H, 3);
+        }
+
         Rivers.WriteJson(Path.Combine(sa, "rivers.json"), RiverList);
 
         // climate for the simulation (1024 x 512, 8 km cells), float32 rows SOUTH-first
