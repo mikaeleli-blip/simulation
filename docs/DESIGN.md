@@ -30,7 +30,7 @@
 - Seasons are visible: snow cover and dormant vegetation follow the real temperature at each place and day.
 
 ## Time
-- 1 hour per tick. 24 h days, 365-day year, 12 months (placeholder names). Starts Year 1 BE, day 1, 06:00.
+- 1 hour per tick. 24 h days, 365-day year, 12 months (placeholder names). Starts Year 1 BE, first day of spring (Month 4, day 1), 06:00.
 - Speeds: paused, 1 hour/s, 6 hours/s, 1 day/s, 1 week/s, 1 month/s.
 
 ## Travel (realistic, no roads yet)
