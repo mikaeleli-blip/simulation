@@ -142,12 +142,15 @@ Shader "Simulation/WorldTerrain"
                 float lakeMask = saturate(0.5 + lakeKm / max(fwidth(lakeKm), 1e-4));
                 float lakeDepth = SAMPLE_TEXTURE2D(_WorldLake, sampler_WorldLake, uv).r * 510.0;
                 float waterMask = max(oceanMask, lakeMask);
+                // beaches: a thin smooth sand strip along low, gentle shores
+                float beach = (1.0 - smoothstep(0.08, 0.45, coastKm)) * (1.0 - smoothstep(4.0, 25.0, h)) * (1.0 - smoothstep(0.03, 0.12, slope));
+                col = lerp(col, SRGB(float3(0.84, 0.79, 0.64)) * (sun.color * ndl * shadow + amb), beach * 0.8 * (1.0 - waterMask));
                 if (waterMask > 0.001)
                 {
                     float depth = lakeMask > oceanMask ? max(lakeDepth, lakeKm * 8.0) : max(max(-h, 0.0), -coastKm * 2.5);
                     float3 body = WaterColor(depth);
                     // see the bottom in very shallow water
-                    body = lerp(alb * 0.8, body, saturate(depth / 6.0 + 0.35));
+                    body = lerp(SRGB(float3(0.62, 0.60, 0.50)), body, saturate(depth / 5.0 + 0.4));
                     // waves (only visible up close)
                     float waveFade = saturate(1.0 - viewDist / 400.0);
                     float2 wp = posWS.xz * 1.7 + _Time.y * float2(0.05, 0.03);
@@ -172,7 +175,7 @@ Shader "Simulation/WorldTerrain"
 
                 // ---- aerial perspective
                 float haze = 1.0 - exp(-viewDist * _HazeDensity);
-                col = lerp(col, SRGB(float3(0.64, 0.72, 0.80)), haze * 0.85);
+                col = lerp(col, SRGB(float3(0.64, 0.72, 0.80)), haze * 0.7);
 
                 // ---- parchment map
                 float3 paper = SAMPLE_TEXTURE2D(_WorldParchment, sampler_WorldParchment, uv).rgb;

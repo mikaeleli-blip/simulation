@@ -176,6 +176,33 @@ public static class Bake
                 }
             }
         });
+        // shoreline: water texels next to land take the land colour, so bilinear filtering never puts a blocky
+        // sandy fringe on the land side; the shader draws the true (smooth) shore from the distance field
+        {
+            var isWater = new bool[W * H];
+            for (int i = 0; i < W * H; i++) isWater[i] = h.D[i] < 0 || w.Coast.Lake[i] != 0;
+            var filled = new bool[W * H];
+            for (int i = 0; i < W * H; i++) filled[i] = !isWater[i];
+            for (int pass = 0; pass < 4; pass++)
+            {
+                var next = (bool[])filled.Clone();
+                Parallel.For(1, H - 1, y =>
+                {
+                    for (int x = 1; x < W - 1; x++)
+                    {
+                        int i = y * W + x;
+                        if (filled[i]) continue;
+                        int r = 0, g = 0, b = 0, n = 0;
+                        foreach (int j in new[] { i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1 })
+                            if (filled[j]) { r += albedo[j * 3]; g += albedo[j * 3 + 1]; b += albedo[j * 3 + 2]; n++; }
+                        if (n == 0) continue;
+                        albedo[i * 3] = (byte)(r / n); albedo[i * 3 + 1] = (byte)(g / n); albedo[i * 3 + 2] = (byte)(b / n);
+                        next[i] = true;
+                    }
+                });
+                filled = next;
+            }
+        }
         File.WriteAllBytes(Path.Combine(outDir, "albedo.rgb"), albedo);
         IO.WritePng(Path.Combine(tex, "splat.png"), splat, W / 2, H / 2, 4);
         // biome map for the simulation: 4096 x 2048, rows south-first
