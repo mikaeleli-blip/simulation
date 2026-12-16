@@ -85,7 +85,7 @@ Shader "Simulation/WorldTerrain"
                 float3 n = normalize(float3(-(hr - hl) * ex, 1.0, -(hu - hd) * ex));
                 float slope = length(float2(hr - hl, hu - hd)) / (2000.0 * kmStep);
 
-                float4 splat = SAMPLE_TEXTURE2D(_WorldSplat, sampler_WorldSplat, uv);   // forest, rock, snow, aridity
+                float4 splat = SAMPLE_TEXTURE2D(_WorldSplat, sampler_WorldSplat, uv);   // forest, rock, snow, sand seas
                 float3 alb = SAMPLE_TEXTURE2D(_WorldAlbedo, sampler_WorldAlbedo, uv).rgb;
 
                 // ---- close-up detail: canopy, meadow and rock texture finer than the 1 km colour map
@@ -102,10 +102,10 @@ Shader "Simulation/WorldTerrain"
                     k *= lerp(1.0, 0.88 + 0.24 * meadow, (1.0 - forest) * detail);
                     k *= lerp(1.0, 0.78 + 0.45 * rockN, rock * detail);
                     alb *= k;
-                    // dune ripples in sand seas
-                    float arid = splat.a;
-                    float ripple = sin((km.x + km.y) * 9.0 + VNoise(km * 0.8) * 6.0) * 0.5 + 0.5;
-                    alb *= lerp(1.0, 0.9 + 0.2 * ripple, arid * (1.0 - rock) * detail * 0.7);
+                    // small dunes on the sand seas (the big linear dunes are in the heightmap)
+                    float sandSea = splat.a;
+                    float ripple = sin((km.x + km.y) * 6.0 + VNoise(km * 0.6) * 4.0) * 0.5 + 0.5;
+                    alb *= lerp(1.0, 0.94 + 0.12 * ripple, sandSea * (1.0 - rock) * detail * 0.6);
                     // bump from the same noise so close terrain has relief inside each heightmap texel
                     float e = 0.02;
                     float b0 = Fbm3(km * 3.0), bx = Fbm3((km + float2(e, 0)) * 3.0), bz = Fbm3((km + float2(0, e)) * 3.0);

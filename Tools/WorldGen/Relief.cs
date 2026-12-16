@@ -32,7 +32,7 @@ public static class Relief
         var distCoast = Edt.DistanceTo(sea, w, h);   // cells
 
         // inked mountain ranges from the source map → broad uplift envelope
-        var glyph = src.Glyph.Resample(w, h).GaussBlur(MathF.Max(1f, 13f / km));
+        var glyph = src.Glyph.Resample(w, h).GaussBlur(MathF.Max(1f, 9f / km));
         float gmax = 0; foreach (var v in glyph.D) gmax = MathF.Max(gmax, v);
         var broad = src.Glyph.Resample(w, h).GaussBlur(60f / km);   // foothills around the drawn ranges
         float bmax = 0; foreach (var v in broad.D) bmax = MathF.Max(bmax, v);
@@ -46,28 +46,30 @@ public static class Relief
                 float X = (x + 0.5f) * km, Y = (y + 0.5f) * km;   // km
                 float dc = distCoast.D[i] * km;
                 // base continental uplift: low plains, gently varying
-                float u = 0.035f * (0.55f + 0.9f * M.Clamp01(0.5f + 0.5f * nz.Fbm(X / 900f, Y / 900f, 3)));
+                float u = 0.016f * (0.5f + 1.0f * M.Clamp01(0.5f + 0.5f * nz.Fbm(X / 900f, Y / 900f, 3)));
                 // uplands / plateaus
-                float hl = M.Smooth(0.12f, 0.55f, nz.Fbm(X / 1300f + 40f, Y / 1300f - 13f, 4));
-                u += 0.2f * hl;
+                // scattered uplands (Massif Central / Mittelgebirge-like), not whole plateaus
+                float hl = M.Smooth(0.25f, 0.6f, nz.Fbm(X / 900f + 40f, Y / 900f - 13f, 4));
+                u += 0.085f * hl;
                 // the drawn ranges
-                float g = M.Clamp01(glyph.D[i] / (gmax * 0.6f));
-                g = MathF.Pow(g, 1.15f);
-                u += 0.9f * g;
-                u += 0.2f * M.Clamp01(broad.D[i] / (bmax * 0.45f));
+                // the drawn ranges: narrow chains (Alps-like), only a light skirt of foothills
+                float g = M.Clamp01(glyph.D[i] / (gmax * 0.55f));
+                g = MathF.Pow(g, 1.5f);
+                u += 0.85f * g;
+                u += 0.05f * M.Clamp01(broad.D[i] / (bmax * 0.5f));
                 // procedural major ranges: sinuous belts where a low-frequency field crosses zero
                 float wx = 180f * nz.Fbm(X / 1500f + 3f, Y / 1500f, 3), wy = 180f * nz.Fbm(X / 1500f - 9f, Y / 1500f + 4f, 3);
                 float n1 = nz.Fbm((X + wx) / 2600f + 11f, (Y + wy) / 2600f - 7f, 4);
-                float belt1 = 1f - M.Smooth(0.0f, 0.075f, MathF.Abs(n1));
+                float belt1 = 1f - M.Smooth(0.0f, 0.05f, MathF.Abs(n1));
                 float act1 = M.Smooth(-0.05f, 0.35f, nz.Fbm(X / 1700f + 100f, Y / 1700f + 50f, 3));
                 float n2 = nz.Fbm((X - wy) / 1100f - 21f, (Y + wx) / 1100f + 5f, 4);
-                float belt2 = 1f - M.Smooth(0.0f, 0.06f, MathF.Abs(n2));
+                float belt2 = 1f - M.Smooth(0.0f, 0.045f, MathF.Abs(n2));
                 float act2 = M.Smooth(0.0f, 0.4f, nz.Fbm(X / 1200f - 70f, Y / 1200f + 20f, 3));
-                u += 0.62f * belt1 * act1 * (1f - 0.6f * g) + 0.3f * belt2 * act2 * (1f - 0.7f * g);
+                u += 0.36f * belt1 * act1 * (1f - 0.8f * g) + 0.12f * belt2 * act2 * (1f - 0.8f * g);
                 // coastal ranges on some coasts (active margins)
                 float cb = M.Smooth(30f, 110f, dc) * (1f - M.Smooth(140f, 320f, dc));
                 float cact = M.Smooth(0.15f, 0.45f, nz.Fbm(X / 1900f + 300f, Y / 1900f - 200f, 3));
-                u += 0.45f * cb * cact;
+                u += 0.28f * cb * cact;
                 // coasts themselves stay low
                 u *= 0.35f + 0.65f * M.Smooth(0f, 70f, dc);
                 U.D[i] = outlet[i] ? 0 : u;

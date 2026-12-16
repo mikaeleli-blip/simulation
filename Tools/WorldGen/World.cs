@@ -12,6 +12,7 @@ public sealed class World
     public Climate Climate;
     public List<River> RiverList;
     public Grid RiverCover;
+    public Grid Sand;                // 8K 0..1 sand-sea (erg) cover, shared by relief and colour
     public Grid Macro;
 
     public static World Build(SourceMap src, Coast coast, Grid macro, int seed, string outDir, Grid desertMask = null)
@@ -79,7 +80,7 @@ public sealed class World
 
         // ---------------------------------------------------------------- climate (coarse) & rivers
         w.Climate = Climate.Build(h, coast.Land, 2048, 1024, seed, desertMask);
-        Desertify(h, coast, w.Climate, seed);
+        w.Sand = Desertify(h, coast, w.Climate, seed);
         var drain = RebuildDrainage(macro, coast);
         var (rivers, _) = Rivers.Extract(macro, drain.d, drain.outlet, w.Climate, coast);
         Rivers.ToWorld(rivers, coast);
@@ -131,15 +132,16 @@ public sealed class World
     /// Arid landscapes are not rain-carved: flatten them into plateaus with escarpments, keep big massifs,
     /// and raise linear megadunes (draa) in the sand seas, aligned with the NE trade winds.
     /// </summary>
-    static void Desertify(Grid h, Coast coast, Climate cl, int seed)
+    static Grid Desertify(Grid h, Coast coast, Climate cl, int seed)
     {
         int W = Cfg.W, H = Cfg.H;
         var landH = h.Clone();
         for (int i = 0; i < landH.D.Length; i++) if (landH.D[i] < 0) landH.D[i] = 0;
         var hb = landH.GaussBlur(25f);
+        var hbig = landH.Downsample(8).GaussBlur(110f / 8f);   // continental-scale basins
         var h3 = landH.GaussBlur(2.5f);
-        var ergNoise = new Noise(seed + 4242);   // same noise as the colour bake
         var nz = new Noise(seed + 515);
+        var sandG = new Grid(W, H);
         int touched = 0;
         Parallel.For(0, H, y =>
         {
@@ -155,20 +157,24 @@ public sealed class World
                 float AI = P / MathF.Max(160f, 360f + 42f * T);
                 float dw = M.Smooth(0.45f, 0.16f, AI) * M.Smooth(2f, 18f, sdf);
                 if (dw <= 0) continue;
-                float hot = M.Smooth(18f, 26f, T);
-                float erg = Bake.Erg(ergNoise, x, y, hot, AI);
                 float b = hb.D[i];
+                // sand seas gather in the basins of the driest, hottest country
+                float basin = M.Clamp01(0.5f + (hbig.Bilinear(x / 8f, y / 8f) - b) / 140f);
+                float ergN = 0.5f + 0.5f * nz.Fbm(x / 230f + 50f, y / 230f - 9f, 3);
+                float erg = M.Smooth(0.42f, 0.62f, 0.45f * basin + 0.55f * ergN) * M.Smooth(0.2f, 0.07f, AI) * (1f - M.Smooth(500f, 1100f, b));
+                sandG.D[i] = erg;
                 // plateaus: wide flat steps with short steep risers (escarpments)
                 float step = 110f + 70f * M.Clamp01(0.5f + 0.5f * nz.Fbm(x / 300f, y / 300f, 2));
                 float v = (b + 25f * nz.Fbm(x / 20f, y / 20f, 3)) / step;
                 float terr = (MathF.Floor(v) + M.Smooth(0.72f, 0.95f, v - MathF.Floor(v))) * step;
-                float plain = M.Lerp(b, terr, 0.7f * (1f - erg));
+                float plain = M.Lerp(b, terr, 0.6f * (1f - erg));
                 float rough = (z - h3.D[i]) * 0.3f + (h3.D[i] - b) * 0.22f;
-                // longitudinal dunes NE→SW, wavy, sharp-crested
-                float u = (x + y) * 0.7071f;
-                float ph = u / 4.2f * 6.2832f + 5f * nz.Fbm(x / 45f + 7f, y / 45f, 3);
-                float prof = MathF.Pow(0.5f + 0.5f * MathF.Sin(ph), 2.5f);
-                float dunes = erg * (45f + 70f * M.Clamp01(0.5f + nz.Fbm(x / 90f - 3f, y / 90f, 2))) * prof;
+                // dunes: mostly NE→SW linear ridges, with spacing and direction drifting across the erg
+                const float ang = 0.785f;   // trade winds from the NE (a position-dependent angle makes moiré whorls)
+                float u = x * MathF.Cos(ang) + y * MathF.Sin(ang);
+                float ph = u / 7.0f * 6.2832f + 2.4f * nz.Fbm(x / 90f + 7f, y / 90f, 3) + 0.6f * nz.Fbm(x / 18f, y / 18f, 2);
+                float prof = MathF.Pow(0.5f + 0.5f * MathF.Sin(ph), 2.2f);
+                float dunes = erg * (18f + 26f * M.Clamp01(0.5f + nz.Fbm(x / 90f - 3f, y / 90f, 2))) * prof;
                 float nh = MathF.Max(0.8f, plain + rough + dunes);
                 // big massifs keep their shape (they would be bare rock mountains)
                 float keep = M.Smooth(700f, 1600f, b);
@@ -178,6 +184,7 @@ public sealed class World
             }
         });
         Log.Info($"Desert relief: {touched:N0} km² reshaped");
+        return sandG;
     }
 
     static readonly Noise warpNoise = new Noise(31337);

@@ -11,15 +11,18 @@
 - Shape: the hand-drawn multi-continent map (`Tools/WorldGen/source_map.png`). Names come later.
 - Size: **8,192 × 4,096 km**. Heightmap 8192 × 4096, **1 km per texel**. Unity units are kilometres.
 - Latitude: 67°N at the top edge to 30°N at the bottom — cold north, warm south.
-- Relief: the inked mountain glyphs become the great ranges; extra ranges, uplands and coastal ranges are
-  procedural. Shaped by stream-power erosion (tectonic uplift vs. river incision) on 8 → 4 → 2 km grids,
-  domain-warped and detailed to 1 km. Highest peaks ~5.9 km; median land ~320 m.
-- Climate: westerlies north of ~37°N, easterly trades south of ~33°N, a dry subtropical belt in between,
-  moisture swept along the wind with orographic rain and rain shadows. Lapse rate 6.5 °C/km.
+- Relief: the inked mountain glyphs become narrow, Alps-like ranges; the land between is mostly lowland and
+  rolling hills (the great continent's middle reads like France → Poland, median ~180 m). Extra uplands and a
+  few coastal ranges are procedural. Shaped by stream-power erosion on 8 → 4 → 2 km grids, domain-warped and
+  detailed to 1 km. Highest peaks ~5.3 km; median land ~140 m.
+- Climate: a mild world. ~50°N feels like France/Poland, the great continent's east (~56°N) like East Asia
+  (green, wetter, monsoon rain from the east), and the far north (62–67°N) is frozen tundra and taiga.
+  Westerlies north of ~37°N, trades south of ~33°N, orographic rain and rain shadows, lapse rate 6.5 °C/km.
 - **The southern desert** (painted region, `regions/desert.png`): North-African climate — Tunis/Tripoli-like
-  coasts (~19 °C, 300–450 mm), Saharan core (~29 °C mean, ~10 mm/yr), sand seas with megadunes, rocky plateaus,
-  salt flats. Rivers crossing it lose water like the Nile.
-- Rivers: rain-weighted drainage (Fu–Budyko runoff), discharge in m³/s; ~2,900 reaches, ~174,000 km.
+  coasts (~19 °C, 300–450 mm), Saharan core (~29 °C mean, ~10 mm/yr). Sand seas sit in the basins with
+  NE–SW linear dunes; gravel plains and rocky plateaus elsewhere; a wide steppe / dry-woodland belt grades
+  into the forests. Rivers crossing it lose water like the Nile.
+- Rivers: rain-weighted drainage (Fu–Budyko runoff), discharge in m³/s; ~2,600 reaches, ~167,000 km.
 - Biomes: glacier, tundra, boreal/temperate/rain forest, grassland, steppe, Mediterranean, desert, subtropical
   forest, savanna, wetland, alpine, coast. Forests start untouched (year 1).
 

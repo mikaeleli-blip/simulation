@@ -79,47 +79,57 @@ public static class Bake
                 }
                 else
                 {
-                    // ---- ground cover by aridity and temperature
-                    // deserts: dune seas, rocky plateaus and gravel plains at different scales
-                    float dv = nz.Fbm(x / 90f + 20f, y / 90f, 4);
+                    // ---- aridity, jittered so biome edges wander naturally instead of tracing climate contours
+                    float AIj = AI * (1f + 0.22f * nz.Fbm(x / 85f + 31f, y / 85f - 17f, 4) + 0.06f * nz.Fbm(x / 12f, y / 12f, 3));
                     float hot = M.Smooth(18f, 26f, T);
-                    // ergs (sand seas) in the hottest, driest core; hamada (rock plateau) and serir (gravel) elsewhere
-                    float erg = Erg(nz, x, y, hot, AI);
-                    C3 sandC = L(Sand, new C3(222, 178, 122), hot);
-                    C3 rockC = L(DesertRock, new C3(150, 104, 74), hot);
-                    C3 g = L(rockC, new C3(158, 140, 116), M.Smooth(0.05f, 0.45f, nz.Fbm(x / 70f - 4f, y / 70f + 7f, 4)));
-                    g = L(g, new C3(92, 82, 72), M.Smooth(0.35f, 0.6f, nz.Fbm(x / 120f + 13f, y / 120f, 3)) * 0.6f); // dark basalt plateaus
-                    g = L(g, sandC, erg);
-                    // salt flats (chotts) in flat low basins of the desert
-                    float salt = M.Smooth(0.0035f, 0.001f, slope) * M.Smooth(-40f, 60f, b40.D[i] - zl) * M.Smooth(0.25f, 0.55f, nz.Fbm(x / 22f, y / 22f, 3));
-                    g = L(g, new C3(232, 226, 212), salt * (1f - M.Smooth(0.06f, 0.2f, AI)));
-                    g = Mul(g, 0.93f + 0.14f * M.Clamp01(0.5f + nz.Fbm(x / 6f, y / 6f, 3)));
-                    g = L(g, Steppe, M.Smooth(0.12f, 0.3f, AI));
-                    g = L(g, GrassDry, M.Smooth(0.3f, 0.55f, AI));
-                    g = L(g, GrassTemp, M.Smooth(0.55f, 0.95f, AI));
-                    g = L(g, GrassLush, M.Smooth(0.95f, 1.6f, AI));
+
+                    // ---- desert ground: gravel plains (reg), rocky plateaus (hamada) on higher/rougher ground,
+                    //      sand seas (erg) in the basins (from the relief step), a few salt pans
+                    float sand = w.Sand != null ? w.Sand.D[i] : 0f;
+                    float rough = M.Clamp01(M.Smooth(0.03f, 0.14f, slope) + 0.6f * M.Smooth(250f, 900f, zl - b40.D[i] * 0.5f));
+                    rough = M.Clamp01(rough + 0.25f * nz.Fbm(x / 60f - 4f, y / 60f + 7f, 3));
+                    C3 reg = L(new C3(200, 178, 138), new C3(204, 176, 132), hot);
+                    C3 hamada = L(new C3(160, 134, 104), new C3(158, 124, 94), hot);
+                    C3 dune = L(new C3(226, 204, 158), new C3(230, 196, 146), hot);
+                    C3 g = L(reg, hamada, rough * 0.85f);
+                    g = L(g, dune, sand);
+                    float salt = M.Smooth(0.003f, 0.0008f, slope) * M.Smooth(-20f, 60f, b40.D[i] - zl) * M.Smooth(0.35f, 0.6f, nz.Fbm(x / 22f, y / 22f, 3));
+                    g = L(g, new C3(226, 222, 208), salt * 0.7f * (1f - M.Smooth(0.06f, 0.18f, AI)) * (1f - sand));
+                    g = Mul(g, 0.965f + 0.07f * M.Clamp01(0.5f + nz.Fbm(x / 9f, y / 9f, 3)));
+
+                    // ---- a long, soft ramp: desert → semi-desert scrub → steppe → dry grass → meadow → lush
+                    g = L(g, new C3(182, 166, 126), M.Smooth(0.10f, 0.26f, AIj));     // semi-desert
+                    g = L(g, Steppe, M.Smooth(0.20f, 0.40f, AIj));
+                    g = L(g, GrassDry, M.Smooth(0.34f, 0.62f, AIj));
+                    g = L(g, GrassTemp, M.Smooth(0.55f, 0.95f, AIj));
+                    g = L(g, GrassLush, M.Smooth(0.95f, 1.6f, AIj));
+                    // scattered shrubs darken semi-arid ground a little (fine grain, no blotches)
+                    float shrub = M.Smooth(0.12f, 0.3f, AIj) * (1f - M.Smooth(0.55f, 0.9f, AIj));
+                    g = Mul(g, 1f - 0.08f * shrub * M.Clamp01(0.5f + nz.Fbm(x / 3f + 5f, y / 3f, 2)));
                     float warm = M.Smooth(12f, 19f, T);
-                    g = L(g, new C3(g.r * 1.06f + 6, g.g * 1.02f + 2, g.b * 0.9f), warm * 0.6f);
+                    g = L(g, new C3(g.r * 1.05f + 5, g.g * 1.02f + 2, g.b * 0.92f), warm * 0.5f);
+                    // Mediterranean coasts: an olive tint, smooth
+                    float med = M.Smooth(13f, 17f, T) * M.Smooth(0.25f, 0.45f, AIj) * (1f - M.Smooth(0.8f, 1.15f, AIj)) * M.Smooth(160f, 30f, sdf);
+                    g = L(g, new C3(122, 124, 86), med * 0.35f);
                     float tundra = 1f - M.Smooth(7.5f, 10.5f, Tsum);
                     g = L(g, TundraC, tundra);
                     // wetlands on flat, low, wet ground near rivers and coasts
-                    float maquis = M.Smooth(13f, 17f, T) * M.Smooth(0.22f, 0.42f, AI) * (1f - M.Smooth(0.75f, 1.1f, AI))
-                                   * M.Smooth(-0.15f, 0.3f, nz.Fbm(x / 14f + 2f, y / 14f, 3) + 0.15f * nz.Perlin(x / 2.5f, y / 2.5f));
-                    g = L(g, new C3(100, 102, 70), maquis * 0.45f * M.Smooth(140f, 40f, sdf));
                     float wet = M.Smooth(0.004f, 0.0012f, slope) * M.Smooth(90f, 15f, zl) * M.Smooth(0.85f, 1.3f, AI)
                                 * M.Clamp01(riverNear.D[i] * 3f + M.Smooth(12f, 2f, sdf)) * M.Smooth(-0.1f, 0.25f, nz.Fbm(x / 12f, y / 12f, 3));
                     g = L(g, Marsh, wet * 0.8f);
 
-                    // ---- forests: climate suitability × patchy cover
-                    float fc = M.Smooth(0.5f, 0.95f, AI) * M.Smooth(9.5f, 12.5f, Tsum);
-                    // regional character (great forests vs open country) × patches × ragged edges
+                    // ---- forests: canopy can only be as dense as the climate allows, so dry country gets
+                    //      open woodland that fades out gradually instead of dark patches next to sand
+                    float cover = M.Smooth(0.42f, 1.05f, AIj) * M.Smooth(9.5f, 12.5f, Tsum);
                     float regional = nz.Fbm(x / 320f + 70f, y / 320f - 30f, 3);
                     float fN = 0.65f * nz.Fbm(x / 45f, y / 45f, 4) + 0.25f * nz.Fbm(x / 9f + 9f, y / 9f, 3) + 0.1f * nz.Perlin(x / 2f, y / 2f);
                     float steep = M.Smooth(0.45f, 0.95f, slope);
                     float hills = 0.14f * M.Smooth(0.015f, 0.1f, slope) - 0.1f * M.Smooth(0.004f, 0.0006f, slope);
-                    float gallery = riverNear.D[i] * (1f - fc) * M.Smooth(0.25f, 0.5f, AI) * 1.5f;
-                    forest = M.Smooth(0.5f, 0.6f, fc * 0.55f + 0.5f * regional + 0.42f * fN + hills - steep * 0.5f + gallery);
-                    if (fc < 0.05f && gallery < 0.05f) forest = 0;
+                    float gallery = riverNear.D[i] * (1f - cover) * M.Smooth(0.25f, 0.5f, AI) * 1.2f;
+                    float fc = cover;
+                    forest = M.Smooth(0.4f, 0.66f, cover * 0.55f + 0.5f * regional + 0.42f * fN + hills - steep * 0.5f + gallery);
+                    forest *= 0.3f + 0.7f * MathF.Max(cover, gallery);
+                    if (cover < 0.02f && gallery < 0.05f) forest = 0;
                     forest *= 1f - wet * 0.6f;
                     float conifer = MathF.Max(1f - M.Smooth(2f, 8.5f, T), M.Smooth(900f, 1700f, zl) * 0.8f);
                     C3 fcCol = L(ForestDec, ForestCon, conifer);
@@ -131,10 +141,10 @@ public static class Bake
 
                     // ---- bare rock on steep slopes, above the tree line and in deserts
                     float alpine = M.Smooth(8f, 3f, Tsum) * 0.6f;
-                    float desertRock = (1f - M.Smooth(0.2f, 0.45f, AI)) * M.Smooth(0.12f, 0.35f, slope);
+                    float desertRock = (1f - M.Smooth(0.2f, 0.45f, AI)) * M.Smooth(0.15f, 0.4f, slope);
                     rock = MathF.Max(M.Smooth(0.42f, 0.85f, slope), MathF.Max(alpine, desertRock));
                     C3 rc = L(Rock, RockDark, M.Clamp01(0.5f + 0.8f * nz.Fbm(x / 7f, y / 7f, 3)));
-                    rc = L(rc, DesertRock, (1f - M.Smooth(0.3f, 0.6f, AI)) * 0.7f);
+                    rc = L(rc, new C3(150, 122, 96), (1f - M.Smooth(0.3f, 0.6f, AI)) * 0.7f);
                     col = L(col, rc, rock * (1f - forest * 0.7f));
 
                     // ---- snow and ice
@@ -171,7 +181,7 @@ public static class Bake
                     splat[si * 4] = (byte)(forest * 255);
                     splat[si * 4 + 1] = (byte)(rock * 255);
                     splat[si * 4 + 2] = (byte)(snow * 255);
-                    splat[si * 4 + 3] = (byte)((1f - M.Smooth(0.2f, 0.9f, AI)) * 255);
+                    splat[si * 4 + 3] = (byte)((w.Sand != null ? w.Sand.D[i] : 0f) * 255);   // sand seas (dune detail in the shader)
                     biome[si] = (byte)bio;
                 }
             }
