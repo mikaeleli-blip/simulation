@@ -43,10 +43,14 @@ namespace Simulation
 
         public void TogglePause() => SetSpeed(Paused ? lastSpeed : 0);
 
-        /// <summary>Advance by real time. Returns hours advanced this frame.</summary>
+        /// <summary>
+        /// Advance by real time. Returns hours advanced this frame. A long frame (the simulation is busy) advances at
+        /// most 1/15 s worth of hours, so the game slows down instead of falling further and further behind.
+        /// </summary>
         public int Advance(double realSeconds)
         {
             if (Paused) return 0;
+            realSeconds = Math.Min(realSeconds, 1.0 / 15.0);
             fraction += realSeconds * SpeedHoursPerSecond[Speed];
             int whole = (int)Math.Floor(fraction);
             fraction -= whole;

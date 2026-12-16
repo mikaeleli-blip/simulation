@@ -16,6 +16,13 @@ for (int i = 0; i < args.Length; i++)
 Directory.CreateDirectory(outDir);
 Log.Info($"WorldGen: source={source} out={outDir} seed={seed}");
 
+if (stage == "weather" || stage == "validate")
+{
+    if (stage == "weather") WeatherCalib.Run(outDir, seed);
+    WeatherCalib.Validate(outDir, seed);
+    return;
+}
+
 var src = SourceMap.Load(source);
 var coast = Coast.Build(src, seed);
 string cache = Path.Combine(outDir, "cache_macro.f32");
@@ -43,4 +50,5 @@ if (File.Exists(desertPath))
 var world = World.Build(src, coast, macro, seed, outDir, desert);
 world.Export(outDir, seed);
 Bake.Run(world, outDir, seed);
+WeatherCalib.Run(outDir, seed);
 Log.Info("Done.");

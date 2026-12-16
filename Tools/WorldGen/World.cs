@@ -283,6 +283,10 @@ public sealed class World
         WriteClim("climate_tsea.f32", Climate.TSea);
         WriteClim("climate_tamp.f32", Climate.TAmp);
         WriteClim("climate_precip.f32", Climate.Precip);
+        WriteClim("climate_ocean.f32", Climate.Ocean);
+        WriteClim("climate_monsoon.f32", Climate.Monsoon);
+        WriteClim("climate_pcos.f32", Climate.PCos);
+        WriteClim("climate_psin.f32", Climate.PSin);
 
         var ci = CultureInfo.InvariantCulture;
         var sb = new StringBuilder();

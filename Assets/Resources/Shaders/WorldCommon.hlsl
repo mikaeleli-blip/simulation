@@ -60,6 +60,59 @@ float Fbm3(float2 p)
     return VNoise(p) * 0.55 + VNoise(p * 2.13 + 17.1) * 0.3 + VNoise(p * 4.37 - 5.3) * 0.15;
 }
 
+// ---------------------------------------------------------------- weather (set by WeatherSystem)
+// _WeatherOn stays 0 until the weather model has warmed up; shaders then fall back to the average climate.
+TEXTURE2D(_WeatherState);   SAMPLER(sampler_WeatherState);    // snow cover, soil water, thirst, land  (16 km)
+TEXTURE2D(_WeatherElev);    SAMPLER(sampler_WeatherElev);     // average land height of each 16 km cell, metres
+TEXTURE2D(_WeatherOverlay); SAMPLER(sampler_WeatherOverlay);  // map overlay colours (sRGB) + alpha
+TEXTURE2D(_WeatherCloudA);  SAMPLER(sampler_WeatherCloudA);   // cloud cover, rain, snowiness (32 km), two moments
+TEXTURE2D(_WeatherCloudB);
+float _WeatherOn;
+float _WeatherCloudLerp;
+float _OverlayStrength;
+float _CloudLayer;          // 0..1 visibility of the cloud sheet
+float _CloudShadows;        // 0/1
+float _CloudHeight;         // display height of the cloud sheet (km)
+float4 _CloudDrift;         // noise-space x shifts: westerlies, trade winds, and slower copies of both
+float4 _WorldLat;           // latitude at the south and north edges
+
+float4 CloudField(float2 uv)
+{
+    float4 a = SAMPLE_TEXTURE2D_LOD(_WeatherCloudA, sampler_WeatherCloudA, uv, 0);
+    float4 b = SAMPLE_TEXTURE2D_LOD(_WeatherCloudB, sampler_WeatherCloudA, uv, 0);
+    return lerp(a, b, _WeatherCloudLerp);
+}
+
+// value-noise fbm whose octaves are exact powers of two, so it repeats every 289 units (the drift wraps there)
+float CloudNoise(float2 p)
+{
+    return (VNoise(p) * 0.5 + VNoise(p * 2.0 + 17.0) * 0.25 + VNoise(p * 4.0 + 53.0) * 0.125 + VNoise(p * 8.0 + 101.0) * 0.0625) / 0.9375;
+}
+
+float DriftNoise(float2 p, float drift, float drift2)
+{
+    float2 p1 = p + float2(drift, 0.0);
+    float2 p2 = p + float2(drift2 + 41.0, 13.0);
+    float warp = VNoise(p1 * 2.0 + 7.0) - 0.5;
+    return 0.6 * CloudNoise(p1 + warp * 0.35) + 0.4 * CloudNoise(p2);
+}
+
+// cloud density 0..1 at a place, given the smooth weather cover there: the detail drifts with the winds
+// (westerlies north of ~37°N, trade winds south of it) and the cover decides how much of it is cloud
+float CloudDensity(float2 xz, float cover)
+{
+    if (cover < 0.01) return 0.0;
+    float lat = lerp(_WorldLat.x, _WorldLat.y, xz.y * _WorldSize.w);
+    float w = smoothstep(34.0, 40.0, lat);
+    float2 p = xz / 90.0;
+    float n;
+    if (w > 0.999) n = DriftNoise(p, _CloudDrift.x, _CloudDrift.z);
+    else if (w < 0.001) n = DriftNoise(p, _CloudDrift.y, _CloudDrift.w);
+    else n = lerp(DriftNoise(p, _CloudDrift.y, _CloudDrift.w), DriftNoise(p, _CloudDrift.x, _CloudDrift.z), w);
+    float thr = lerp(0.70, 0.30, cover);
+    return smoothstep(thr, thr + 0.09, n) * saturate(cover * 5.0);
+}
+
 // Patch vertex → displaced world position. posOS.xz in 0..1, posOS.y = skirt flag.
 float3 PatchWorld(float3 posOS, out float2 uv, out float hM)
 {

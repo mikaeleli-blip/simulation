@@ -38,6 +38,8 @@ namespace Simulation.Map
         public ushort[] Heights;                  // rows south-first
         public byte[] LakeDepth;                  // 2 m units, rows south-first, 8K
         public float[] TSea, TAmp, Precip;        // 1024 × 512, rows south-first
+        public float[] Ocean, Monsoon, PCos, PSin;// maritime influence, monsoon share, rainy season vector (1024 × 512)
+        public float[] StormCalibration;          // 12 × 256 × 128 long-term storm statistics (weather_sbar.f32)
         public int ClimW = 1024, ClimH = 512;
         public byte[] Biomes;                     // 4096 × 2048, rows south-first
         public int BiomeW = 4096, BiomeH = 2048;
@@ -74,6 +76,11 @@ namespace Simulation.Map
             w.TSea = ReadFloats("climate_tsea.f32", w.ClimW * w.ClimH);
             w.TAmp = ReadFloats("climate_tamp.f32", w.ClimW * w.ClimH);
             w.Precip = ReadFloats("climate_precip.f32", w.ClimW * w.ClimH);
+            w.Ocean = ReadFloats("climate_ocean.f32", w.ClimW * w.ClimH);
+            w.Monsoon = ReadFloats("climate_monsoon.f32", w.ClimW * w.ClimH);
+            w.PCos = ReadFloats("climate_pcos.f32", w.ClimW * w.ClimH);
+            w.PSin = ReadFloats("climate_psin.f32", w.ClimW * w.ClimH);
+            if (File.Exists(Path.Combine(Dir, "weather_sbar.f32"))) w.StormCalibration = ReadFloats("weather_sbar.f32", 12 * 256 * 128);
             w.ClimTSeaTex = FloatTexture(w.TSea, w.ClimW, w.ClimH, "ClimateTSea");
             w.ClimTAmpTex = FloatTexture(w.TAmp, w.ClimW, w.ClimH, "ClimateTAmp");
 

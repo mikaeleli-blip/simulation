@@ -30,11 +30,42 @@
 - EU5-style: real 3D terrain (vertical exaggeration 4×, adjustable) that you tilt and zoom into, fading into a
   parchment map (same style as the source map) when zoomed out to continental scale.
 - Settlements will show as icons and labels first.
-- Seasons are visible: snow cover and dormant vegetation follow the real temperature at each place and day.
+- Seasons and weather are visible: the real snowpack, drought-browned grass, dormant vegetation in winter,
+  clouds drifting with the winds and their shadows on the land, darker wet ground under the rain.
+- Weather layers (O): temperature today, rain in the last 30 days vs normal, soil moisture, snow depth,
+  grain in the fields (expected crop vs normal), last harvest vs normal, grazing. C toggles clouds.
+- The inspector shows the weather now (temperature, rain or snow in mm/h, cloud, wind, local time, daylight),
+  the last 30 days of rain, soil, snow depth, what the fields grow, how the crop looks and the last harvest.
 
 ## Time
 - 1 hour per tick. 24 h days, 365-day year, 12 months (placeholder names). Starts Year 1 BE, first day of spring (Month 4, day 1), 06:00.
 - Speeds: paused, 1 hour/s, 6 hours/s, 1 day/s, 1 week/s, 1 month/s.
+
+## Weather and seasons (hour by hour)
+Code: `Assets/Scripts/Core/Weather` (engine-free, shared with the generator), `Game/WeatherSystem.cs`.
+
+- **Storms move across the map.** Mid-latitude cyclones ride a storm track (~46°N in winter, ~54°N in summer)
+  west → east; trade-wind waves drift east → west in the south; monsoon depressions come in from the east in
+  summer; afternoon thunderstorms pop up over warm land; scattered showers everywhere. They are raster-ised every
+  6 hours on a 32 km grid.
+- **Rain is calibrated to the climate.** Rain = climate's rain for the day × (storm field² ÷ its long-term mean).
+  The long-term mean comes from an 8-year run of the same storm model in the generator (`weather_sbar.f32`), so
+  long-run totals and the rainy season (winter rain on Mediterranean coasts, summer monsoon in the east) match the
+  climate while each year is different: dry spells, wet months, droughts. Validation (6 simulated years): land
+  rain 1,157 mm/yr vs climate 1,167; e.g. Poland-like plain 780 mm on ~165 wet days with 100+ snow-cover days.
+- **Temperature** = climate + season + passing fronts (warm sectors before cold fronts) + a slow wobble, with a
+  day/night swing (bigger inland, in dry air and under clear skies) on local solar time (110° of longitude).
+- **The land (16 km cells, daily):** snow falls below ~1 °C and builds a snowpack that melts by degree-days
+  (slower under forest); frozen soil sheds meltwater; evaporation follows Hargreaves (real sun angle and day length);
+  soil water is a bucket sized by soil type that runoff empties when full. Grass growth and plant thirst follow.
+- **Crops (real stuff).** Each farmable cell grows the grain local farmers would: winter wheat/rye (sown in autumn),
+  spring barley/oats where winters are too hard, monsoon millet/rice where summer rain comes. Growing degree-days
+  drive the stages (sprouting → growing → [winter dormancy] → flowering → grain fill → ripening). Losses: drought
+  (worst at flowering), late frost and winterkill (snow insulates), heat at flowering, days of waterlogged fields,
+  rain at harvest, and an early frost before the grain is ripe. Medieval yields: 0.6–1.0 t/ha in a normal year.
+  Each harvest records its yield, its cause and how it compares with the local normal — the economy will read these.
+- The model warms up for one simulated year on a background thread when the map loads, so the world starts with
+  snow where it should be, moist or dry soils and crops already in the ground.
 
 ## Travel (realistic, no roads yet)
 | Mode | km/day on open flat ground |

@@ -11,4 +11,10 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <RootNamespace>WorldGen</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- the game's own simulation core, shared so the generator can calibrate it -->
+    <Compile Include="../../Assets/Scripts/Core/WorldClock.cs" />
+    <Compile Include="../../Assets/Scripts/Core/Travel.cs" />
+    <Compile Include="../../Assets/Scripts/Core/Weather/*.cs" />
+  </ItemGroup>
 </Project>

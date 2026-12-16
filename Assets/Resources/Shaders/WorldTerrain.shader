@@ -113,6 +113,9 @@ Shader "Simulation/WorldTerrain"
                     n = normalize(n + float3(-(bx - b0) / e, 0, -(bz - b0) / e) * bumpAmt * 0.15);
                 }
 
+                Light sun = GetMainLight(TransformWorldToShadowCoord(posWS));
+                float shadow = lerp(sun.shadowAttenuation, 1.0, _ParchmentBlend);
+
                 // ---- seasons: temperature now (sea-level climate, lapse rate, seasonal swing)
                 float tMean = SAMPLE_TEXTURE2D(_WorldClimT, sampler_WorldClimT, uv).r - 0.0065 * max(h, 0.0);
                 float tAmp = SAMPLE_TEXTURE2D(_WorldClimA, sampler_WorldClimA, uv).r;
@@ -121,15 +124,46 @@ Shader "Simulation/WorldTerrain"
                 float dormant = saturate((7.0 - tNow) / 9.0) * (1.0 - splat.b);
                 float3 brown = alb * float3(1.12, 0.96, 0.78);
                 alb = lerp(alb, brown, dormant * lerp(0.55, 0.2, splat.r));
+
+                float snowNow = saturate((0.5 - tNow) / 5.0);       // average-climate snow (until the weather is running)
+                float rainNow = 0.0, cloudShade = 1.0;
+                if (_WeatherOn > 0.5)
+                {
+                    float4 ws = SAMPLE_TEXTURE2D(_WeatherState, sampler_WeatherState, uv);   // snow, soil, thirst, land
+                    float hc = SAMPLE_TEXTURE2D(_WeatherElev, sampler_WeatherElev, uv).r;
+                    float dh = max(h, 0.0) - hc;                     // metres above this area's average land
+                    // the real snowpack, thicker on high ground and thinner in the valleys of its 16 km cell ...
+                    float snowW = saturate(ws.r * (1.0 + dh * (dh > 0.0 ? 0.002 : 0.0008)));
+                    // ... plus peaks that stand far above the cell average and are cold enough to hold snow anyway
+                    float tCell = tNow + 0.0065 * dh;
+                    snowW = max(snowW, saturate(saturate((0.5 - tNow) / 5.0) - saturate((0.5 - tCell) / 5.0)));
+                    snowNow = snowW;
+
+                    // thirsty grass and fields go straw-coloured in a drought (forests hold their green longer)
+                    float veg = saturate((alb.g - alb.r) * 14.0 + 0.15) * (1.0 - splat.a) * (1.0 - splat.g);
+                    float thirst = ws.b * veg * (1.0 - 0.65 * splat.r) * (1.0 - dormant);
+                    alb = lerp(alb, alb * float3(1.30, 1.04, 0.58), thirst * 0.6);
+
+                    // clouds: their shadows drift over the land, and wet ground darkens under the rain
+                    if (_CloudShadows > 0.5)
+                    {
+                        float2 sp = posWS.xz + sun.direction.xz / max(sun.direction.y, 0.25) * max(_CloudHeight - posWS.y, 0.0);
+                        float4 cf = CloudField(WorldUV(sp));
+                        float d = CloudDensity(sp, cf.r);
+                        cloudShade = 1.0 - 0.6 * d * (1.0 - _ParchmentBlend);
+                        rainNow = cf.g;
+                    }
+                }
+                alb *= 1.0 - 0.2 * saturate(rainNow * 2.0) * (1.0 - snowNow);
                 // seasonal snow cover (forest canopy still shows through, steep rock sheds snow)
-                float snowNow = saturate((0.5 - tNow) / 5.0) * (1.0 - 0.55 * splat.r) * (1.0 - smoothstep(0.5, 1.0, slope));
+                snowNow *= (1.0 - 0.55 * splat.r) * (1.0 - smoothstep(0.5, 1.0, slope));
                 alb = lerp(alb, SRGB(float3(0.92, 0.94, 0.97)), snowNow);
 
-                // ---- light
-                Light sun = GetMainLight(TransformWorldToShadowCoord(posWS));
-                float shadow = lerp(sun.shadowAttenuation, 1.0, _ParchmentBlend);
+                // ---- light (overcast skies: less sun, a little more sky light)
+                shadow *= cloudShade;
                 float ndl = saturate(dot(n, sun.direction));
                 float3 amb = lerp(SRGB(float3(0.36, 0.33, 0.30)), SRGB(float3(0.60, 0.66, 0.76)), n.y * 0.5 + 0.5) * 0.55;
+                amb *= 1.0 + 0.25 * (1.0 - cloudShade);
                 float3 col = alb * (sun.color * ndl * shadow + amb);
 
                 // ---- water: ocean below sea level, lakes from the depth map; crisp antialiased shores
@@ -183,6 +217,14 @@ Shader "Simulation/WorldTerrain"
                 // ---- parchment map
                 float3 paper = SAMPLE_TEXTURE2D(_WorldParchment, sampler_WorldParchment, uv).rgb;
                 col = lerp(col, paper, _ParchmentBlend);
+
+                // ---- map overlay (temperature, rain, crops …): flat colours, lightly shaded by the relief
+                if (_OverlayStrength > 0.001 && _WeatherOn > 0.5)
+                {
+                    float4 ov = SAMPLE_TEXTURE2D(_WeatherOverlay, sampler_WeatherOverlay, uv);
+                    float relief = lerp(0.72 + 0.4 * ndl, 1.0, _ParchmentBlend);
+                    col = lerp(col, SRGB(ov.rgb) * relief, ov.a * _OverlayStrength * (1.0 - waterMask));
+                }
                 return half4(col, 1.0);
             }
             ENDHLSL

@@ -51,6 +51,8 @@ namespace Simulation.Map
             gameObject.AddComponent<GameClock>();
             gameObject.AddComponent<TerrainRenderer>();
             gameObject.AddComponent<RiverRenderer>();
+            gameObject.AddComponent<WeatherSystem>();
+            gameObject.AddComponent<CloudRenderer>();
             gameObject.AddComponent<MapHUD>();
         }
 

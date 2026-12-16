@@ -24,15 +24,18 @@ which takes a few minutes once.
 | Map mode | P: Auto (parchment when zoomed out) / Terrain / Parchment |
 | Time | Space pause, 1–5 speed (1 hour/s … 1 month/s) |
 | Ruler | M, then click two points: distance and travel times |
+| Weather layers | O (Shift+O back): temperature, rain vs normal, soil, snow, crops, last harvest, grazing |
+| Clouds | C |
 | Help | F1 |
 
 ## Layout
-- `Assets/Scripts/Core` – plain C# simulation core, no UnityEngine (clock, calendar, travel model, biomes)
+- `Assets/Scripts/Core` – plain C# simulation core, no UnityEngine (clock, calendar, travel model, biomes,
+  `Weather/`: storms, rain, temperature, snow, soil water, crops)
 - `Assets/Scripts/Game` – Unity view layer: world loading, terrain/river rendering, map camera, HUD
 - `Assets/Scripts/Editor` – first-open setup (URP, scene) and texture import settings
-- `Assets/Resources/Shaders` – terrain and river shaders (URP HLSL)
+- `Assets/Resources/Shaders` – terrain, river and cloud shaders (URP HLSL)
 - `Assets/Resources/World` – baked colour map, parchment map, splat map, lake depths
-- `Assets/StreamingAssets/World` – heightmap (16-bit, 4 bands), climate grids, biome map, rivers
+- `Assets/StreamingAssets/World` – heightmap (16-bit, 4 bands), climate grids, biome map, rivers, storm calibration
 - `Tools/WorldGen` – the world generator (C#/.NET 8)
 
 ## Rebuilding the world

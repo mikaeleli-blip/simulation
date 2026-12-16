@@ -1,11 +1,13 @@
 using System.Collections.Generic;
+using Simulation.Weather;
 using UnityEngine;
 
 namespace Simulation.Map
 {
     /// <summary>
     /// Map overlay (IMGUI): world clock, scale bar, terrain inspector under the cursor, and a ruler that measures
-    /// real distances and travel times. Keys: M ruler · F1 help · P map mode · Space pause · 1-5 speed.
+    /// real distances and travel times, weather layers and their legend.
+    /// Keys: M ruler · O weather layers · C clouds · F1 help · P map mode · Space pause · 1-5 speed.
     /// </summary>
     public sealed class MapHUD : MonoBehaviour
     {
@@ -13,10 +15,10 @@ namespace Simulation.Map
         WorldData world;
         GameClock clock;
         Texture2D white;
-        GUIStyle panel, label, small, title, button, buttonOn;
+        GUIStyle panel, label, small, title, button, buttonOn, centered;
         float ui = 1f;
 
-        bool showHelp, showSettings;
+        bool showHelp, showSettings, showLayers;
         bool rulerOn;
         int rulerStage;              // 0 = waiting for start, 1 = start placed, 2 = finished
         Vector2 rulerA, rulerB;      // km
@@ -24,6 +26,7 @@ namespace Simulation.Map
         Vector2 lastComputedB = new Vector2(-1, -1);
 
         bool hoverValid; Vector3 hover;
+        float legendH;
         TerrainRenderer terrain;
 
         static readonly TravelMode[] Modes = { TravelMode.Foot, TravelMode.Horse, TravelMode.Courier, TravelMode.Wagon, TravelMode.Army };
@@ -102,6 +105,7 @@ namespace Simulation.Map
             panel = new GUIStyle(GUI.skin.box) { normal = { background = bg }, padding = new RectOffset(12, 12, 8, 8), richText = true };
             label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(15 * ui), richText = true, normal = { textColor = new Color(0.93f, 0.89f, 0.80f) } };
             small = new GUIStyle(label) { fontSize = Mathf.RoundToInt(13 * ui) };
+            centered = new GUIStyle(small) { alignment = TextAnchor.UpperCenter, fontSize = Mathf.RoundToInt(12 * ui) };
             title = new GUIStyle(label) { fontSize = Mathf.RoundToInt(19 * ui), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(13 * ui) };
             var on = new Texture2D(1, 1); on.SetPixel(0, 0, new Color(0.65f, 0.5f, 0.25f, 1f)); on.Apply();
@@ -133,6 +137,7 @@ namespace Simulation.Map
             DrawClock();
             DrawScaleBar();
             DrawInspector();
+            DrawLegend();
             DrawToolbar();
             if (rulerOn) DrawRuler();
             if (showHelp) DrawHelp();
@@ -157,29 +162,84 @@ namespace Simulation.Map
                 }
             }
             GUI.Label(new Rect(r.xMax + 8 * ui, r.y + 4 * ui, 200 * ui, 24 * ui), $"<b>{c.Season}</b>", label);
+            var ws = WeatherSystem.Instance;
+            if (ws != null && !string.IsNullOrEmpty(ws.Status))
+                GUI.Label(new Rect(r.x, r.yMax + 2 * ui, r.width, 22 * ui), $"<i>{ws.Status}</i>", small);
         }
 
         void DrawToolbar()
         {
-            var r = new Rect(Screen.width - 330 * ui, 6 * ui, 324 * ui, showSettings ? 170 * ui : 40 * ui);
+            var ws = WeatherSystem.Instance;
+            int layerCount = WeatherSystem.OverlayNames.Length;
+            float extra = showSettings ? 130 * ui : showLayers ? (layerCount * 28 + 34) * ui : 0f;
+            var r = new Rect(Screen.width - 404 * ui, 6 * ui, 398 * ui, 40 * ui + extra);
             GUI.Box(r, GUIContent.none, panel); Panel(r);
             float x = r.x + 8 * ui, y = r.y + 7 * ui, bh = 26 * ui;
-            if (GUI.Button(new Rect(x, y, 70 * ui, bh), "Ruler", rulerOn ? buttonOn : button)) ToggleRuler();
+            if (GUI.Button(new Rect(x, y, 66 * ui, bh), "Ruler", rulerOn ? buttonOn : button)) ToggleRuler();
             string mode = mapCam != null ? mapCam.Mode.ToString() : "Auto";
-            if (GUI.Button(new Rect(x + 76 * ui, y, 110 * ui, bh), "Map: " + mode, button) && mapCam != null)
+            if (GUI.Button(new Rect(x + 72 * ui, y, 108 * ui, bh), "Map: " + mode, button) && mapCam != null)
                 mapCam.Mode = (MapMode)(((int)mapCam.Mode + 1) % 3);
-            if (GUI.Button(new Rect(x + 192 * ui, y, 50 * ui, bh), "View", showSettings ? buttonOn : button)) showSettings = !showSettings;
-            if (GUI.Button(new Rect(x + 248 * ui, y, 60 * ui, bh), "Help", showHelp ? buttonOn : button)) showHelp = !showHelp;
-            if (!showSettings) return;
+            if (GUI.Button(new Rect(x + 186 * ui, y, 70 * ui, bh), "Layers", showLayers ? buttonOn : button)) { showLayers = !showLayers; showSettings = false; }
+            if (GUI.Button(new Rect(x + 262 * ui, y, 52 * ui, bh), "View", showSettings ? buttonOn : button)) { showSettings = !showSettings; showLayers = false; }
+            if (GUI.Button(new Rect(x + 320 * ui, y, 62 * ui, bh), "Help", showHelp ? buttonOn : button)) showHelp = !showHelp;
             y += 36 * ui;
+            if (showLayers)
+            {
+                bool ready = ws != null && ws.Ready;
+                for (int i = 0; i < layerCount; i++)
+                {
+                    var o = (WeatherOverlay)i;
+                    bool on = ws != null && ws.Overlay == o;
+                    GUI.enabled = ready || i == 0;
+                    if (GUI.Button(new Rect(x, y, 382 * ui, 24 * ui), WeatherSystem.OverlayNames[i], on ? buttonOn : button) && ws != null) ws.SetOverlay(o);
+                    y += 28 * ui;
+                }
+                GUI.enabled = true;
+                if (ws != null) ws.CloudsOn = GUI.Toggle(new Rect(x, y + 4 * ui, 300 * ui, 22 * ui), ws.CloudsOn, " Clouds and cloud shadows (C)", small);
+                return;
+            }
+            if (!showSettings) return;
             GUI.Label(new Rect(x, y, 300 * ui, 22 * ui), $"Height exaggeration: {MapView.HeightScale:0.0}×", small);
-            MapView.HeightScale = GUI.HorizontalSlider(new Rect(x, y + 24 * ui, 300 * ui, 18 * ui), MapView.HeightScale, 1f, 10f);
+            MapView.HeightScale = GUI.HorizontalSlider(new Rect(x, y + 24 * ui, 380 * ui, 18 * ui), MapView.HeightScale, 1f, 10f);
             y += 50 * ui;
             if (terrain == null) terrain = FindAnyObjectByType<TerrainRenderer>();
             var tr = terrain;
             if (tr != null) tr.CastShadows = GUI.Toggle(new Rect(x, y, 300 * ui, 22 * ui), tr.CastShadows, " Mountain shadows", small);
             y += 26 * ui;
             if (tr != null) GUI.Label(new Rect(x, y, 300 * ui, 22 * ui), $"Terrain patches drawn: {tr.PatchesDrawn}", small);
+        }
+
+        void DrawLegend()
+        {
+            legendH = 0f;
+            var ws = WeatherSystem.Instance;
+            if (ws == null || !ws.Ready || ws.Overlay == WeatherOverlay.None) return;
+            var stops = WeatherSystem.Legend(ws.Overlay);
+            if (stops == null) return;
+            float w = 400 * ui, h = 70 * ui;
+            legendH = h + 6 * ui;
+            var r = new Rect(10 * ui, Screen.height - 70 * ui - h, w, h);
+            GUI.Box(r, GUIContent.none, panel); Panel(r);
+            GUI.Label(new Rect(r.x + 12 * ui, r.y + 4 * ui, w - 24 * ui, 22 * ui), "<b>" + WeatherSystem.LegendTitle(ws.Overlay) + "</b>  <color=#bbaa88>(O)</color>", small);
+            float bx = r.x + 14 * ui, bw = w - 28 * ui, by = r.y + 28 * ui;
+            const int N = 64;
+            float v0 = stops[0].V, v1 = stops[stops.Length - 1].V;
+            for (int i = 0; i < N; i++)
+            {
+                float v = Mathf.Lerp(v0, v1, (i + 0.5f) / N);
+                Color c = stops[stops.Length - 1].C;
+                for (int k = 1; k < stops.Length; k++)
+                    if (v <= stops[k].V) { c = Color.Lerp(stops[k - 1].C, stops[k].C, (v - stops[k - 1].V) / (stops[k].V - stops[k - 1].V)); break; }
+                c.a = Mathf.Max(c.a, 0.25f);
+                GUI.color = c;
+                GUI.DrawTexture(new Rect(bx + bw * i / N, by, bw / N + 1, 12 * ui), white);
+            }
+            GUI.color = Color.white;
+            foreach (var st in stops)
+            {
+                float t = (st.V - v0) / (v1 - v0);
+                GUI.Label(new Rect(bx + bw * t - 40 * ui, by + 13 * ui, 80 * ui, 20 * ui), st.Label, centered);
+            }
         }
 
         void DrawInspector()
@@ -199,14 +259,83 @@ namespace Simulation.Map
                 sb.Append(BiomeInfo.Name(world.BiomeAt(x, z))).Append('\n');
             }
             float mean = world.MeanTemperatureAt(x, z), amp = world.SeasonalRangeAt(x, z);
-            float now = clock != null ? world.TemperatureNow(x, z, clock.Clock.DayOfYearSmooth) : mean;
-            sb.Append($"Now {now:0} °C · year average {mean:0} °C (winter {mean - amp:0}, summer {mean + amp:0})\n");
-            if (hM >= 0) sb.Append($"Rainfall {world.PrecipitationAt(x, z):N0} mm a year");
+            var ws = WeatherSystem.Instance;
+            if (ws != null && ws.Ready && clock != null) AppendWeather(sb, ws, x, z, hM >= 0 && lake <= 0.5f);
+            else
+            {
+                float now = clock != null ? world.TemperatureNow(x, z, clock.Clock.DayOfYearSmooth) : mean;
+                sb.Append($"Now {now:0} °C\n");
+            }
+            sb.Append($"<color=#bbaa88>Climate: year average {mean:0} °C (winter {mean - amp:0}, summer {mean + amp:0})");
+            if (hM >= 0) sb.Append($", {world.PrecipitationAt(x, z):N0} mm of rain a year");
+            sb.Append("</color>");
             var content = new GUIContent(sb.ToString());
-            float w = 430 * ui, h = small.CalcHeight(content, w - 24 * ui) + 18 * ui;
+            float w = 470 * ui, h = small.CalcHeight(content, w - 24 * ui) + 18 * ui;
             var r = new Rect(Screen.width - w - 8 * ui, Screen.height - h - 8 * ui, w, h);
             GUI.Box(r, GUIContent.none, panel); Panel(r);
             GUI.Label(new Rect(r.x + 12 * ui, r.y + 8 * ui, w - 24 * ui, h), content, small);
+        }
+
+        static string Compass(float fromDeg)
+        {
+            string[] n = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+            return n[Mathf.RoundToInt(((fromDeg % 360f) + 360f) % 360f / 45f) % 8];
+        }
+
+        static string Hour(float h) { int hh = (int)h, mm = (int)((h - hh) * 60f); return $"{hh:00}:{mm:00}"; }
+
+        void AppendWeather(System.Text.StringBuilder sb, WeatherSystem ws, float x, float z, bool land)
+        {
+            var m = ws.Model;
+            var c = clock.Clock;
+            var now = m.WeatherNow(x, z, c.SmoothHour);
+            string sky = now.Cloud < 0.15f ? "clear" : now.Cloud < 0.45f ? "some cloud" : now.Cloud < 0.8f ? "cloudy" : "overcast";
+            string precip = "";
+            if (now.RainRate >= 0.05f)
+            {
+                string kind = now.Snowing ? "snow" : "rain";
+                string how = now.RainRate < 0.5f ? "light " : now.RainRate < 2.5f ? "" : now.RainRate < 8f ? "heavy " : "torrential ";
+                precip = $", {how}{kind} ({now.RainRate:0.0} mm/h)";
+            }
+            sb.Append($"<b>Weather now:</b> {now.Temp:0} °C, {sky}{precip}, wind {Compass(now.WindDir)} {now.WindSpeed:0} km/h\n");
+            sb.Append($"Local time {Hour(now.LocalHour)} · daylight {now.DayLength:0.0} h\n");
+            if (!land) return;
+
+            int k = m.CellAt(x, z);
+            if (!m.IsLand[k]) return;
+            float p30 = m.P30[k], norm = m.P30Normal[k];
+            string vsNormal = norm >= 4f ? $" ({100f * p30 / norm:0}% of normal)" : " (dry season)";
+            float soil = m.Soil[k] / Mathf.Max(1f, m.SoilCap[k]);
+            string soilTxt = soil < 0.15f ? "parched" : soil < 0.35f ? "dry" : soil < 0.7f ? "moist" : soil < 0.95f ? "wet" : "waterlogged";
+            sb.Append($"Last 30 days: {p30:N0} mm of rain{vsNormal} · soil {soilTxt} ({100f * soil:0}%)");
+            float depth = WeatherSystem.SnowDepthCm(m.Snow[k]);
+            if (depth >= 1f) sb.Append($" · snow {depth:0} cm");
+            sb.Append('\n');
+
+            var cr = m.Crops;
+            var reg = cr.Regime[k];
+            if (reg == CropRegime.None)
+                sb.Append(cr.Reason[k] == 2 ? "Too dry to grow grain without irrigation\n" : "Too cold for grain to ripen\n");
+            else
+            {
+                if (cr.Growing[k])
+                    sb.Append($"Fields: {CropModel.RegimeName(reg)} — {CropModel.StageName(cr.Stage[k])}, " +
+                              $"looking like {100f * ws.ExpectedVsNormal(k):0}% of a normal crop\n");
+                else
+                    sb.Append($"Fields: {CropModel.RegimeName(reg)} — fallow, waiting for sowing time\n");
+                if (cr.Harvests[k] > 0)
+                {
+                    int yr = cr.LastHarvestYear[k];
+                    string when = yr >= 1 ? $"Year {yr}" : "last year";
+                    if (cr.LastOutcome[k] == CropOutcome.NotSown)
+                        sb.Append($"Last season ({when}): could not be sown\n");
+                    else
+                        sb.Append($"Last harvest ({when}): {cr.LastYield[k]:0.00} t/ha, {100f * cr.LastYield[k] / Mathf.Max(0.01f, cr.NormalYield[k]):0}% of normal — {CropModel.OutcomeName(cr.LastOutcome[k])}\n");
+                }
+            }
+            float g = m.Pasture[k];
+            string graze = g < 0.08f ? "none" : g < 0.25f ? "poor" : g < 0.55f ? "fair" : g < 0.8f ? "good" : "lush";
+            sb.Append($"Grazing: {graze}\n");
         }
 
         void DrawScaleBar()
@@ -258,7 +387,7 @@ namespace Simulation.Map
             lines.AddRange(rulerLines);
             var content = new GUIContent(string.Join("\n", lines));
             float w2 = 380 * ui, h2 = small.CalcHeight(content, w2 - 24 * ui) + 18 * ui;
-            var r = new Rect(10 * ui, Screen.height - 70 * ui - h2, w2, h2);
+            var r = new Rect(10 * ui, Screen.height - 70 * ui - legendH - h2, w2, h2);
             GUI.Box(r, GUIContent.none, panel); Panel(r);
             GUI.Label(new Rect(r.x + 12 * ui, r.y + 8 * ui, w2 - 24 * ui, h2), content, small);
         }
@@ -273,8 +402,12 @@ namespace Simulation.Map
                 "<b>Whole world</b>   Home\n" +
                 "<b>Map mode</b>   P cycles Auto (parchment when zoomed out) / Terrain / Parchment\n" +
                 "<b>Time</b>   Space pause · 1-5 speed (1 hour/s … 1 month/s)\n" +
-                "<b>Ruler</b>   M, then click two points: distance and travel time on foot, horse, courier, wagon, army\n\n" +
-                "The world is 8,192 × 4,096 km (1 km heightmap). Watch the snow line move with the seasons.";
+                "<b>Ruler</b>   M, then click two points: distance and travel time on foot, horse, courier, wagon, army\n" +
+                "<b>Weather layers</b>   O cycles (Shift+O back): temperature, rain vs normal, soil moisture, snow, crops, last harvest, grazing\n" +
+                "<b>Clouds</b>   C shows / hides clouds and their shadows\n\n" +
+                "The world is 8,192 × 4,096 km (1 km heightmap). Weather runs hour by hour: storms bring rain and snow, " +
+                "soils dry out between rains, and the grain in every field responds to drought, frost, heat and wet harvests. " +
+                "Hover anywhere to see the weather and the state of the fields.";
             var content = new GUIContent(t);
             float w = 640 * ui, h = small.CalcHeight(content, w - 24 * ui) + 24 * ui;
             var r = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);

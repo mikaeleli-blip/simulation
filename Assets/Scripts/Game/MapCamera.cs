@@ -21,6 +21,8 @@ namespace Simulation.Map
         public MapMode Mode = MapMode.Auto;
 
         public const float MinDistance = 5f, MaxDistance = 7800f;
+        /// <summary>Camera distance from its focus this frame (km), for other systems.</summary>
+        public static float CurrentDistance = 6500f;
         public const float ParchmentStart = 2300f, ParchmentEnd = 4300f;
 
         Camera cam;
@@ -166,6 +168,7 @@ namespace Simulation.Map
             Shader.SetGlobalFloat("_PixelAngle", 2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, Screen.height));
             Shader.SetGlobalFloat("_HazeDensity", 0.22f / (Distance * 2.2f + 40f));
             Shader.SetGlobalFloat("_CamDistance", Distance);
+            CurrentDistance = Distance;
 
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
                 urp.shadowDistance = Mathf.Clamp(Distance * 3.2f, 40f, 5000f);
