@@ -85,10 +85,10 @@ namespace Simulation.Map
             float landKm = len - waterKm;
             rulerLines.Add($"<b>{len:N0} km</b> straight line  ({len * 0.6214f:N0} miles)");
             if (landKm > 0) rulerLines.Add($"Over land {landKm:N0} km, climbing {climb:N0} m in total");
-            if (waterKm > 0) rulerLines.Add($"Crosses {waterKm:N0} km of water: {Travel.FormatDays(waterKm / Travel.ShipKmPerDay)} by ship");
+            if (waterKm > 0) rulerLines.Add($"Crosses {waterKm:N0} km of water: {Travel.FormatDays(waterKm / Travel.ShipKmPerDay, Travel.ShipHoursPerDay)} by ship");
             if (landKm > 0)
                 for (int m = 0; m < Modes.Length; m++)
-                    rulerLines.Add($"{Travel.Label(Modes[m])}: {Travel.FormatDays(eff[m] / Travel.KmPerDay(Modes[m]))}");
+                    rulerLines.Add($"{Travel.Label(Modes[m])}: {Travel.FormatDays(eff[m] / Travel.KmPerDay(Modes[m]), Travel.HoursOnTheMove(Modes[m]))}");
             rulerLines.Add("<i>No roads yet; terrain, forest and climbing slow travel down.</i>");
         }
 

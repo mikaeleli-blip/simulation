@@ -106,9 +106,14 @@ namespace Simulation
             return c;
         }
 
-        public static string FormatDays(float days)
+        /// <summary>Hours actually spent moving in one travel day (the rest is rest, camp, feeding animals).</summary>
+        public static float HoursOnTheMove(TravelMode m) => m == TravelMode.Courier ? 16f : 8f;
+        public const float ShipHoursPerDay = 24f;
+
+        /// <summary>Readable duration. Under a day it is shown as hours on the move (hoursPerDay of travel per day).</summary>
+        public static string FormatDays(float days, float hoursPerDay = 8f)
         {
-            if (days < 1f) return $"{days * 24f:0} hours";
+            if (days < 1f) return $"{Math.Max(1f, days * hoursPerDay):0} hours";
             if (days < 14f) return $"{days:0.0} days";
             if (days < 60f) return $"{days / 7f:0.0} weeks ({days:0} days)";
             return $"{days / 30.4f:0.0} months ({days:0} days)";
