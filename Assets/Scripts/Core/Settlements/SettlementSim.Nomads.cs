@@ -394,6 +394,7 @@ namespace Simulation.Settlements
             Pop.Sanitation[s] = (Sites.Flags[bestC] & SiteFlags.Fresh) != 0 ? 0.15f : 0f;
             Claims.Claim(bestC, s);
             Index.Add(s, nx, nz);
+            InitAccess(s);
             InitTerritory(s);
             cur.ClansSettled++;
             Version++;

@@ -55,6 +55,7 @@ namespace Simulation.Map
             gameObject.AddComponent<CloudRenderer>();
             gameObject.AddComponent<SettlementSystem>();
             gameObject.AddComponent<SettlementLayer>();
+            new GameObject("Roads").AddComponent<RoadLayer>();
             gameObject.AddComponent<MapHUD>();
         }
 

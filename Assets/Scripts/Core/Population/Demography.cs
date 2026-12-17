@@ -29,6 +29,7 @@ namespace Simulation.Population
         public float[] ExtraMort; public byte[] ExtraMortMonths;
         public float[] Sanitation;        // settlements.md §5.4: −0.3 … 1, scales the urban penalty
         public float[] FertMult;          // population.md §10: nomads 0.85, hunter bands 0.75
+        public float[] Fuel;              // 0..1 firewood and clothing against the cold (from trade); 1 = enough
         public float[] BirthsYear, DeathsYear, HungerDeathsYear;
 
         // ---- tables (population.md §3–§7)
@@ -91,7 +92,7 @@ namespace Simulation.Population
             tplPipePerSlot = conc / 12f;
         }
 
-        static float SeasonRaw(int b, float t) => 1f + KCold[b] * Math.Max(0f, 4f - t) / 10f * 0.5f + KHeat[b] * Math.Max(0f, t - 16f) / 10f;
+        static float SeasonRaw(int b, float t, float fuel = 1f) => 1f + KCold[b] * Math.Max(0f, 4f - t) / 10f * (1f - 0.5f * fuel) + KHeat[b] * Math.Max(0f, t - 16f) / 10f;
 
         static float HouseholdsOf(float[] f, float[] m, float[] mf, int o)
         {
@@ -113,7 +114,7 @@ namespace Simulation.Population
             Array.Resize(ref Pipe, cap * PipeSlots);
             Array.Resize(ref Nutrition, cap); Array.Resize(ref Pop, cap); Array.Resize(ref Households, cap);
             Array.Resize(ref NeedKgDay, cap); Array.Resize(ref WorkersPeak, cap); Array.Resize(ref Landless, cap);
-            Array.Resize(ref ExtraMort, cap); Array.Resize(ref ExtraMortMonths, cap); Array.Resize(ref Sanitation, cap); Array.Resize(ref FertMult, cap);
+            Array.Resize(ref ExtraMort, cap); Array.Resize(ref ExtraMortMonths, cap); Array.Resize(ref Sanitation, cap); Array.Resize(ref FertMult, cap); Array.Resize(ref Fuel, cap);
             Array.Resize(ref BirthsYear, cap); Array.Resize(ref DeathsYear, cap); Array.Resize(ref HungerDeathsYear, cap);
             Capacity = cap;
         }
@@ -125,7 +126,7 @@ namespace Simulation.Population
         {
             Array.Clear(F, s * B, B); Array.Clear(M, s * B, B); Array.Clear(MF, s * B, B); Array.Clear(Pipe, s * PipeSlots, PipeSlots);
             Nutrition[s] = 1f; Pop[s] = 0; Households[s] = 0; NeedKgDay[s] = 0; WorkersPeak[s] = 0; Landless[s] = 0;
-            ExtraMort[s] = 1f; ExtraMortMonths[s] = 0; Sanitation[s] = 0f; FertMult[s] = 1f; BirthsYear[s] = DeathsYear[s] = HungerDeathsYear[s] = 0;
+            ExtraMort[s] = 1f; ExtraMortMonths[s] = 0; Sanitation[s] = 0f; FertMult[s] = 1f; Fuel[s] = 1f; BirthsYear[s] = DeathsYear[s] = HungerDeathsYear[s] = 0;
         }
 
         /// <summary>Fill slot s with a stable age structure of the given number of households.</summary>
@@ -166,7 +167,7 @@ namespace Simulation.Population
             float expected = 0, expectedHunger = 0;
             for (int b = 0; b < B; b++)
             {
-                float season = SeasonRaw(b, tMonth) / RefMean[b];
+                float season = SeasonRaw(b, tMonth, Fuel[s]) / RefMean[b];
                 float hm = 1f + WHunger[b] * (hunger - 1f);
                 float um = 1f + WUrban[b] * urban;
                 float common = season * um * extra;

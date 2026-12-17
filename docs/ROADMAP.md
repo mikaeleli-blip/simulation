@@ -36,6 +36,8 @@ owner's open questions.
 - [ ] Map: culture / faith map layers, culture card in the inspector
 
 ## M3 – Economy
+- [x] First slice (Dec 2026, `docs/design/trade.md`): resources placed on the map, access matters (tools, salt,
+      warmth, building), yearly long-distance trade over paths, roads, rivers and sea lanes, roads built from traffic
 - Where resources occur (deposits, forests, fisheries), production chains, local markets and prices
 - Trade between settlements along real paths and travel times; roads emerge from traffic
 

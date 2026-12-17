@@ -196,7 +196,7 @@ namespace Simulation.Map
         {
             var ws = WeatherSystem.Instance;
             int layerCount = WeatherSystem.OverlayNames.Length;
-            float extra = showSettings ? 130 * ui : showLayers ? (layerCount * 28 + 86) * ui : 0f;
+            float extra = showSettings ? 130 * ui : showLayers ? (layerCount * 28 + 112) * ui : 0f;
             var r = new Rect(Screen.width - 478 * ui, 6 * ui, 472 * ui, 40 * ui + extra);
             GUI.Box(r, GUIContent.none, panel); Panel(r);
             float x = r.x + 8 * ui, y = r.y + 7 * ui, bh = 26 * ui;
@@ -227,6 +227,7 @@ namespace Simulation.Map
                 {
                     sl.ShowIcons = GUI.Toggle(new Rect(x, y + 30 * ui, 300 * ui, 22 * ui), sl.ShowIcons, " Settlements", small);
                     sl.ShowNames = GUI.Toggle(new Rect(x, y + 56 * ui, 300 * ui, 22 * ui), sl.ShowNames, " Settlement names (L)", small);
+                    RoadLayer.ShowRoads = GUI.Toggle(new Rect(x, y + 82 * ui, 300 * ui, 22 * ui), RoadLayer.ShowRoads, " Roads", small);
                 }
                 return;
             }
@@ -369,6 +370,12 @@ namespace Simulation.Map
             float g = m.Pasture[k];
             string graze = g < 0.08f ? "none" : g < 0.25f ? "poor" : g < 0.55f ? "fair" : g < 0.8f ? "good" : "lush";
             sb.Append($"Grazing: {graze}\n");
+            var sys = SettlementSystem.Instance;
+            if (sys != null && sys.Sim != null && sys.Sim.Res != null)
+            {
+                string here = sys.Sim.Res.Describe(k);
+                if (here.Length > 0) sb.Append($"Resources: {here}\n");
+            }
         }
 
         void DrawScaleBar()

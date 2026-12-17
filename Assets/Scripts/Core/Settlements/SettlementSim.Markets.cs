@@ -81,7 +81,7 @@ namespace Simulation.Settlements
             // trade for its hinterland and services for its own people
             float hh = Pop.Households[s];
             float jobs = St.Tier[s] >= Tier.Village ? 0.04f * hh : 0f;
-            if (HasMarket(s)) jobs += 0.09f * Math.Max(0f, St.Hinterland[s] / 4.6f - hh) + 0.12f * hh + HubJobs(s);
+            if (HasMarket(s)) jobs += 0.09f * Math.Max(0f, St.Hinterland[s] / 4.6f - hh) + 0.12f * hh + HubJobs(s) + (s < TradeJobsOf.Length ? TradeJobsOf[s] : 0f);
             St.JobSlots[s] = jobs;
             // local households take up jobs only slowly (most jobs go to newcomers, see LifeCycleMigration);
             // never more than 85 % of the place

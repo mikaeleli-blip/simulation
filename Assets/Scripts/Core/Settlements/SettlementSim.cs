@@ -52,6 +52,7 @@ namespace Simulation.Settlements
             Claims = new LandClaims(sites.W * sites.H);
             T30 = new float[weather.GW * weather.GH];
             foreach (int k in weather.Land) T30[k] = weather.DayTMean[k];
+            InitResources();
         }
 
         public static int YearOf(long day) => (int)(day / WorldClock.DaysPerYear) + 1;
@@ -85,6 +86,7 @@ namespace Simulation.Settlements
             Claims.Claim(c, s);
             Index.Add(s, x, z);
             Pop.Sanitation[s] = (Sites.Flags[c] & SiteFlags.Fresh) != 0 ? 0.15f : 0f;
+            InitAccess(s);
             Version++;
             return s;
         }
@@ -146,7 +148,8 @@ namespace Simulation.Settlements
             float sown = St.ArableHa[s] * share * sownFrac;
             float reaped = Farming.ReapedShare(rot, sown, Pop.WorkersPeak[s]);
             float y = crops.LastYield[wc];
-            float grain = sown * 1000f * y * Farming.CropFactor(rot, St.WetPaddy[s]) * St.Soil[s] * Farming.DistanceFactor(St.Radius[s]) * reaped;
+            float tools = 0.93f + 0.07f * Met(s, Economy.Good.Iron);                // iron for ploughshares and sickles
+            float grain = sown * 1000f * y * Farming.CropFactor(rot, St.WetPaddy[s]) * St.Soil[s] * Farming.DistanceFactor(St.Radius[s]) * reaped * tools;
             float seedNext = St.ArableHa[s] * share * seedRate;
             St.SeedKg[s] = Math.Min(grain, seedNext);
             grain -= St.SeedKg[s];
@@ -206,7 +209,8 @@ namespace Simulation.Settlements
             float humid = b == (byte)Biome.TemperateRainforest || b == (byte)Biome.SubtropicalForest || b == (byte)Biome.Wetland || St.Rot[s] == Rotation.Annual ? 1.3f : 1f;
             float heat = 1f + 0.06f * Math.Max(0f, t - 10f);
             float age = 1f + Math.Max(0f, St.FoodKg[s] / Math.Max(1f, AnnualNeed(s)) - 1f);
-            St.FoodKg[s] *= 1f - Math.Min(0.2f, 0.006f * heat * humid * age);
+            float salt = 1f + 0.6f * (1f - Met(s, Economy.Good.Salt));              // without salt, meat and fish spoil
+            St.FoodKg[s] *= 1f - Math.Min(0.2f, 0.006f * heat * humid * age * salt);
             St.SeedKg[s] *= 1f - 0.006f * heat;
 
             var rng = new Rng(Seed, Stream.Demography, s, day);
@@ -522,6 +526,10 @@ namespace Simulation.Settlements
         {
             YearMarkets();
             YearHubs();
+            TradeYear(year);
+            for (int s = 0; s < St.Count; s++)
+                if (St.Alive[s] && St.Clan[s] == ClanKind.None)   // straw, dung and peat stand in for firewood; homespun flax for wool
+                    Pop.Fuel[s] = 0.6f * Math.Max(0.6f, Met(s, Economy.Good.Timber)) + 0.4f * Math.Max(0.5f, Met(s, Economy.Good.Cloth));
             YearPestilence(year);
             var y = cur;
             y.Year = year;

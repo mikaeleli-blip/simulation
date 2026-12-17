@@ -19,7 +19,9 @@ namespace Simulation.Settlements
         float ProjectCost(int s, int p)
         {
             float pop = Pop.Pop[s];
-            return p switch { 1 => 1500f, 2 => 3000f + 2f * pop, 3 => 8000f, 4 => 3000f, 5 => 50000f + 20f * pop, 6 => 200000f + 20f * pop, _ => 0f };
+            // stone and timber within reach make building cheaper; carting them from afar up to 60 % dearer
+            float stone = 1.6f - 0.6f * Access(s, Economy.Good.Stone) / 255f, timber = 1.6f - 0.6f * Access(s, Economy.Good.Timber) / 255f;
+            return p switch { 1 => 1500f * timber, 2 => (3000f + 2f * pop) * timber, 3 => 8000f * timber, 4 => 3000f, 5 => (50000f + 20f * pop) * stone, 6 => (200000f + 20f * pop) * stone, _ => 0f };
         }
 
         bool Has(int s, Inst i) => (St.Inst[s] & i) != 0;

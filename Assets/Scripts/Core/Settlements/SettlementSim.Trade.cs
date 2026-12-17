@@ -1,0 +1,397 @@
+using System;
+using System.Collections.Generic;
+using Simulation.Economy;
+
+namespace Simulation.Settlements
+{
+    public enum RoadQuality : byte { Path, Track, Road, Paved }
+
+    /// <summary>A link between two market places: a road on land, or a sea or river lane.</summary>
+    public sealed class RoadLink
+    {
+        public int A, B;
+        public float Km, TerrainCost;
+        public bool Water;
+        public RoadQuality Quality;
+        public float Traffic, YearTraffic;      // value of goods carried a year (d), smoothed / this year
+        public byte UpYears, DownYears;
+        public float[] Points;                  // x0, z0, x1, z1 … following the terrain (built roads only)
+    }
+
+    /// <summary>
+    /// Resources, long-distance trade and roads (owner, Dec 2026: resources sit where they occur, what a place can
+    /// reach must matter, trade needs roads and the towns build them). Each settlement reaches the resources within a
+    /// day's walk; a market pools what its villages can reach. Once a year every market buys what its area lacks from
+    /// the nearest markets with spare, over the network of paths, roads, rivers and sea lanes; the goods handled make
+    /// merchants' and carters' work in the towns at both ends and making work where goods are exported, and the
+    /// traffic on each stretch makes its towns upgrade it: path → track → road → paved road.
+    /// </summary>
+    public sealed partial class SettlementSim
+    {
+        public ResourceMap Res { get; private set; }
+        const int G = Goods.Count;
+        byte[] access = new byte[0];                 // [s*G + g] best abundance within a day's walk, 0..255
+        float[] met = new float[0];                  // [s*G + g] share of needs met (needs goods)
+        public float[] TradeValue = new float[0];    // d handled a year at a market (smoothed)
+        public float[] TradeJobsOf = new float[0];   // households living by trade and export work at a market
+        public readonly Dictionary<long, RoadLink> Roads = new Dictionary<long, RoadLink>();
+        public int RoadVersion { get; private set; }
+        float[] cellCost;                            // wagon terrain cost per weather cell (land), ∞ at sea
+
+        public byte Access(int s, Good g) => s * G + (int)g < access.Length ? access[s * G + (int)g] : (byte)0;
+        public float Met(int s, Good g) => s * G + (int)g < met.Length ? met[s * G + (int)g] : 1f;
+
+        void EnsureTradeArrays()
+        {
+            if (access.Length >= St.Capacity * G) return;
+            Array.Resize(ref access, St.Capacity * G); Array.Resize(ref met, St.Capacity * G);
+            Array.Resize(ref TradeValue, St.Capacity); Array.Resize(ref TradeJobsOf, St.Capacity);
+        }
+
+        void InitResources()
+        {
+            Res = new ResourceMap(Weather, Sites, Seed);
+            var wm = Weather;
+            cellCost = new float[wm.GW * wm.GH];
+            for (int k = 0; k < cellCost.Length; k++) cellCost[k] = float.PositiveInfinity;
+            foreach (int k in wm.Land)
+            {
+                int i = k % wm.GW, j = k / wm.GW;
+                float e = wm.Elev[k], d = 0f;
+                if (i + 1 < wm.GW && wm.IsLand[k + 1]) d = Math.Max(d, Math.Abs(wm.Elev[k + 1] - e));
+                if (j + 1 < wm.GH && wm.IsLand[k + wm.GW]) d = Math.Max(d, Math.Abs(wm.Elev[k + wm.GW] - e));
+                cellCost[k] = Travel.TerrainCost((Biome)wm.BiomeId[k], d / (wm.CellW * 1000f), e, TravelMode.Wagon);
+            }
+        }
+
+        /// <summary>What a place can reach within a day's walk (called when a place is made or moves).</summary>
+        void InitAccess(int s)
+        {
+            if (Res == null) return;
+            EnsureTradeArrays();
+            Res.Reach(St.X[s], St.Z[s], 22f, access, s * G);
+            for (int g = 0; g < G; g++) met[s * G + g] = 1f;
+        }
+
+        // ------------------------------------------------------------------ yearly trade
+
+        readonly List<int> nodes = new List<int>();
+        int[] tradeNode = new int[0];
+        int[] nodeOf = new int[0];
+        float[] supply, demand, surplus;            // [node*G + g]
+        List<(int to, RoadLink link)>[] adj;
+        float[] dist; int[] prev; RoadLink[] prevLink;
+        readonly List<int> visitOrder = new List<int>();
+
+        static long Key(int a, int b) => a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+
+        static float RoadFactor(RoadQuality q) => q switch { RoadQuality.Track => 0.75f, RoadQuality.Road => 0.55f, RoadQuality.Paved => 0.45f, _ => 1f };
+        static float LinkCost(RoadLink l) => l.Water ? l.Km / 6f + 20f : l.Km * l.TerrainCost * RoadFactor(l.Quality);
+
+        bool Port(int s) => (Sites.Flags[St.Cell[s]] & SiteFlags.SeaNear) != 0;
+        bool RiverPort(int s) => (Sites.Flags[St.Cell[s]] & SiteFlags.Navigable) != 0;
+
+        float LineTerrain(float x0, float z0, float x1, float z1)
+        {
+            var wm = Weather; float sum = 0f; int n = 0;
+            for (int t = 0; t <= 6; t++)
+            {
+                float f = t / 6f;
+                int i = (int)((x0 + (x1 - x0) * f) / wm.CellW), j = (int)((z0 + (z1 - z0) * f) / wm.CellH);
+                if (i < 0 || j < 0 || i >= wm.GW || j >= wm.GH) return float.PositiveInfinity;
+                float c = cellCost[j * wm.GW + i];
+                if (float.IsInfinity(c)) { if (t > 0 && t < 6) return float.PositiveInfinity; continue; }
+                sum += c; n++;
+            }
+            return n > 0 ? sum / n * 1.25f : float.PositiveInfinity;   // ×1.25: roads wind
+        }
+
+        RoadLink Link(int a, int b, bool water)
+        {
+            long key = Key(a, b) * 2 + (water ? 1 : 0);
+            if (Roads.TryGetValue(key, out var l)) return l;
+            float km = Dist(a, b);
+            float tc = water ? 1f : LineTerrain(St.X[a], St.Z[a], St.X[b], St.Z[b]);
+            if (float.IsInfinity(tc)) return null;
+            l = new RoadLink { A = Math.Min(a, b), B = Math.Max(a, b), Km = km, TerrainCost = tc, Water = water };
+            if (!water) l.Points = TracePath(l.A, l.B);
+            Roads[key] = l;
+            RoadVersion++;
+            return l;
+        }
+
+        void BuildGraph()
+        {
+            int n = nodes.Count;
+            if (adj == null || adj.Length < n) adj = new List<(int, RoadLink)>[Math.Max(n, 16) * 2];
+            for (int i = 0; i < n; i++) { if (adj[i] == null) adj[i] = new List<(int, RoadLink)>(); else adj[i].Clear(); }
+            // land: paths to the 6 nearest markets within 250 km (while markets are few they are far apart)
+            Span<int> best = stackalloc int[6]; Span<float> bd = stackalloc float[6];
+            for (int i = 0; i < n; i++)
+            {
+                int a = nodes[i]; int cnt = 0;
+                foreach (int b in nodes)
+                {
+                    if (b == a || Math.Abs(St.X[b] - St.X[a]) > 250f || Math.Abs(St.Z[b] - St.Z[a]) > 250f) continue;
+                    if (Dist(a, b) > 250f) continue;
+                    float d = Dist(a, b);
+                    if (cnt < 6) { best[cnt] = b; bd[cnt] = d; cnt++; continue; }
+                    int w = 0; for (int q = 1; q < 6; q++) if (bd[q] > bd[w]) w = q;
+                    if (d < bd[w]) { best[w] = b; bd[w] = d; }
+                }
+                for (int q = 0; q < cnt; q++)
+                {
+                    var l = Link(a, best[q], false);
+                    if (l == null) continue;
+                    AddEdge(nodeOf[a], nodeOf[best[q]], l);
+                }
+            }
+            // sea lanes between ports within 800 km, river lanes between river ports within 250 km
+            for (int i = 0; i < n; i++)
+            {
+                int a = nodes[i];
+                bool pa = Port(a), ra = RiverPort(a);
+                if (!pa && !ra) continue;
+                for (int k = i + 1; k < n; k++)
+                {
+                    int b = nodes[k];
+                    float d = Dist(a, b);
+                    if ((pa && Port(b) && d < 800f) || (ra && RiverPort(b) && d < 250f))
+                    {
+                        var l = Link(a, b, true);
+                        AddEdge(i, k, l);
+                    }
+                }
+            }
+        }
+
+        void AddEdge(int i, int k, RoadLink l)
+        {
+            foreach (var e in adj[i]) if (e.link == l) return;
+            adj[i].Add((k, l)); adj[k].Add((i, l));
+        }
+
+        /// <summary>Cheapest effective distance from node src to all nodes (up to maxCost), recording the visit order.</summary>
+        void Dijkstra(int src, float maxCost)
+        {
+            int n = nodes.Count;
+            if (dist == null || dist.Length < n) { dist = new float[n * 2]; prev = new int[n * 2]; prevLink = new RoadLink[n * 2]; }
+            for (int i = 0; i < n; i++) { dist[i] = float.PositiveInfinity; prev[i] = -1; prevLink[i] = null; }
+            visitOrder.Clear();
+            var pq = new SortedSet<(float d, int i)>();
+            dist[src] = 0f; pq.Add((0f, src));
+            while (pq.Count > 0)
+            {
+                var (d, u) = pq.Min; pq.Remove(pq.Min);
+                if (d > dist[u]) continue;
+                visitOrder.Add(u);
+                foreach (var (v, l) in adj[u])
+                {
+                    float nd = d + LinkCost(l);
+                    if (nd >= dist[v] || nd > maxCost) continue;
+                    if (!float.IsInfinity(dist[v])) pq.Remove((dist[v], v));
+                    dist[v] = nd; prev[v] = u; prevLink[v] = l; pq.Add((nd, v));
+                }
+            }
+        }
+
+        float Production(int s, int g)
+        {
+            float a = access[s * G + g] / 255f;
+            if (a < 0.1f) return 0f;
+            float hh = Pop.Households[s];
+            if (g == (int)Good.Mithril || g == (int)Good.Adamantine)
+            {
+                // a mining rush: a small yearly take from a finite deposit within reach
+                foreach (var dep in Res.Deposits)
+                {
+                    if ((int)dep.Kind != g || dep.LeftKg <= 0f) continue;
+                    float dx = dep.X - St.X[s], dz = dep.Z - St.Z[s];
+                    if (dx * dx + dz * dz > 30f * 30f) continue;
+                    float take = Math.Min(dep.LeftKg, 0.02f * hh);
+                    dep.LeftKg -= take;
+                    if (!dep.Found) { dep.Found = true; Log(SettlementSim.YearOf(Day), $"{Goods.Name[g].ToUpperInvariant()} is found near {St.Name[s]}! Miners flock to it.", s, 1); }
+                    return take;
+                }
+                return 0f;
+            }
+            return hh * a * Goods.MakePerHh[g];
+        }
+
+        float Need(int s, int g) => Pop.Households[s] * Goods.NeedHh[g] + St.NonFarmHh[s] * Goods.NeedBurgher[g];
+
+        void TradeYear(int year)
+        {
+            if (Res == null) return;
+            EnsureTradeArrays();
+            // ---- nodes: market places; each pools what its attending villages make and need
+            nodes.Clear();
+            if (nodeOf.Length < St.Count) nodeOf = new int[St.Capacity];
+            for (int s = 0; s < St.Count; s++) nodeOf[s] = -1;
+            for (int s = 0; s < St.Count; s++)
+                if (St.Alive[s] && St.Clan[s] == ClanKind.None && HasMarket(s)) { nodeOf[s] = nodes.Count; nodes.Add(s); }
+            int n = nodes.Count;
+            supply = new float[n * G]; demand = new float[n * G]; surplus = new float[n * G];
+            if (tradeNode.Length < St.Count) tradeNode = new int[St.Capacity];
+            for (int s = 0; s < St.Count; s++)
+            {
+                tradeNode[s] = -1;
+                if (!St.Alive[s] || St.Clan[s] != ClanKind.None) continue;
+                int m = St.MarketOf[s];
+                int node = m >= 0 && m < St.Count && nodeOf[m] >= 0 ? nodeOf[m] : -1;
+                if (node < 0)
+                {
+                    // no market within half a day: pedlars link it to the nearest market within ~3 days
+                    float bd2 = 60f * 60f;
+                    for (int i = 0; i < n; i++)
+                    {
+                        int q = nodes[i]; float dx = St.X[q] - St.X[s], dz = St.Z[q] - St.Z[s], d2 = dx * dx + dz * dz;
+                        if (d2 < bd2) { bd2 = d2; node = i; }
+                    }
+                }
+                tradeNode[s] = node;
+                for (int g = 0; g < G; g++)
+                {
+                    float p = Production(s, g), d = Need(s, g);
+                    if (node >= 0) { supply[node * G + g] += p; demand[node * G + g] += d; }
+                    else if (Goods.NeedHh[g] > 0f) met[s * G + g] = d > 0f ? Math.Min(1f, p / d) : 1f;   // on its own
+                }
+            }
+            var have = new float[n * G];
+            for (int i = 0; i < n * G; i++) { have[i] = Math.Min(supply[i], demand[i]); surplus[i] = Math.Max(0f, supply[i] - demand[i]); }
+            var tradeVal = new float[n]; var exportVal = new float[n];
+            foreach (var l in Roads.Values) l.YearTraffic = 0f;
+
+            // ---- long-distance trade: each market in id order buys what it lacks from the nearest spare
+            BuildGraph();
+            for (int i = 0; i < n; i++)
+            {
+                bool lacks = false;
+                for (int g = 0; g < G; g++) if (demand[i * G + g] - have[i * G + g] > 0.5f) { lacks = true; break; }
+                if (!lacks) continue;
+                Dijkstra(i, 3000f);
+                for (int g = 0; g < G; g++)
+                {
+                    float want = demand[i * G + g] - have[i * G + g];
+                    if (want <= 0.5f) continue;
+                    float range = Goods.RangeKm[g];
+                    foreach (int e in visitOrder)
+                    {
+                        if (want <= 0.5f) break;
+                        if (e == i) continue;
+                        float c = dist[e];
+                        if (c > range) break;
+                        float spare = surplus[e * G + g];
+                        if (spare <= 0.5f) continue;
+                        float take = Math.Min(want / (1f - 0.5f * c / range), spare);
+                        float arrives = take * (1f - 0.5f * c / range);       // carriage eats into the value
+                        surplus[e * G + g] -= take; have[i * G + g] += arrives; want -= arrives;
+                        float v = take * Goods.Value[g];
+                        tradeVal[i] += v; tradeVal[e] += v; exportVal[e] += v;
+                        for (int u = e; prev[u] >= 0; u = prev[u]) prevLink[u].YearTraffic += v;
+                    }
+                }
+            }
+
+            // ---- needs met, jobs, roads
+            for (int i = 0; i < n; i++)
+            {
+                int s = nodes[i];
+                TradeValue[s] = 0.6f * TradeValue[s] + 0.4f * tradeVal[i];
+                // a merchant or carter household per ~3,000 d handled; a making household per ~2,000 d exported
+                TradeJobsOf[s] = TradeValue[s] / 3000f + exportVal[i] / 2000f;
+            }
+            for (int s = 0; s < St.Count; s++)
+            {
+                if (!St.Alive[s] || St.Clan[s] != ClanKind.None) continue;
+                int i = tradeNode[s];
+                if (i < 0) continue;
+                for (int g = 0; g < G; g++)
+                    if (Goods.NeedHh[g] > 0f) met[s * G + g] = demand[i * G + g] > 0f ? Math.Min(1f, have[i * G + g] / demand[i * G + g]) : 1f;
+            }
+            RoadYear(year);
+        }
+
+        // ------------------------------------------------------------------ roads
+
+        static readonly float[] UpAt = { 1500f, 15000f, 150000f };       // d a year to build a track, a road, a paved road
+
+        void RoadYear(int year)
+        {
+            foreach (var l in Roads.Values)
+            {
+                l.Traffic = 0.7f * l.Traffic + 0.3f * l.YearTraffic;
+                if (l.Water) continue;
+                int q = (int)l.Quality;
+                bool aliveEnds = St.Alive[l.A] && St.Alive[l.B];
+                if (q < 3 && aliveEnds && l.Traffic >= UpAt[q] && (q < 2 || CanPave(l)))
+                {
+                    if (++l.UpYears >= 3)
+                    {
+                        l.Quality = (RoadQuality)(q + 1); l.UpYears = 0; l.DownYears = 0;
+                        if (l.Points == null) l.Points = TracePath(l.A, l.B);
+                        RoadVersion++;
+                        if (l.Quality == RoadQuality.Road && St.Tier[l.A] >= Tier.Town && St.Tier[l.B] >= Tier.Town)
+                            Log(year, $"{St.Name[l.A]} and {St.Name[l.B]} build a road between them ({l.Km:0} km)", l.A, 6);
+                        if (l.Quality == RoadQuality.Paved)
+                            Log(year, $"The road from {St.Name[l.A]} to {St.Name[l.B]} is paved with stone", l.A, 6);
+                    }
+                }
+                else l.UpYears = 0;
+                if (q > 0 && (l.Traffic < UpAt[q - 1] * 0.2f || !aliveEnds))
+                {
+                    if (++l.DownYears >= 20) { l.Quality = (RoadQuality)(q - 1); l.DownYears = 0; RoadVersion++; }
+                }
+                else l.DownYears = 0;
+            }
+        }
+
+        bool CanPave(RoadLink l) => (St.Tier[l.A] >= Tier.Town || St.Tier[l.B] >= Tier.Town)
+                                    && Math.Max(Access(l.A, Good.Stone), Access(l.B, Good.Stone)) >= 100;
+
+        /// <summary>A* on the 16 km grid (wagon terrain cost) so a built road follows the land, not a straight line.</summary>
+        float[] TracePath(int a, int b)
+        {
+            var wm = Weather;
+            int ka = St.WCell[a], kb = St.WCell[b];
+            int ai = ka % wm.GW, aj = ka / wm.GW, bi = kb % wm.GW, bj = kb / wm.GW;
+            int i0 = Math.Max(0, Math.Min(ai, bi) - 4), i1 = Math.Min(wm.GW - 1, Math.Max(ai, bi) + 4);
+            int j0 = Math.Max(0, Math.Min(aj, bj) - 4), j1 = Math.Min(wm.GH - 1, Math.Max(aj, bj) + 4);
+            int w = i1 - i0 + 1, h = j1 - j0 + 1;
+            var g = new float[w * h]; var from = new int[w * h];
+            for (int t = 0; t < g.Length; t++) { g[t] = float.PositiveInfinity; from[t] = -1; }
+            int L(int i, int j) => (j - j0) * w + (i - i0);
+            var open = new SortedSet<(float f, int c)>();
+            g[L(ai, aj)] = 0f; open.Add((0f, L(ai, aj)));
+            int goal = L(bi, bj);
+            while (open.Count > 0)
+            {
+                var cur0 = open.Min; open.Remove(cur0);
+                int c = cur0.c;
+                if (c == goal) break;
+                int ci = c % w + i0, cj = c / w + j0;
+                for (int dj = -1; dj <= 1; dj++)
+                    for (int di = -1; di <= 1; di++)
+                    {
+                        if (di == 0 && dj == 0) continue;
+                        int ni = ci + di, nj = cj + dj;
+                        if (ni < i0 || nj < j0 || ni > i1 || nj > j1) continue;
+                        float cc = cellCost[nj * wm.GW + ni];
+                        if (float.IsInfinity(cc)) continue;
+                        int nc = L(ni, nj);
+                        float step = (di != 0 && dj != 0 ? 1.414f : 1f) * cc;
+                        float ng = g[c] + step;
+                        if (ng >= g[nc]) continue;
+                        if (!float.IsInfinity(g[nc])) open.Remove((g[nc] + Heur(ni, nj), nc));
+                        g[nc] = ng; from[nc] = c; open.Add((ng + Heur(ni, nj), nc));
+                    }
+            }
+            float Heur(int i, int j) => (float)Math.Sqrt((i - bi) * (i - bi) + (j - bj) * (j - bj));
+            var pts = new List<float> { St.X[b], St.Z[b] };
+            if (from[goal] >= 0)
+                for (int c = from[goal]; c >= 0 && c != L(ai, aj); c = from[c]) { pts.Add((c % w + i0 + 0.5f) * wm.CellW); pts.Add((c / w + j0 + 0.5f) * wm.CellH); }
+            pts.Add(St.X[a]); pts.Add(St.Z[a]);
+            return pts.ToArray();
+        }
+    }
+}

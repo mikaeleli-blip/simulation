@@ -243,6 +243,20 @@ namespace Simulation.Map
                 if (st.FoodShortfall[s]) sb.Append(" · <color=#e0a060>short of grain</color>");
                 if (st.Tier[s] == Tier.Village && st.UpStreak[s] > 0) sb.Append($" · on its way to becoming a town ({st.UpStreak[s]}/5 years)");
             }
+            // resources within a day, what is short, trade
+            var reach = new List<string>(); var lacking = new List<string>();
+            for (int g = 0; g < Simulation.Economy.Goods.Count; g++)
+            {
+                var good = (Simulation.Economy.Good)g;
+                if (Sim.Access(s, good) >= 77 && good != Simulation.Economy.Good.Stone || (good == Simulation.Economy.Good.Stone && Sim.Access(s, good) >= 128))
+                    reach.Add(good == Simulation.Economy.Good.Cloth ? "wool" : Simulation.Economy.Goods.Name[g]);
+                if (Simulation.Economy.Goods.NeedHh[g] > 0f && Sim.Met(s, good) < 0.9f)
+                    lacking.Add($"{Simulation.Economy.Goods.Name[g]} ({100f * Sim.Met(s, good):0}% of needs)");
+            }
+            if (reach.Count > 0) sb.Append("\nWithin a day's walk: " + string.Join(", ", reach));
+            if (lacking.Count > 0) sb.Append("\n<color=#e0a060>Short of " + string.Join(", ", lacking) + "</color>");
+            if ((st.Inst[s] & Inst.Market) != 0 && s < Sim.TradeValue.Length && Sim.TradeValue[s] > 50f)
+                sb.Append($"\nTrade: {Sim.TradeValue[s]:N0} d of goods a year · {Sim.TradeJobsOf[s]:0} households live by trade and export work");
             if (st.Dis[s] != Disease.None)
                 sb.Append($"\n<color=#e07050>{char.ToUpperInvariant(SettlementSim.DiseaseWord(st.Dis[s])[0])}{SettlementSim.DiseaseWord(st.Dis[s]).Substring(1)} is raging here</color>");
             var built = new List<string>();
