@@ -28,6 +28,7 @@ namespace Simulation.Population
         public float[] Pop, Households, NeedKgDay, WorkersPeak, Landless;
         public float[] ExtraMort; public byte[] ExtraMortMonths;
         public float[] Sanitation;        // settlements.md §5.4: −0.3 … 1, scales the urban penalty
+        public float[] FertMult;          // population.md §10: nomads 0.85, hunter bands 0.75
         public float[] BirthsYear, DeathsYear, HungerDeathsYear;
 
         // ---- tables (population.md §3–§7)
@@ -112,7 +113,7 @@ namespace Simulation.Population
             Array.Resize(ref Pipe, cap * PipeSlots);
             Array.Resize(ref Nutrition, cap); Array.Resize(ref Pop, cap); Array.Resize(ref Households, cap);
             Array.Resize(ref NeedKgDay, cap); Array.Resize(ref WorkersPeak, cap); Array.Resize(ref Landless, cap);
-            Array.Resize(ref ExtraMort, cap); Array.Resize(ref ExtraMortMonths, cap); Array.Resize(ref Sanitation, cap);
+            Array.Resize(ref ExtraMort, cap); Array.Resize(ref ExtraMortMonths, cap); Array.Resize(ref Sanitation, cap); Array.Resize(ref FertMult, cap);
             Array.Resize(ref BirthsYear, cap); Array.Resize(ref DeathsYear, cap); Array.Resize(ref HungerDeathsYear, cap);
             Capacity = cap;
         }
@@ -124,7 +125,7 @@ namespace Simulation.Population
         {
             Array.Clear(F, s * B, B); Array.Clear(M, s * B, B); Array.Clear(MF, s * B, B); Array.Clear(Pipe, s * PipeSlots, PipeSlots);
             Nutrition[s] = 1f; Pop[s] = 0; Households[s] = 0; NeedKgDay[s] = 0; WorkersPeak[s] = 0; Landless[s] = 0;
-            ExtraMort[s] = 1f; ExtraMortMonths[s] = 0; Sanitation[s] = 0f; BirthsYear[s] = DeathsYear[s] = HungerDeathsYear[s] = 0;
+            ExtraMort[s] = 1f; ExtraMortMonths[s] = 0; Sanitation[s] = 0f; FertMult[s] = 1f; BirthsYear[s] = DeathsYear[s] = HungerDeathsYear[s] = 0;
         }
 
         /// <summary>Fill slot s with a stable age structure of the given number of households.</summary>
@@ -216,7 +217,7 @@ namespace Simulation.Population
             float conc = 0;
             for (int b = Bands.FirstFertile; b <= Bands.LastFertile; b++) conc += MF[o + b] * MarFert[b] + (F[o + b] - MF[o + b]) * NonMarFert[b];
             float fert = n >= 0.95f ? 1f : Math.Max(0.3f, 1f - 1.6f * (0.95f - n));
-            Pipe[po + slot] = conc / 12f * fert * ConceptionSeason[month] * (pop >= 2000f ? 0.92f : 1f);
+            Pipe[po + slot] = conc / 12f * fert * FertMult[s] * ConceptionSeason[month] * (pop >= 2000f ? 0.92f : 1f);
 
             // ---- marriage: land sets the pace
             float clim = Clim(L) * (n >= 0.95f ? 1f : Math.Max(0.2f, 1f - 2.5f * (0.95f - n))) * MarriageSeason[month];
@@ -385,6 +386,24 @@ namespace Simulation.Population
             for (int k = 0; k < PipeSlots; k++) { float t = Pipe[src * PipeSlots + k] * share; Pipe[src * PipeSlots + k] -= t; Pipe[dst * PipeSlots + k] += t; }
             Derive(src); Derive(dst);
             return moved;
+        }
+
+        /// <summary>Men 15–44 of slot s (riders for a clan, defenders for a village).</summary>
+        public float MenOfFightingAge(int s) { int o = s * B; float m = 0; for (int b = 4; b <= 9; b++) m += M[o + b]; return m; }
+
+        /// <summary>Violent deaths: a share of the men 15–44 (and half that of everyone else) die. Returns deaths.</summary>
+        public float KillShare(int s, float share)
+        {
+            int o = s * B; float died = 0;
+            for (int b = 0; b < B; b++)
+            {
+                float pm = b >= 4 && b <= 9 ? share : share * 0.5f, pf = share * 0.5f;
+                float dm = M[o + b] * pm, df = F[o + b] * pf;
+                M[o + b] -= dm; F[o + b] -= df; MF[o + b] *= 1f - pf; died += dm + df;
+            }
+            DeathsYear[s] += died;
+            Derive(s);
+            return died;
         }
 
         /// <summary>Everyone in src moves to dst (survivors of an abandoned place).</summary>

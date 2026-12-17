@@ -133,7 +133,7 @@ namespace Simulation.Map
             for (int s = 0; s < st.Count; s++)
             {
                 bool ruin = !st.Alive[s];
-                if (ruin && year - st.EndedYear[s] > 150) continue;
+                if (ruin && (year - st.EndedYear[s] > 150 || st.Clan[s] != ClanKind.None)) continue;
                 var m = new MapSettlement
                 {
                     Id = s, X = st.X[s], Z = st.Z[s], Tier = st.Tier[s], Camp = st.Camp[s], Flags = st.Flags[s], Inst = st.Inst[s],
@@ -156,17 +156,18 @@ namespace Simulation.Map
         public string Summary()
         {
             if (!Ready) return Status;
-            int alive = 0, villages = 0, hamlets = 0, towns = 0, markets = 0; double people = 0;
+            int alive = 0, villages = 0, hamlets = 0, towns = 0, markets = 0, clans = 0; double people = 0;
             var st = Sim.St;
             for (int s = 0; s < st.Count; s++)
             {
                 if (!st.Alive[s]) continue;
+                if (st.Clan[s] != ClanKind.None) { clans++; people += Sim.Pop.Pop[s]; continue; }
                 alive++; people += Sim.Pop.Pop[s];
                 if (st.Tier[s] == Tier.Village) villages++; else if (st.Tier[s] == Tier.Hamlet) hamlets++; else if (st.Tier[s] >= Tier.Town) towns++;
                 if ((st.Inst[s] & Inst.Market) != 0) markets++;
             }
             string t = towns > 0 ? $"{towns} town{(towns == 1 ? "" : "s")}, " : "";
-            return $"{people:N0} people · {t}{villages:N0} villages, {hamlets:N0} hamlets · {markets} markets · {Sim.FoundingsThisYear} new villages this year";
+            return $"{people:N0} people · {t}{villages:N0} villages, {hamlets:N0} hamlets, {clans} nomad clans · {markets} markets · {Sim.FoundingsThisYear} new villages this year";
         }
 
         static string CauseWord(FoundingCause c) => c switch
@@ -178,6 +179,33 @@ namespace Simulation.Map
         {
             MoveType.Local => "nearby", MoveType.NextValley => "into the next valley", MoveType.FrontierLeap => "far into empty land", _ => ""
         };
+
+        static string ClanWord(ClanKind k) => k switch
+        {
+            ClanKind.HorseLords => "horse lords of the cold steppe", ClanKind.Herders => "herders of sheep, goats and cattle",
+            ClanKind.CamelTribe => "a camel tribe of the desert", ClanKind.Hunters => "a hunter band of the northern forest", _ => "nomads"
+        };
+
+        string DescribeClan(int s)
+        {
+            var st = Sim.St; var pop = Sim.Pop;
+            var sb = new StringBuilder();
+            sb.Append($"<b>{st.Name[s]}</b> — nomad clan, {pop.Pop[s]:N0} people: {ClanWord(st.Clan[s])}\n");
+            if (st.Clan[s] != ClanKind.Hunters)
+            {
+                float perHead = st.HerdSU[s] / Mathf.Max(1f, pop.Pop[s]);
+                float c = st.HerdCond[s];
+                string cond = c >= 0.6f ? "fat" : c >= 0.4f ? "in fair shape" : c >= 0.25f ? "<color=#e0a060>thin</color>" : "<color=#e07050>starving</color>";
+                string wealth = perHead >= 60f ? "rich" : perHead >= 30f ? "enough to live on" : perHead >= 15f ? "<color=#e0a060>poor</color>" : "<color=#e07050>too few to live on</color>";
+                sb.Append($"Herds: {st.HerdSU[s]:N0} sheep-units ({perHead:0} a head, {wealth}), animals {cond}\n");
+                sb.Append($"Riders: {pop.MenOfFightingAge(s):N0} · moves with the seasons within ~{st.RangeKm[s]:0} km of its home pastures");
+            }
+            else sb.Append($"Lives by hunting, fishing and gathering within ~{st.RangeKm[s]:0} km");
+            float n = pop.Nutrition[s];
+            sb.Append(n >= 0.95f ? " · well fed" : n >= 0.85f ? " · lean" : " · <color=#e07050>hungry</color>");
+            if (st.LastRaidYear[s] > 0) sb.Append($"\nLast raided the farmers in Year {st.LastRaidYear[s]}");
+            return sb.ToString();
+        }
 
         /// <summary>Several lines about one settlement for the inspector.</summary>
         public string Describe(in MapSettlement m)
@@ -191,9 +219,11 @@ namespace Simulation.Map
                 sb.Append($"<b>{st.Name[s]}</b> — ruin, abandoned in Year {st.EndedYear[s]}");
                 return sb.ToString();
             }
+            if (st.Clan[s] != ClanKind.None) return DescribeClan(s);
             sb.Append($"<b>{st.Name[s]}</b> — {tier}, {pop.Pop[s]:N0} people in {pop.Households[s]:0} households\n");
             int par = st.Parent[s];
-            if (par < 0) sb.Append("An old place, settled before Year 1\n");
+            if (st.Cause[s] == FoundingCause.NomadsSettled) sb.Append($"Settled by a nomad clan in Year {st.FoundedYear[s]}\n");
+            else if (par < 0) sb.Append("An old place, settled before Year 1\n");
             else
                 sb.Append($"Founded Year {st.FoundedYear[s]} by settlers from {st.Name[par]}{(st.Alive[par] ? "" : " (now a ruin)")}, {CauseWord(st.Cause[s])}, {MoveWord(st.Move[s])}\n");
             float needMonth = pop.NeedKgDay[s] * 30.4f;
@@ -213,6 +243,9 @@ namespace Simulation.Map
                 if (st.FoodShortfall[s]) sb.Append(" · <color=#e0a060>short of grain</color>");
                 if (st.Tier[s] == Tier.Village && st.UpStreak[s] > 0) sb.Append($" · on its way to becoming a town ({st.UpStreak[s]}/5 years)");
             }
+            if (st.LastRaidYear[s] > 0 && st.LastRaidedBy[s] >= 0)
+                sb.Append($"\n<color=#e0a060>Raided by the {st.Name[st.LastRaidedBy[s]]} clan in Year {st.LastRaidYear[s]}</color>");
+            if ((st.Inst[s] & Inst.Market) != 0) { }
             else if (st.MarketOf[s] >= 0 && st.MarketOf[s] < st.Count)
             {
                 int mk = st.MarketOf[s];

@@ -2,7 +2,8 @@ using System;
 
 namespace Simulation.Settlements
 {
-    public enum FoundingCause : byte { Year1, LandPressure, Hunger, Fission }
+    public enum FoundingCause : byte { Year1, LandPressure, Hunger, Fission, NomadsSettled, ClanEmerged, ClanSplit }
+    public enum ClanKind : byte { None, Herders, HorseLords, CamelTribe, Hunters }
     public enum MoveType : byte { None, Local, NextValley, FrontierLeap }
 
     /// <summary>
@@ -41,6 +42,9 @@ namespace Simulation.Settlements
         public float[] ImportKgYear, SoldKgYear, EatenKgYear, MigrantsInYear;
         public short[] MarketYears; public byte[] MarketLowYears, UpStreak, DownStreak;
         public bool[] FoodShortfall;
+        // nomad clans (founding.md §8, resources.md §4.4)
+        public ClanKind[] Clan; public float[] HerdSU, HerdCond, HomeX, HomeZ, RangeKm; public byte[] PoorYears;
+        public int[] LastRaidYear; public int[] LastRaidedBy;
 
         public SettlementStore(int capacity = 4096) { Allocate(capacity); }
 
@@ -65,6 +69,9 @@ namespace Simulation.Settlements
             Array.Resize(ref ImportKgYear, cap); Array.Resize(ref SoldKgYear, cap); Array.Resize(ref EatenKgYear, cap); Array.Resize(ref MigrantsInYear, cap);
             Array.Resize(ref MarketYears, cap); Array.Resize(ref MarketLowYears, cap); Array.Resize(ref UpStreak, cap); Array.Resize(ref DownStreak, cap);
             Array.Resize(ref FoodShortfall, cap);
+            Array.Resize(ref Clan, cap); Array.Resize(ref HerdSU, cap); Array.Resize(ref HerdCond, cap); Array.Resize(ref HomeX, cap);
+            Array.Resize(ref HomeZ, cap); Array.Resize(ref RangeKm, cap); Array.Resize(ref PoorYears, cap);
+            Array.Resize(ref LastRaidYear, cap); Array.Resize(ref LastRaidedBy, cap);
             Capacity = cap;
         }
 
@@ -80,6 +87,8 @@ namespace Simulation.Settlements
             MarketOf[s] = -1; Centrality[s] = Hinterland[s] = JobSlots[s] = NonFarmHh[s] = Openings[s] = JobOpenings[s] = ImportShare[s] = 0;
             ImportKgYear[s] = SoldKgYear[s] = EatenKgYear[s] = MigrantsInYear[s] = 0;
             MarketYears[s] = 0; MarketLowYears[s] = 0; UpStreak[s] = 0; DownStreak[s] = 0; FoodShortfall[s] = false;
+            Clan[s] = ClanKind.None; HerdSU[s] = HerdCond[s] = HomeX[s] = HomeZ[s] = RangeKm[s] = 0; PoorYears[s] = 0;
+            LastRaidYear[s] = 0; LastRaidedBy[s] = -1;
             return s;
         }
     }

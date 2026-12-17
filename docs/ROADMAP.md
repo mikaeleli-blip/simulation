@@ -26,7 +26,11 @@ owner's open questions.
 - [x] Build: settlement store and scheduler → population core → food from the crop model → villages and daughter
       villages → Year-1 start (first slice, Dec 2026: ~3,000 villages growing, starving, splitting, spreading;
       100-year headless test: 224k → 532k people, 3,000 → 3,700 places, foundings speeding up as land fills)
-- [ ] Build: markets and towns, herds and nomad clans, epidemics, cities
+- [x] Build: markets and towns (centrality, jobs, grain bought from the hinterland, Village → Town, migration;
+      headless: 18 markets in Year 1, first town Year 50, 6 towns by Year 80)
+- [x] Build: nomad clans first cut (herders, horse lords, camel tribes, hunter bands; seasonal moves on the real
+      pasture and snow, herd condition, grain trade and raids, splitting, settling down, new clans)
+- [ ] Build: village livestock as herds, epidemics, cities
 - [ ] Build: cultures (Year-1 peoples, drift/split/blend), languages and names, folk faiths
 - [x] Map: settlement icons and labels, live from the simulation; inspector shows people, food and land
 - [ ] Map: culture / faith map layers, culture card in the inspector

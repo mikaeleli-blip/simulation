@@ -10,7 +10,8 @@ namespace Simulation.Settlements
     {
         public int Year, Settlements, Villages, Hamlets, Ruins, Foundings, FailedFoundings, Abandoned, Leaps;
         public int AbFew, AbDecline, AbHunger, AbHazard, AbDied;   // abandonment reasons
-        public int Markets, Towns, NewMarkets, NewTowns;
+        public int Markets, Towns, NewMarkets, NewTowns, Clans, NewClans, ClansSettled, Raids;
+        public float NomadPeople, NomadTradeKg;
         public float UrbanPeople, LargestTown, Migrants, Refugees;
         public float People, Births, Deaths, HungerDeaths, MeanNutrition, MeanL;
     }
@@ -102,13 +103,14 @@ namespace Simulation.Settlements
             for (int s = 0; s < n; s++)
             {
                 if (!St.Alive[s]) continue;
+                if (St.Clan[s] != ClanKind.None) { if (dom == s % 28) ClanMonthly(s, month, year, doy, day); continue; }
                 int wc = St.WCell[s];
                 if (crops.LastHarvestYear[wc] != St.HarvestSeenYear[s]) Harvest(s, year, doy, day);
                 if (St.ReviewDoy[s] == doy || day - St.LastReviewDay[s] > 420) YearlyReview(s, year, day);
                 if (!St.Alive[s]) continue;
                 if (dom == s % 28) Monthly(s, month, year, doy, day);
             }
-            if (doy == WorldClock.DaysPerYear - 1) CloseYear(year);
+            if (doy == WorldClock.DaysPerYear - 1) CloseYear(year, day);
         }
 
         // ================================================================ food
@@ -506,7 +508,7 @@ namespace Simulation.Settlements
 
         // ================================================================ statistics
 
-        void CloseYear(int year)
+        void CloseYear(int year, long day)
         {
             YearMarkets();
             var y = cur;
@@ -514,7 +516,14 @@ namespace Simulation.Settlements
             int alive = 0, villages = 0, hamlets = 0, ruins = 0; double people = 0, births = 0, deaths = 0, hunger = 0, nSum = 0, lSum = 0;
             for (int s = 0; s < St.Count; s++)
             {
-                if (!St.Alive[s]) { if (year - St.EndedYear[s] <= 150) ruins++; continue; }
+                if (!St.Alive[s]) { if (year - St.EndedYear[s] <= 150 && St.Clan[s] == ClanKind.None) ruins++; continue; }
+                if (St.Clan[s] != ClanKind.None)
+                {
+                    y.Clans++; y.NomadPeople += Pop.Pop[s]; people += Pop.Pop[s];
+                    births += Pop.BirthsYear[s]; deaths += Pop.DeathsYear[s];
+                    Pop.BirthsYear[s] = Pop.DeathsYear[s] = Pop.HungerDeathsYear[s] = 0;
+                    continue;
+                }
                 alive++;
                 if (St.Tier[s] == Tier.Village) villages++; else if (St.Tier[s] == Tier.Hamlet) hamlets++;
                 if (HasMarket(s)) y.Markets++;
@@ -528,6 +537,7 @@ namespace Simulation.Settlements
             y.People = (float)people; y.Births = (float)births; y.Deaths = (float)deaths; y.HungerDeaths = (float)hunger;
             y.MeanNutrition = people > 0 ? (float)(nSum / people) : 0f; y.MeanL = people > 0 ? (float)(lSum / people) : 0f;
             History.Add(y);
+            YearClans(year, day, (float)people);
             AliveCount = alive; TotalPeople = (float)people;
             cur = default;
         }
