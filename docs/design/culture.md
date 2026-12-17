@@ -208,7 +208,7 @@ warriors); *craft masterpiece*; *wandering year* (migration 15–24 ×1.2); *adu
 | **R. Taboos (14, param.)** | species X not eaten · seed grain sacred · sacred grove not cut · water must not be fouled · the fire must not die · no iron in rites · the dead not named · no travel at night · the left hand unclean · twins sacred · strangers barred from the shrine · warriors purified after battle · land never sold · no lending at interest | food bans (species/resource ids); seed release later in famine; protected woodland +1 ha/hh; water purity: `Sanitation` +0.1 (≈ −3 % town deaths); land market off; trade penalty |
 | **S. Craft speciality (16)** | patterned weaving · dyeing (colour X) · painted pottery · metalwork · woodcarving · masonry · leatherwork · felt-making · horse breeding · boat building · goldwork and gems · basketry · brewing · glass · parchment and books · salt-making | +15% output for matching `resources.md` recipes; export pull; style ornament |
 | **T. Dress & ornament (12, param.)** | tattoos · body paint · hair codes · head coverings · rank colours · heavy jewellery · ritual masks · felt or hide coats · light wraps · furs · clasped mantles · embroidered sleeves | identity markers (§3.7); portraits/units later |
-| **U. Social institutions (20)** | age-sets · blood-brotherhood · fostering children with allies · debt-bondage · slavery of captives · hereditary craft castes · women's council · keepers of lineages · oral epics · **scribal tradition*** · ritual sports · sacred kingship · household shrines · oracles · duels for honour · sanctuary in shrines · **mutual-aid brotherhoods*** · **coin and weights*** · **written law*** · hired guard companies | various (§4); * = innovations (§3.6) |
+| **U. Social institutions (23)** | age-sets · blood-brotherhood · fostering children with allies · debt-bondage · slavery of captives · hereditary craft castes · head-taking and trophies† · retainer burial† (servants or captives follow a great leader into death) · exposure of unwanted infants† · women's council · keepers of lineages · oral epics · **scribal tradition*** · ritual sports · sacred kingship · household shrines · oracles · duels for honour · sanctuary in shrines · **mutual-aid brotherhoods*** · **coin and weights*** · **written law*** · hired guard companies | various (§4); * = innovations (§3.6); † = darkest customs (owner: allowed, Dec 2026; world setting can switch them off): head-taking raises `RaidPropensity` and outsiders' dread; retainer burial kills 2–20 people at a leader's death (servants first, captives if `slavery of captives`); infant exposure raises infant deaths in hungry years (×1.5 at N < 0.9) and can skew the sex ratio (daughters) |
 
 Further innovations (spreadable, §3.6): three-field rotation, heavy plough, mounted warfare, stone masonry,
 watermill building, sea-going ships, fair circuit. Which of these are economic techniques with their own rules is
@@ -871,8 +871,10 @@ spirits are customs and faith content, not mechanics.
 **Open questions for the owner:**
 1. **Day-one diversity:** ~100–150 small peoples (default; realistic for scattered villages) or ~30–50 bigger ones
    (one per core and large pocket group)?
-2. **Dark customs:** captive slavery, debt-bondage, blood feud and castes are on by default (medieval-realistic).
-   Human sacrifice and similar extremes are left out. Is that the line you want?
+2. **Dark customs — decided (owner, Dec 2026): everything allowed.** Captive slavery, debt-bondage, blood feud,
+   castes, and the darkest customs (human sacrifice in `religion.md`, head-taking, retainer burial, infant exposure)
+   can all arise, with coherence rules keeping them rare and tied to their causes. A world setting can switch the
+   darkest († in pool U and human sacrifice) off.
 3. **Gender:** weighted by the land (men-led more common where plough and herding dominate; women-led and
    mother's-line peoples in roughly 15–25% of cultures), or an even split for fantasy?
 4. **Split pace:** ~150–400 years (typically 200–300) for groups more than ~7 days' walk apart. Right feel?

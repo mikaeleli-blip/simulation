@@ -552,7 +552,7 @@ pilgrim flows (`religion.md` §3.10), or by default `k·√(P_i P_j)·exp(−day
 600 km in a fortnight by ship but at most ~2 km a day overland, and winter slowed or halted it; one hop per
 month through the neighbour graph reproduces the overland speed.
 
-**Pestilence (hook, owner to decide):** a world event with a hazard of ~1 per 400 years once long-distance trade
+**Pestilence (owner decided Dec 2026: on; a world option turns it off):** a world event with a hazard of ~1 per 400 years once long-distance trade
 exists. The first wave kills 30–50 % (England lost ~46 % in 1348–49; Benedictow estimates ~60 % for Europe), then
 the region enters a "plague era": recurrences every 9–15 years for 150–300 years (England had waves in 1361–62,
 1369 and 1375; Norway saw over thirty waves until 1654), at 15 %, 12 %, 10 % and then ~5–8 %. In the test model this
@@ -816,8 +816,8 @@ also carries its origin's culture and faith tags (main, minority, shares; §9).
 7. Town penalty is driven by population size (a proxy for density); `Sanitation` can soften it.
 
 **Open questions for the owner**
-1. **Plague-like pandemic:** include it as a rare world event (~once per 400 years, 30–50 % deaths, then 150–300
-   years of recurring waves) or leave it off by default? It is the single biggest event in medieval demography.
+1. **Plague-like pandemic — decided (owner, Dec 2026): on** once long-distance trade exists (~once per 400 years,
+   30–50 % deaths, then 150–300 years of recurring waves), with a world option to turn it off.
 2. **Pace of filling the world:** frontier villages grow ~1 %/yr, so a cradle region fills in ~3 centuries and the
    world's good land in ~5–6 if founding is easy. Is that the intended speed, or should founding add more friction?
 3. **Nomads breed a bit more slowly than farmers (×0.85):** the evidence is mixed. Keep it, or treat them the same?

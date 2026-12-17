@@ -79,6 +79,11 @@ vocabulary and units they all use.
 - **Change: drift, split and blend.** Cultures drift with their land and history, split into daughter cultures when
   groups are apart for generations, and blend or assimilate when peoples mix, trade or conquer.
 - **Religion is its own system**, born from cultures but able to spread across them, split into sects and found theocracies.
+- **Decided after the reviews (Dec 2026):** ~100–150 small peoples on day one (in ~40–60 families); **all dark
+  customs allowed** — slavery, feud, castes, and the darkest (human sacrifice, head-taking, retainer burial, infant
+  exposure), kept rare and tied to their causes, with a world setting to switch the darkest off; the **plague-like
+  pandemic is on** once long-distance trade exists (world setting to switch off). The other questions in
+  `review.md` §3 wait for the owner.
 - Shared records (sketch; the docs refine): `Culture` (id, name, parents, birth year, hearth, traits, language id,
   main faith id, style seed), `Language` (id, parent, phonology, lexicon seed), `Faith` (id, parent, founder culture,
   tenets, holy sites). Each settlement/clan stores a main culture id and faith id plus at most one minority of each

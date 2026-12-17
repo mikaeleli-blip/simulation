@@ -85,7 +85,7 @@ Also read from `culture.md` (§8.1 there): parents and `FamilyId` (proto-faiths,
 | **Cosmology** | creation motif (raised from water, shaped from a body, sung, hatched or split, climbed from below, made by a craftsman, fell from the sky, always was), world shape, end (none, renewal cycle, last battle, drying-out, drowning) |
 | **Afterlife** | none, shadowland, ancestors stay near, judgement, rebirth, return to nature (water, wind, stars), hall of heroes |
 | **Ritual mode** | imagistic (rare, intense: initiations, ordeals, trance), mixed, doctrinal (frequent routine) — Whitehouse's two modes of religiosity ([Modes]) |
-| **Rites** | offerings, animal sacrifice, votive goods, recitation, trance, initiation, oaths |
+| **Rites** | offerings, animal sacrifice, votive goods, recitation, trance, initiation, oaths, **human sacrifice**† (captives, criminals or chosen victims) |
 | **Practices** (religion-owned) | rest cycle (none, or a holy day every 5th–10th day), 0–3 holy days of its own (feast, fast or rest), holy fasts (0–40 days), charity (0–10 % of surplus), care for the sick, tithe (0–10 %), pilgrimage obligation, clergy celibacy |
 | **Custom rules** | requires / favours / bans on `culture.md` custom ids (§2.6) |
 | **Sacred places** | kinds (§2.5) and up to 8 holy sites |
@@ -683,7 +683,12 @@ key-numbers targets; the worked examples are hand-run illustrations, not code ou
 "assumed" in §7.1 are guesses where `culture.md` §2.8 does not list them.
 
 **Open questions for the owner**
-1. **Sacrifice:** animal sacrifice and votive offerings are in, human sacrifice out (as in `culture.md`). Keep?
+1. **Sacrifice — decided (owner, Dec 2026): human sacrifice is allowed** (†, a world setting can switch it off).
+   Coherence: weighted up by high `Hierarchy`, sacred kingship, a hazard memory of famine or flood, war customs that
+   take captives; weighted down by high `Moralising` and universal scope, so it tends to fade as "big gods" rise and
+   can be the cause of a reform or schism. Effects: a few deaths a year per temple (more in crises and at a ruler's
+   death; captives first), a motive for raids to take captives, outsiders' dread (relations penalty, hook for
+   politics), and a legitimacy boost for priest-kings.
 2. **Miracles:** nothing supernatural happens; "the rain came after the rites" is chronicle colour only. Agreed?
 3. **Monotheism** is rare by design (needs a large, moralising faith and a reform). Keep it rare?
 4. **Religious violence:** persecution and refugees on by default; holy wars only once politics exists. OK?

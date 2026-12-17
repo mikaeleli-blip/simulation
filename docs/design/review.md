@@ -189,7 +189,7 @@ Answered and removed: horse meat (Res Q3) is now a per-culture food taboo (`cult
 |---|---|---|---|
 | 1 | **Dense hearts in the Year-1 cores** (needed for "first towns after a generation or two"): keep them? | review | **Yes**, 20 % of each core's villages within 15 km. Without them the first towns come after ~150+ years |
 | 2 | **Pace of filling the world**: ~0.8–1 %/yr where land is open; ~2.7 M people and ~29 % of good land by Year 300; full only after ~600–1,000 years. That feel, or ~2× faster? | Pop Q2, Fnd Q2 | Keep the realistic pace (owner's decision). Faster: 500k start and Room⁴ roughly halve the time |
-| 3 | **Day-one diversity**: ~100–150 small peoples in ~40–60 families, or ~30–50 bigger ones (one per core and large pocket group)? | Cul Q1 | **~100–150** (scattered villages and clans really were many small peoples; more variety from day one) |
+| 3 | **Day-one diversity**: ~100–150 small peoples in ~40–60 families, or ~30–50 bigger ones (one per core and large pocket group)? | Cul Q1 | ✅ **Decided (owner): ~100–150** |
 | 4 | **Pace of cultural change**: a group cut off more than ~7 days' walk becomes its own people after ~150–400 years (typically 200–300), its speech its own language ~150–300 years later, and family likeness in names fades after ~1,000–1,500 years. Right feel? | Cul Q4, Lang Q4 | Keep (realistic; daughter peoples from ~Year 200–450 on) |
 | 5 | About half of the Year-1 places start as **Hamlets** (< 15 households). OK? | review | Yes (Domesday's average place was ~20 households) |
 | 6 | Start one continent **empty** as a frontier? | Fnd Q1 | No: every large landmass has villages |
@@ -200,7 +200,7 @@ Answered and removed: horse meat (Res Q3) is now a per-culture food taboo (`cult
 
 | # | Question | From | Recommended default |
 |---|---|---|---|
-| 9 | **Dark customs and sacrifice**: slavery of captives, debt-bondage, blood feud and castes on; animal sacrifice and votive offerings on; human sacrifice and similar extremes left out. Is that the line? | Cul Q2, Rel Q1 | Yes (medieval-realistic without atrocity content) |
+| 9 | **Dark customs and sacrifice** | Cul Q2, Rel Q1 | ✅ **Decided (owner): everything allowed**, incl. human sacrifice, head-taking, retainer burial, infant exposure (rare, tied to causes; world setting to switch the darkest off). Applied in `culture.md` pool U and `religion.md` rites |
 | 10 | **Gender roles**: weighted by the land (men-led more common under plough and herding; women-led and mother's-line peoples in ~15–25 % of cultures), or an even split for fantasy? | Cul Q3 | Land-weighted (it follows real mechanisms and still gives many women-led peoples) |
 | 11 | **Religious violence**: persecution and refugees on; holy wars only once politics exists? | Rel Q4 | Yes |
 | 12 | **Monotheism** rare by design (needs a large, moralising faith and a reform)? | Rel Q3 | Keep it rare |
@@ -211,7 +211,7 @@ Answered and removed: horse meat (Res Q3) is now a per-culture food taboo (`cult
 
 | # | Question | From | Recommended default |
 |---|---|---|---|
-| 15 | **Plague-like pandemic** as a rare world event (~once per 400 years, 30–50 % deaths, then 150–300 years of waves)? | Pop Q1 | **On**, only once long-distance trade exists, with a world option to turn it off |
+| 15 | **Plague-like pandemic** as a rare world event (~once per 400 years, 30–50 % deaths, then 150–300 years of waves)? | Pop Q1 | ✅ **Decided (owner): on** once long-distance trade exists; world option to turn it off |
 | 16 | Town at 500 people and City at 10,000: right thresholds? Let cities grow past 60–100k? | Set Q1, Pop Q4 | Yes to 500 / 10,000; let transport cost and job slots limit big cities (the death penalty caps at ×1.75) |
 | 17 | Nomads breed a little more slowly (×0.85): keep? | Pop Q3 | Keep |
 
