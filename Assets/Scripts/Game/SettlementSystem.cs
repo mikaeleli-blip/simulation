@@ -156,15 +156,17 @@ namespace Simulation.Map
         public string Summary()
         {
             if (!Ready) return Status;
-            int alive = 0, villages = 0; double people = 0;
+            int alive = 0, villages = 0, hamlets = 0, towns = 0, markets = 0; double people = 0;
             var st = Sim.St;
             for (int s = 0; s < st.Count; s++)
             {
                 if (!st.Alive[s]) continue;
                 alive++; people += Sim.Pop.Pop[s];
-                if (st.Tier[s] == Tier.Village) villages++;
+                if (st.Tier[s] == Tier.Village) villages++; else if (st.Tier[s] == Tier.Hamlet) hamlets++; else if (st.Tier[s] >= Tier.Town) towns++;
+                if ((st.Inst[s] & Inst.Market) != 0) markets++;
             }
-            return $"{people:N0} people · {alive:N0} places ({villages:N0} villages, {alive - villages:N0} hamlets) · {Sim.FoundingsThisYear} new this year";
+            string t = towns > 0 ? $"{towns} town{(towns == 1 ? "" : "s")}, " : "";
+            return $"{people:N0} people · {t}{villages:N0} villages, {hamlets:N0} hamlets · {markets} markets · {Sim.FoundingsThisYear} new villages this year";
         }
 
         static string CauseWord(FoundingCause c) => c switch
@@ -204,6 +206,19 @@ namespace Simulation.Map
             string land = st.LandRatio[s] < 0.6f ? "plenty of land" : st.LandRatio[s] < 0.85f ? "land filling up" : st.LandRatio[s] < 1.0f ? "land nearly full" : "<color=#e0a060>crowded</color>";
             sb.Append($"Fields {st.ArableHa[s]:N0} ha of {st.UsableHa[s]:N0} ha usable within {st.Radius[s]:0.0} km · {land} ({100f * st.LandRatio[s]:0}% of holdings taken)");
             if (pop.Landless[s] >= 1f) sb.Append($" · {pop.Landless[s]:0} couples waiting for land");
+            float hh = Mathf.Max(1f, pop.Households[s]);
+            if ((st.Inst[s] & Inst.Market) != 0)
+            {
+                sb.Append($"\nMarket for {st.Hinterland[s]:N0} people within half a day, held {st.MarketYears[s]} years · {100f * st.NonFarmHh[s] / hh:0}% of households live by crafts and trade · buys {100f * st.ImportShare[s]:0}% of its food");
+                if (st.FoodShortfall[s]) sb.Append(" · <color=#e0a060>short of grain</color>");
+                if (st.Tier[s] == Tier.Village && st.UpStreak[s] > 0) sb.Append($" · on its way to becoming a town ({st.UpStreak[s]}/5 years)");
+            }
+            else if (st.MarketOf[s] >= 0 && st.MarketOf[s] < st.Count)
+            {
+                int mk = st.MarketOf[s];
+                float dx = st.X[mk] - st.X[s], dz = st.Z[mk] - st.Z[s];
+                sb.Append($"\nGoes to market at {st.Name[mk]} ({Mathf.Sqrt(dx * dx + dz * dz):0} km)");
+            }
             return sb.ToString();
         }
     }

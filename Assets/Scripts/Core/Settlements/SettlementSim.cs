@@ -10,6 +10,8 @@ namespace Simulation.Settlements
     {
         public int Year, Settlements, Villages, Hamlets, Ruins, Foundings, FailedFoundings, Abandoned, Leaps;
         public int AbFew, AbDecline, AbHunger, AbHazard, AbDied;   // abandonment reasons
+        public int Markets, Towns, NewMarkets, NewTowns;
+        public float UrbanPeople, LargestTown, Migrants, Refugees;
         public float People, Births, Deaths, HungerDeaths, MeanNutrition, MeanL;
     }
 
@@ -20,7 +22,7 @@ namespace Simulation.Settlements
     /// review 30 days after the harvest (territory, clearing, tier, abandonment, founding daughter villages).
     /// Engine-free and deterministic for a seed.
     /// </summary>
-    public sealed class SettlementSim
+    public sealed partial class SettlementSim
     {
         public readonly SiteMap Sites;
         public readonly WeatherModel Weather;
@@ -80,6 +82,7 @@ namespace Simulation.Settlements
             St.Name[s] = PlaceNames.Make(Peoples.Count > people ? Peoples[people].SoundSet : 0, ref rng);
             Claims.Claim(c, s);
             Index.Add(s, x, z);
+            Pop.Sanitation[s] = (Sites.Flags[c] & SiteFlags.Fresh) != 0 ? 0.15f : 0f;
             Version++;
             return s;
         }
@@ -168,8 +171,8 @@ namespace Simulation.Settlements
             float days = WorldClock.DaysInMonth[month];
             float need = needDay * days;
             float other = OtherFoodMonth(s, year);
-            int dth = ((St.ExpectHarvestDoy[s] - doy) % 365 + 365) % 365;
-            if (dth < 10) dth = 10;
+            int dth = DaysToHarvest(s, doy);
+            if (HasMarket(s)) MarketBuy(s, doy, need, other);
 
             float ration = RationFor(s, needDay, other, dth);
             if (ration < 0.85f) { KinAid(s, needDay * dth * (1f - ration)); ration = RationFor(s, needDay, other, dth); }
@@ -181,6 +184,7 @@ namespace Simulation.Settlements
             float fromStock = Math.Max(0f, eaten - other);
             St.FoodKg[s] = Math.Max(0f, St.FoodKg[s] - fromStock);
             float eatenShare = need > 0 ? eaten / need : 1f;
+            St.EatenKgYear[s] += eaten;
             // good years: with grain to two months past the next harvest, households brew ale (10 % of the diet, at
             // ~5 kg of barley per kg it supplies: resources.md §5.1); what is left above five months' carry-over is fed to
             // pigs, feasted and given away (population.md §6.2 SurplusAllowed) — there are no markets yet to sell it
@@ -210,7 +214,8 @@ namespace Simulation.Settlements
             St.Peak[s] = Math.Max(Pop.Pop[s], St.Peak[s] * 0.99712f);   // ~20-year half-life
 
             if (St.Tier[s] == Tier.Camp && day - St.FoundedDay[s] >= 60) { St.Tier[s] = Tier.Hamlet; St.Camp[s] = CampKind.None; Version++; }
-            if (Pop.Pop[s] < 0.5f) { cur.AbDied++; Abandon(s, year); }
+            if (Pop.Pop[s] < 0.5f) { cur.AbDied++; Abandon(s, year); return; }
+            CrisisMigration(s);
         }
 
         float RationFor(int s, float needDay, float otherMonth, int daysToHarvest)
@@ -249,14 +254,15 @@ namespace Simulation.Settlements
             else if (St.LandRatio[s] > 0.85f) St.Radius[s] = Math.Min(rmax, St.Radius[s] + 0.25f);
             St.Radius[s] = Math.Min(St.Radius[s], rmax);
             ClaimTerritory(s);
-            St.Capacity_[s] = Math.Max(0.5f, St.UsableHa[s] / Farming.HaPerHousehold);
-            St.LandRatio[s] = hh / St.Capacity_[s];
+            MarketReview(s, year);
+            UpdateCapacity(s);
 
-            // ---- clearing new arable inside the territory (founding.md §6.2)
-            float target = Math.Min(hh * Farming.ArablePerHousehold, St.UsableHa[s] * Farming.MaxArableShare);
+            // ---- clearing new arable inside the territory for the farming households (founding.md §6.2)
+            float farmers = Math.Max(0f, hh - St.NonFarmHh[s]);
+            float target = Math.Min(farmers * Farming.ArablePerHousehold, St.UsableHa[s] * Farming.MaxArableShare);
             if (St.ArableHa[s] < target)
             {
-                float add = Math.Min(target - St.ArableHa[s], hh * Sites.ClearRate(c));
+                float add = Math.Min(target - St.ArableHa[s], farmers * Sites.ClearRate(c));
                 St.Soil[s] = (St.Soil[s] * St.ArableHa[s] + 1.15f * add) / Math.Max(0.01f, St.ArableHa[s] + add);
                 St.ArableHa[s] += add;
             }
@@ -265,7 +271,7 @@ namespace Simulation.Settlements
             // ---- soil drifts toward a target set by manure (resources.md §4.2)
             float nonArable = Math.Max(0f, St.UsableHa[s] - St.ArableHa[s]);
             float adequacy = Math.Max(0.3f, Math.Min(1.2f, nonArable / Math.Max(1f, hh) / 5f));
-            float lu = 3.4f * hh * adequacy / Math.Max(1f, St.ArableHa[s]);
+            float lu = 3.4f * Math.Max(1f, farmers) * adequacy / Math.Max(1f, St.ArableHa[s]);
             St.Soil[s] += 0.1f * (Farming.SoilTarget(St.Rot[s], lu) - St.Soil[s]);
 
             // ---- how many the land feeds in a normal year (K) and the seed for next season
@@ -306,8 +312,10 @@ namespace Simulation.Settlements
                 St.TierYears[s] = hh < 10f ? (byte)(St.TierYears[s] + 1) : (byte)0;
                 if (St.TierYears[s] >= 5) { St.Tier[s] = Tier.Hamlet; St.TierYears[s] = 0; Version++; }
             }
+            TownReview(s, year);
 
             FoundingCheck(s, year, day);
+            if (St.Alive[s]) LifeCycleMigration(s);
         }
 
         /// <summary>
@@ -344,8 +352,7 @@ namespace Simulation.Settlements
             Index.Nearest(St, St.X[s], St.Z[s], 12f, s, out float nd);
             St.Radius[s] = Math.Min(2f, Math.Max(1f, 0.5f * nd));
             ClaimTerritory(s);
-            St.Capacity_[s] = Math.Max(0.5f, St.UsableHa[s] / Farming.HaPerHousehold);
-            St.LandRatio[s] = Pop.Households[s] / St.Capacity_[s];
+            UpdateCapacity(s);
             Pop.Derive(s, St.LandRatio[s]);
         }
 
@@ -492,7 +499,7 @@ namespace Simulation.Settlements
             Pop.AddMortality(d, 1.3f, 36);
             St.Peak[d] = Pop.Pop[d];
             InitTerritory(d);
-            St.LandRatio[mother] = Pop.Households[mother] / Math.Max(0.5f, St.Capacity_[mother]);
+            UpdateCapacity(mother);
             cur.Foundings++;
             if (move == MoveType.FrontierLeap) cur.Leaps++;
         }
@@ -501,6 +508,7 @@ namespace Simulation.Settlements
 
         void CloseYear(int year)
         {
+            YearMarkets();
             var y = cur;
             y.Year = year;
             int alive = 0, villages = 0, hamlets = 0, ruins = 0; double people = 0, births = 0, deaths = 0, hunger = 0, nSum = 0, lSum = 0;
@@ -508,7 +516,9 @@ namespace Simulation.Settlements
             {
                 if (!St.Alive[s]) { if (year - St.EndedYear[s] <= 150) ruins++; continue; }
                 alive++;
-                if (St.Tier[s] == Tier.Village) villages++; else hamlets++;
+                if (St.Tier[s] == Tier.Village) villages++; else if (St.Tier[s] == Tier.Hamlet) hamlets++;
+                if (HasMarket(s)) y.Markets++;
+                if (St.Tier[s] >= Tier.Town) { y.Towns++; y.UrbanPeople += Pop.Pop[s]; y.LargestTown = Math.Max(y.LargestTown, Pop.Pop[s]); }
                 float p = Pop.Pop[s];
                 people += p; births += Pop.BirthsYear[s]; deaths += Pop.DeathsYear[s]; hunger += Pop.HungerDeathsYear[s];
                 nSum += Pop.Nutrition[s] * p; lSum += St.LandRatio[s] * p;

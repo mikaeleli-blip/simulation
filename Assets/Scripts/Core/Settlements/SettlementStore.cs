@@ -35,6 +35,12 @@ namespace Simulation.Settlements
         public long[] FoundedDay, LastReviewDay;
         public byte[] HungerBits, LowFoodYears, TierYears, Harvests;
         public float[] Peak;                     // decaying 20-year peak population
+        // markets and towns (settlements.md §5)
+        public int[] MarketOf;                   // the market this place attends (itself if it holds one), −1 none
+        public float[] Centrality, Hinterland, JobSlots, NonFarmHh, Openings, JobOpenings, ImportShare;
+        public float[] ImportKgYear, SoldKgYear, EatenKgYear, MigrantsInYear;
+        public short[] MarketYears; public byte[] MarketLowYears, UpStreak, DownStreak;
+        public bool[] FoodShortfall;
 
         public SettlementStore(int capacity = 4096) { Allocate(capacity); }
 
@@ -54,6 +60,11 @@ namespace Simulation.Settlements
             Array.Resize(ref FoundedDay, cap); Array.Resize(ref LastReviewDay, cap);
             Array.Resize(ref HungerBits, cap); Array.Resize(ref LowFoodYears, cap); Array.Resize(ref TierYears, cap); Array.Resize(ref Harvests, cap);
             Array.Resize(ref Peak, cap);
+            Array.Resize(ref MarketOf, cap); Array.Resize(ref Centrality, cap); Array.Resize(ref Hinterland, cap); Array.Resize(ref JobSlots, cap);
+            Array.Resize(ref NonFarmHh, cap); Array.Resize(ref Openings, cap); Array.Resize(ref JobOpenings, cap); Array.Resize(ref ImportShare, cap);
+            Array.Resize(ref ImportKgYear, cap); Array.Resize(ref SoldKgYear, cap); Array.Resize(ref EatenKgYear, cap); Array.Resize(ref MigrantsInYear, cap);
+            Array.Resize(ref MarketYears, cap); Array.Resize(ref MarketLowYears, cap); Array.Resize(ref UpStreak, cap); Array.Resize(ref DownStreak, cap);
+            Array.Resize(ref FoodShortfall, cap);
             Capacity = cap;
         }
 
@@ -66,6 +77,9 @@ namespace Simulation.Settlements
             Flags[s] = SFlags.None; Inst[s] = Settlements.Inst.None; EndedYear[s] = 0; Soil[s] = 1f; Ration[s] = 1f;
             ReviewDoy[s] = -1; LastYieldRatio[s] = 1f; OwnFoodShare[s] = 1f; Name[s] = "";
             HungerBits[s] = 0; LowFoodYears[s] = 0; TierYears[s] = 0; Harvests[s] = 0; Peak[s] = 0;
+            MarketOf[s] = -1; Centrality[s] = Hinterland[s] = JobSlots[s] = NonFarmHh[s] = Openings[s] = JobOpenings[s] = ImportShare[s] = 0;
+            ImportKgYear[s] = SoldKgYear[s] = EatenKgYear[s] = MigrantsInYear[s] = 0;
+            MarketYears[s] = 0; MarketLowYears[s] = 0; UpStreak[s] = 0; DownStreak[s] = 0; FoodShortfall[s] = false;
             return s;
         }
     }
@@ -118,6 +132,23 @@ namespace Simulation.Settlements
                     }
             dist = best >= 0 ? (float)Math.Sqrt(bd) : float.PositiveInfinity;
             return best;
+        }
+
+        /// <summary>All indexed settlements within r km of (x, z), appended to `into` (cleared first).</summary>
+        public void Within(SettlementStore st, float x, float z, float r, System.Collections.Generic.List<int> into)
+        {
+            into.Clear();
+            int i0 = Math.Max(0, (int)((x - r) / CellKm)), i1 = Math.Min(GW - 1, (int)((x + r) / CellKm));
+            int j0 = Math.Max(0, (int)((z - r) / CellKm)), j1 = Math.Min(GH - 1, (int)((z + r) / CellKm));
+            float r2 = r * r;
+            for (int j = j0; j <= j1; j++)
+                for (int i = i0; i <= i1; i++)
+                    for (int k = head[j * GW + i]; k >= 0; k = next[k])
+                    {
+                        float dx = st.X[k] - x, dz = st.Z[k] - z;
+                        if (dx * dx + dz * dz <= r2) into.Add(k);
+                    }
+            into.Sort();   // deterministic order
         }
 
         /// <summary>Is any indexed settlement within r km?</summary>

@@ -27,6 +27,7 @@ namespace Simulation.Population
         public float[] Nutrition;         // smoothed eaten/need (N)
         public float[] Pop, Households, NeedKgDay, WorkersPeak, Landless;
         public float[] ExtraMort; public byte[] ExtraMortMonths;
+        public float[] Sanitation;        // settlements.md §5.4: −0.3 … 1, scales the urban penalty
         public float[] BirthsYear, DeathsYear, HungerDeathsYear;
 
         // ---- tables (population.md §3–§7)
@@ -111,7 +112,7 @@ namespace Simulation.Population
             Array.Resize(ref Pipe, cap * PipeSlots);
             Array.Resize(ref Nutrition, cap); Array.Resize(ref Pop, cap); Array.Resize(ref Households, cap);
             Array.Resize(ref NeedKgDay, cap); Array.Resize(ref WorkersPeak, cap); Array.Resize(ref Landless, cap);
-            Array.Resize(ref ExtraMort, cap); Array.Resize(ref ExtraMortMonths, cap);
+            Array.Resize(ref ExtraMort, cap); Array.Resize(ref ExtraMortMonths, cap); Array.Resize(ref Sanitation, cap);
             Array.Resize(ref BirthsYear, cap); Array.Resize(ref DeathsYear, cap); Array.Resize(ref HungerDeathsYear, cap);
             Capacity = cap;
         }
@@ -123,7 +124,7 @@ namespace Simulation.Population
         {
             Array.Clear(F, s * B, B); Array.Clear(M, s * B, B); Array.Clear(MF, s * B, B); Array.Clear(Pipe, s * PipeSlots, PipeSlots);
             Nutrition[s] = 1f; Pop[s] = 0; Households[s] = 0; NeedKgDay[s] = 0; WorkersPeak[s] = 0; Landless[s] = 0;
-            ExtraMort[s] = 1f; ExtraMortMonths[s] = 0; BirthsYear[s] = DeathsYear[s] = HungerDeathsYear[s] = 0;
+            ExtraMort[s] = 1f; ExtraMortMonths[s] = 0; Sanitation[s] = 0f; BirthsYear[s] = DeathsYear[s] = HungerDeathsYear[s] = 0;
         }
 
         /// <summary>Fill slot s with a stable age structure of the given number of households.</summary>
@@ -155,7 +156,7 @@ namespace Simulation.Population
             float n = Nutrition[s] = 0.5f * Nutrition[s] + 0.5f * Math.Min(1.2f, Math.Max(0f, eatenShare));
             float pop = Pop[s];
             float hunger = HungerH(n);
-            float urban = pop >= 2000f ? Math.Min(1.75f, 1f + 0.15f * (float)Math.Log(pop / 2000f, 2)) - 1f : 0f;
+            float urban = pop >= 2000f ? (Math.Min(1.75f, 1f + 0.15f * (float)Math.Log(pop / 2000f, 2)) - 1f) * (1f - 0.3f * Sanitation[s]) : 0f;
             float extra = ExtraMortMonths[s] > 0 ? ExtraMort[s] : 1f;
             if (ExtraMortMonths[s] > 0) ExtraMortMonths[s]--;
 
@@ -332,6 +333,56 @@ namespace Simulation.Population
                 Pipe[src * PipeSlots + k] -= t; Pipe[dst * PipeSlots + k] += t;
             }
             Nutrition[dst] = Nutrition[src];
+            Derive(src); Derive(dst);
+            return moved;
+        }
+
+        static readonly float[] MigBase = { 0, 0, 0, 0.005f, 0.03f, 0.03f, 0.015f, 0.005f, 0.005f, 0.005f, 0, 0, 0, 0, 0, 0, 0, 0 };
+
+        /// <summary>Young people of slot s ready to leave this year at push 1 (population.md §9 base rates).</summary>
+        public float MigrantsAtPushOne(int s)
+        {
+            int o = s * B; float n = 0;
+            for (int b = 3; b <= 9; b++) n += (F[o + b] + M[o + b]) * MigBase[b];
+            return n;
+        }
+
+        /// <summary>
+        /// Life-cycle migrants: `people` young adults (10–44, mostly 15–24) from src to dst. Unmarried go first;
+        /// womenShare of them are women (0.55 to towns, 0.5 to villages). Returns people moved.
+        /// </summary>
+        public float MoveMigrants(int src, int dst, float people, float womenShare)
+        {
+            int so = src * B, d = dst * B;
+            float wF = 0, wM = 0;
+            for (int b = 3; b <= 9; b++) { wF += (F[so + b] - MF[so + b]) * MigBase[b]; wM += M[so + b] * MigBase[b]; }
+            float moved = 0;
+            if (wF > 0)
+            {
+                float k = Math.Min(0.5f, people * womenShare / wF);
+                for (int b = 3; b <= 9; b++) { float t = (F[so + b] - MF[so + b]) * MigBase[b] * k; F[so + b] -= t; F[d + b] += t; moved += t; }
+            }
+            if (wM > 0)
+            {
+                float k = Math.Min(0.5f, people * (1f - womenShare) / wM);
+                for (int b = 3; b <= 9; b++) { float t = M[so + b] * MigBase[b] * k; M[so + b] -= t; M[d + b] += t; moved += t; }
+            }
+            Derive(src); Derive(dst);
+            return moved;
+        }
+
+        /// <summary>A share of everyone (a family profile: refugees) moves from src to dst. Returns people moved.</summary>
+        public float MoveShare(int src, int dst, float share)
+        {
+            share = Math.Max(0f, Math.Min(1f, share));
+            int so = src * B, d = dst * B; float moved = 0;
+            for (int b = 0; b < B; b++)
+            {
+                float f = F[so + b] * share, m = M[so + b] * share, mf = MF[so + b] * share;
+                F[so + b] -= f; M[so + b] -= m; MF[so + b] -= mf;
+                F[d + b] += f; M[d + b] += m; MF[d + b] += mf; moved += f + m;
+            }
+            for (int k = 0; k < PipeSlots; k++) { float t = Pipe[src * PipeSlots + k] * share; Pipe[src * PipeSlots + k] -= t; Pipe[dst * PipeSlots + k] += t; }
             Derive(src); Derive(dst);
             return moved;
         }
