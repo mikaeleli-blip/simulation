@@ -51,6 +51,11 @@ at 15,000 d, **→ paved** at 150,000 d (only with a town at one end and stone i
 back one grade. Routes are traced on the 16 km grid by A* over wagon terrain cost, so roads follow valleys and
 passes. The map draws paths faintly and tracks, roads and paved roads in stronger colours (Layers → Roads).
 
+**Village lanes** (`UpdateLanes`, yearly and at Year 1): every village and hamlet keeps a lane to the market it
+attends, or, with no market, to its nearest bigger neighbour within 25 km, so the lanes form trees with no loops. A
+lane from a village of 60+ households to its market is worn into a cart track. Year 3: ~2,400 lanes, average 12 km.
+Lanes are drawn only when villages show (camera under ~250 km); the market-to-market routes show from further out.
+
 ## First calibration (headless, 150 years)
 
 300 paths, 14 tracks and 3 roads, 79 sea and river lanes; the busiest market handles ~43,000 d a year with ~40
