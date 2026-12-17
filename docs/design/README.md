@@ -1,14 +1,44 @@
-# Design: people, resources and settlements (shared brief)
+# Design: people, land, culture and belief
 
-This is the shared framework for the design documents in this folder. Each document designs one part; this
-page fixes the facts, decisions, vocabulary and units they all use so they fit together.
+Status (Dec 2026): **designed and reviewed, not yet built.** Seven design documents, written in parallel and then
+checked against each other twice by independent reviewers (`review.md`: ~100 mismatches found and fixed, a
+performance budget, one merged list of the owner's open questions, the canonical numbers and a build order).
+
+## The whole design in plain words
+- **Day one (Year 1 BE):** ~3,000 small farming villages and hamlets (~250,000 people) on the best land, most of
+  them in a dozen or so dense cores with a busy heart where the first market will grow, the rest in scattered
+  pockets; empty land between. About a dozen **nomadic clans** roam the dry and cold grasslands. No towns yet.
+- **People** live as age/sex groups per settlement, not as individuals. Each month people are born, marry, age
+  and die: from hunger, cold, disease and, in towns, crowding. **Land is the brake on growth:** young couples
+  marry when they can get a holding, so new land means a growing village (~1 %/yr) and full land means none.
+- **Food is real:** the weather's harvest (t/ha) minus seed feeds people (~242 kg of grain a year each), animals
+  and ale; stores spoil; one bad year can become a famine. Herds live on the weather's grass and die in deep snow.
+- **Villages** farm the fields within a walk, clear woodland, build shrines, mills and granaries, and when their land
+  is full they send young families away to found **daughter villages** (mostly 3–15 km, sometimes a 60–300 km leap).
+  A dense area grows a weekly **market**; a market that draws enough people becomes a **town** (first ones after a
+  generation or two); a regional hub with long-distance trade, walls and guilds becomes a **city** (after 1–4
+  centuries). Towns and cities kill more people than are born in them and live on migrants from the country.
+- **Nomadic clans** follow the grass with the seasons, trade with or raid villages, and either settle down or grow
+  into horse-lord powers (politics later).
+- **Every people is unique.** A culture is born from its land (which only tilts the odds), its founders, its
+  history (famines, floods, raids leave marks) and chance, with coherence rules and an anti-repetition check.
+  It sets values, customs, family and inheritance, war or trade, and later what kind of state forms. It has its own
+  **generated language** (all names come from it; related peoples sound related; filters keep everything pure
+  fantasy), its own **folk faith** that can grow into an organised religion, spread, split into sects and found
+  theocracies, and its own **look** (buildings, colours, banner). Groups cut off for centuries become new peoples;
+  mixed towns blend them; minorities assimilate.
+- **It runs on a home PC:** ~200,000 settlements at most, ~400 MB, about 1.5–2 cores at top speed.
 
 | Document | Covers |
 |---|---|
 | `population.md` | people: age/sex cohorts, births, deaths, famine, disease, marriage/households, migration, labour, food needs, hooks for other races |
 | `resources.md` | the resource catalogue (not where they occur): food, animals, materials, goods, rare fantasy materials; units, production, storage, spoilage |
 | `settlements.md` | how hamlets, villages, towns and cities work, grow and change tier |
-| `founding.md` | how new settlements are founded, and what the world looks like on day one of Year 1 BE |
+| `founding.md` | how new settlements are founded, what the world looks like on day one of Year 1 BE, nomadic clans |
+| `review.md` | the two reviews: issues fixed, performance budget, **the owner's open questions**, canonical numbers, build order |
+
+The rest of this page is the shared brief every document was written to: the owner's decisions, the facts,
+vocabulary and units they all use.
 
 ## The game (fixed)
 - **Player-free** fantasy-medieval (D&D-like) civilisation sim in Unity. You watch; nothing is scripted.

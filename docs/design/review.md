@@ -1,8 +1,10 @@
 # Review: population, resources, settlements, founding (Dec 2026)
 
 Independent review of the four design documents against `README.md` (the authority) and the code that exists
-(`CropModel.cs`, `WeatherModel.cs`, `Travel.cs`). The fixes listed below have been applied in the four documents;
-`culture.md`, `language.md` and `religion.md` were not reviewed or edited.
+(`CropModel.cs`, `WeatherModel.cs`, `Travel.cs`). The fixes listed below have been applied in the four documents.
+`culture.md`, `language.md` and `religion.md` were reviewed afterwards in **Part 2** (end of this file), which
+also added small entries to the four core documents; §3 below is now the one merged list of the owner's open
+questions from all seven documents.
 
 ## Verdict (plain language)
 
@@ -169,39 +171,95 @@ found: land (L), food (N) and town deaths each cap growth, and nomad herds are c
 Memory traffic: the daily sweep touches ~300 B × 200k ≈ 60 MB per game day ≈ 2 GB/s at top speed, well within a
 desktop's bandwidth. The single-threaded share (month-end merges) is ~0.1 core. Rendering is extra and separate.
 **Verdict: fits, with headroom.** The things to watch are the harvest-season peak of the yearly review (keep
-neighbour queries on the grid index) and allocation-free month-end merges.
+neighbour queries on the grid index) and allocation-free month-end merges. With culture, language and religion
+added the total is ~380–440 MB and ~1.3–2.1 cores on average (Part 2, §P2.3).
 
 ---
 
-## 3. Owner's open questions (merged, with the designers' recommended defaults)
+## 3. Owner's open questions (all seven documents, merged)
+
+One deduplicated list from `population.md`, `resources.md`, `settlements.md`, `founding.md`, `culture.md`,
+`language.md`, `religion.md` and the two reviews. Grouped by topic; groups and questions run from most to least
+important. "From" names the source questions (Pop, Res, Set, Fnd, Cul, Lang, Rel; "review" = added by a review).
+Answered and removed: horse meat (Res Q3) is now a per-culture food taboo (`culture.md` `FoodTaboos`).
+
+**A. The start and the pace of the world**
 
 | # | Question | From | Recommended default |
 |---|---|---|---|
-| 1 | **Dense hearts in the Year-1 cores** (review addition, needed for "first towns after a generation or two"): keep them? | review | **Yes**, 20 % of each core's villages within 15 km. Without them the first towns come after ~150+ years |
-| 2 | **Pace of filling the world**: ~0.8–1 %/yr where land is open; ~2.7 M people and ~29 % of good land reached by Year 300; full only after ~600–1,000 years. Is that the feel, or ~2× faster? | Pop Q2, Fnd Q2 | Keep the realistic pace (owner's decision). Faster: 500k start and Room⁴ roughly halve the time |
-| 3 | About half of the Year-1 places start as **Hamlets** (< 15 households) by the tier rule. OK? | review | Yes (Domesday's average place was ~20 households) |
-| 4 | **Plague-like pandemic** as a rare world event (~once per 400 years, 30–50 % deaths, then 150–300 years of waves)? | Pop Q1 | No default given; reviewer suggests **on**, only once long-distance trade exists, with a world option to turn it off |
-| 5 | Nomads breed a little more slowly (×0.85): keep? | Pop Q3 | Keep |
-| 6 | Town at 500 people and City at 10,000: right thresholds? Let cities grow past 60–100k? | Set Q1, Pop Q4 | Yes to 500 / 10,000; let transport cost and job slots limit big cities (the death penalty caps at ×1.75) |
-| 7 | Lord's **charter** required for a Town? | Set Q2 | No: it only protects and boosts a market |
-| 8 | Keep **ruins** on the map for 150 years (visible below 60 km)? | Set Q3 | Yes |
-| 9 | Show village **field territories** at close zoom? | Set Q4 | Later, as a faint ring or field decal |
-| 10 | **Nomad hordes** visible at continental zoom from 2,000 people? | Set Q5 | Yes |
-| 11 | Fold daughters within 2.5 km into "outlying hamlets" (record budget)? | Set Q6 | Yes |
-| 12 | Start one continent **empty** as a frontier? | Fnd Q1 | No: every large landmass has villages |
-| 13 | **Sea colonisation** from Year 1, or only after boats/ports? | Fnd Q3 | Hook now; enable once a coastal settlement has boats or a harbour |
-| 14 | Nomad share and **raiding** aggressiveness | Fnd Q4 | 2–5 % of people; trade first, raids driven by herd hunger |
-| 15 | **Hunter bands** as simulated clans or background? | Fnd Q5 | No default given; reviewer suggests simulated (a few dozen, cheap) |
-| 16 | Bake a few dozen **desert oases**? | Fnd Q6 | Yes |
-| 17 | A second, spring-sown crop field per weather cell? | Res Q1 | Not now (spring field shares the winter field's season); cheap later |
-| 18 | How many **mithril / adamantine** deposits; only some peoples can work them? | Res Q2 | 3–8 and 5–10; anyone with deep mines and master smiths, dwarves later get a skill bonus |
-| 19 | **Horse meat** taboo per culture? | Res Q3 | A per-culture flag (`culture.md`); nomads eat horse |
-| 20 | Add **reindeer**, donkeys/mules, hopped beer? | Res Q4 | Add `reindeer` now (founding places tundra herders); the others later |
-| 21 | Silver **coin** as a resource from the start? | Res Q5 | Bullion only until the economy milestone |
+| 1 | **Dense hearts in the Year-1 cores** (needed for "first towns after a generation or two"): keep them? | review | **Yes**, 20 % of each core's villages within 15 km. Without them the first towns come after ~150+ years |
+| 2 | **Pace of filling the world**: ~0.8–1 %/yr where land is open; ~2.7 M people and ~29 % of good land by Year 300; full only after ~600–1,000 years. That feel, or ~2× faster? | Pop Q2, Fnd Q2 | Keep the realistic pace (owner's decision). Faster: 500k start and Room⁴ roughly halve the time |
+| 3 | **Day-one diversity**: ~100–150 small peoples in ~40–60 families, or ~30–50 bigger ones (one per core and large pocket group)? | Cul Q1 | **~100–150** (scattered villages and clans really were many small peoples; more variety from day one) |
+| 4 | **Pace of cultural change**: a group cut off more than ~7 days' walk becomes its own people after ~150–400 years (typically 200–300), its speech its own language ~150–300 years later, and family likeness in names fades after ~1,000–1,500 years. Right feel? | Cul Q4, Lang Q4 | Keep (realistic; daughter peoples from ~Year 200–450 on) |
+| 5 | About half of the Year-1 places start as **Hamlets** (< 15 households). OK? | review | Yes (Domesday's average place was ~20 households) |
+| 6 | Start one continent **empty** as a frontier? | Fnd Q1 | No: every large landmass has villages |
+| 7 | **Sea colonisation** from Year 1, or only after boats/ports? | Fnd Q3 | Hook now; enable once a coastal settlement has boats or a harbour |
+| 8 | Bake a few dozen **desert oases**? | Fnd Q6 | Yes (anchors for camel clans, caravan stops and the oasis peoples of `culture.md` §2.8) |
+
+**B. What cultures and faiths may contain**
+
+| # | Question | From | Recommended default |
+|---|---|---|---|
+| 9 | **Dark customs and sacrifice**: slavery of captives, debt-bondage, blood feud and castes on; animal sacrifice and votive offerings on; human sacrifice and similar extremes left out. Is that the line? | Cul Q2, Rel Q1 | Yes (medieval-realistic without atrocity content) |
+| 10 | **Gender roles**: weighted by the land (men-led more common under plough and herding; women-led and mother's-line peoples in ~15–25 % of cultures), or an even split for fantasy? | Cul Q3 | Land-weighted (it follows real mechanisms and still gives many women-led peoples) |
+| 11 | **Religious violence**: persecution and refugees on; holy wars only once politics exists? | Rel Q4 | Yes |
+| 12 | **Monotheism** rare by design (needs a large, moralising faith and a reform)? | Rel Q3 | Keep it rare |
+| 13 | **Miracles**: nothing supernatural happens; "the rain came after the rites" is chronicle colour only? | Rel Q2 | Agreed: no miracles (owner's "no magic") |
+| 14 | **Prophets as characters**: a short life story in the chronicle for prophets and reformers? | Rel Q5 | Yes (cheap: they are notables already) |
+
+**C. Population and health**
+
+| # | Question | From | Recommended default |
+|---|---|---|---|
+| 15 | **Plague-like pandemic** as a rare world event (~once per 400 years, 30–50 % deaths, then 150–300 years of waves)? | Pop Q1 | **On**, only once long-distance trade exists, with a world option to turn it off |
+| 16 | Town at 500 people and City at 10,000: right thresholds? Let cities grow past 60–100k? | Set Q1, Pop Q4 | Yes to 500 / 10,000; let transport cost and job slots limit big cities (the death penalty caps at ×1.75) |
+| 17 | Nomads breed a little more slowly (×0.85): keep? | Pop Q3 | Keep |
+
+**D. Nomads**
+
+| # | Question | From | Recommended default |
+|---|---|---|---|
+| 18 | **Nomad share and raiding** aggressiveness | Fnd Q4 | 2–5 % of people; trade first, raids driven by herd hunger × the clan culture's `RaidPropensity` |
+| 19 | **Hunter bands** as simulated clans or background? | Fnd Q5 | Simulated (a few dozen, cheap; they already get their own cultures) |
+| 20 | **Nomad hordes** visible at continental zoom from 2,000 people? | Set Q5 | Yes |
+
+**E. Settlements and the map**
+
+| # | Question | From | Recommended default |
+|---|---|---|---|
+| 21 | Lord's **charter** required for a Town? | Set Q2 | No: it only protects and boosts a market |
+| 22 | Fold daughters within 2.5 km into "outlying hamlets" (record budget)? | Set Q6 | Yes |
+| 23 | Keep **ruins** on the map for 150 years (visible below 60 km)? | Set Q3 | Yes |
+| 24 | **Culture names on the map** in spaced capitals at continental zoom; default map colour by culture or by family? | Cul Q5 | Names yes; colour by culture, with *family* as a map mode |
+| 25 | **Place names** in each place's own people's language, or optionally as one chosen culture calls them? | Lang Q2 | Own language (exonyms on the card) |
+| 26 | Names with **meanings in tooltips**, or a mode showing English meanings ("Old Spring")? | Lang Q3 | Tooltips; an English-meaning mode later |
+| 27 | **Month names** per culture, from its own farming and festival year ("sowing-month")? | Lang Q5 | Yes (cheap: 12 compounds per language, ties into the merged calendar) |
+| 28 | Culture card: **values** as plain words only, or also the slider numbers? | Cul Q6 | Words, numbers on hover |
+| 29 | Show village **field territories** at close zoom? | Set Q4 | Later, as a faint ring or field decal |
+| 30 | Plain a–z names, or a few **accented letters** (ä ö ë á)? | Lang Q1 | Plain a–z; accents as a world setting |
+
+**F. Resources**
+
+| # | Question | From | Recommended default |
+|---|---|---|---|
+| 31 | How many **mithril / adamantine** deposits; only some peoples can work them? | Res Q2 | 3–8 and 5–10; anyone with deep mines and master smiths, dwarves later get a skill bonus |
+| 32 | Add **reindeer**, donkeys/mules, hopped beer? | Res Q4 | Add `reindeer` now (founding places tundra herders); the others later |
+| 33 | A second, spring-sown crop field per weather cell? | Res Q1 | Not now (spring field shares the winter field's season); cheap later |
+| 34 | Silver **coin** as a resource from the start? | Res Q5 | Bullion only until the economy milestone |
+
+**G. Other peoples later (elves, dwarves…)**
+
+| # | Question | From | Recommended default |
+|---|---|---|---|
+| 35 | Give other peoples a **sound bias** in their languages, or keep them as random as humans? | Lang Q6 | As random as humans, with at most a mild weight on 1–2 sound flavours, so they never become one stereotype |
+| 36 | May other peoples **share faiths** with humans? | Rel Q6 | Universal faiths may cross peoples; folk faiths stay with their people |
 
 ---
 
 ## 4. Canonical key numbers (one place to look)
+
+Culture, language and religion numbers (Year-1 counts, split and spread rates, bytes per settlement) are in
+Part 2, §P2.4.
 
 | Quantity | Value | Owner |
 |---|---|---|
@@ -255,3 +313,161 @@ neighbour queries on the grid index) and allocation-free month-end merges.
 9. **Cities**: transport cost, hubs, institutions and building bills, crafts and recipes, fairs.
 10. **Specialised foundings** (fishing, salt, mining camps), rare materials and starmetal events; lord-planned
     and religious foundings when politics and religion arrive.
+
+---
+---
+
+# Part 2: culture, language and religion (Dec 2026)
+
+Independent review of `culture.md`, `language.md` and `religion.md` against `README.md` (section "Culture,
+language and religion") and the four reconciled core documents. All fixes below are applied; where the
+culture/language/religion documents needed something the core documents lacked, a small entry marked
+"review" was added to the core document's data layout or Interfaces.
+
+## P2.1 Verdict (plain language)
+
+**Yes: the three documents are strong and now fit each other and the core design.** They follow the owner's
+decisions well: cultures exist from Year 1 in villages and clans, long before states; each new culture is
+cooked from land, founders, history and chance, with coherence rules and an explicit anti-repetition test, so
+two desert villages grow into different peoples; sounds never follow climate, so two desert languages never
+sound alike by rule; faiths are their own system with folk faiths, prophets, spread, sects and theocracy hooks.
+
+The problems were the ones parallel writing leaves behind: the same data stored twice (minority culture and
+faith ids in two places), interface fields that one side read and the other never sent (the parent faith at a
+split, `Contact`, `YearsApart`), multipliers no core document applied (marriage and household customs, refugee
+welcome, building bias, tithes), one real double-ownership (festivals and holy days both changing work days and
+food), one rate that was ~5× off its own target (prophets), and a handful of details that echoed real cultures
+or religions (a seven-year debt release, three days of guest right, horse-tail standards, two sample names that
+are real places). None needed redesign. The owner's choices that remain are in the merged list in §3.
+
+## P2.2 Issues found and decisions
+
+"Cul" = `culture.md`, "Lang" = `language.md`, "Rel" = `religion.md`; Pop, Res, Set, Fnd as in Part 1.
+
+**Interfaces between culture, language and religion**
+
+| # | Issue | Docs | Decision | Fixed in |
+|---|---|---|---|---|
+| C1 | Minority culture id and share stored in `SettlementCore` **and** `CultureStore`; main/minor faith and share in `SettlementCore` **and** `ReligionState` | Cul, Rel, Set | `SettlementCore` holds them (the only copy); `CultureStore` 39 → 36 B; `ReligionState` ~15 B | Cul §0, §6; Rel key numbers, §3.6, §5; Set §9.2 |
+| C2 | `FaithInputs` had no origin or parent faith, yet religion makes local variants at splits and syncretic faiths at hybrids; its axes comment listed 10 axes, religion reads 13 | Cul, Rel | Added `Origin`, `ParentFaith`, `SecondFaith`, `SecondShare`; all 16 axes | Cul §8.1; Rel §1 |
+| C3 | `Culture.FaithId` meant both "its own folk faith" (religion's +0.2 hold, −0.4 for another's folk faith) and "what its people hold now" | Cul, Rel | `FolkFaithId` (from birth) added; `FaithId` = the majority faith, decadal. A split's new folk variant relabels the daughter's settlements | Cul §6; Rel §1, §3.2, §3.6 |
+| C4 | `FaithPull` added as one vector; religion says by faith share | Cul, Rel | `Σ share_f · FaithPull_f` over main and minority faith | Cul §3.2 |
+| C5 | Faith `CustomRules` were never applied by culture's custom-change step, which religion relies on | Cul, Rel | New §3.7 step 9 (favour ×2, ban, require at 0.15/decade, inside the 1 core / 2 flavour cap) and a `faithRule` weight at birth | Cul §2.3, §3.7 |
+| C6 | Theocracy leaning: "+ clergy-power tenets", no weight | Cul, Rel | + 0.5 · `ClergyPower` of the main faith | Cul §4.2 |
+| C7 | Assimilation used faith same/different (1 / 0.5); religion provides a graded `FaithSimilarity` | Cul, Rel | `Faith` = 0.5 + 0.5 · `FaithSimilarity` | Cul §3.5 |
+| C8 | `Contact(c, d)`, `CultureFlip`, festival calendar and arrivals read by Lang/Rel/Pop but not offered; `Similarity` = 1 − D/2 could go negative (D reaches ~3.4) | Cul, Lang, Rel | Listed in Cul §8.1; similarity clamped to 0..1 | Cul §8.1 |
+| C9 | `EnvClass` (8 classes) sent to Lang and Rel with no rule to derive it | Cul | Strongest component of the hearth `EnvProfile` | Cul §8.1 |
+| C10 | A split's dialect started with 1–2 sound changes even after 150–400 years apart | Cul, Lang | `YearsApart` added to `LanguageRequest`; the dialect starts with `YearsApart` × the normal rate (typically 2–3) | Cul §8.1; Lang §1, §5.3 |
+| C11 | Language fixes a notable's name by `NameStockId`/`NameIndex`/`BynameId`; `population.md`'s `Notable` had only `NameSeed` | Lang, Pop | Fields added (+10 B per notable) | Pop §13; Lang §9.2 |
+| C12 | No `NameId` in the settlement record | Lang, Set | `int NameId` in `SettlementCore` (≈ 209 B) | Set §9.2, §11 |
+
+**Things the three documents needed from the core documents**
+
+| # | Issue | Docs | Decision | Fixed in |
+|---|---|---|---|---|
+| C13 | **Calendar owned twice**: culture festivals (work days, feast food, wedding month, lean-month fast) and faith holy days, fasts, feasts and rest cycle all changed work, food and seasonality, and `population.md` read neither | Cul, Rel, Pop | Culture owns festival customs and their sizes (`FestivalCalendar`); religion owns faith holy days and **builds one merged monthly calendar** per settlement (5 bytes); population applies it: wedding/conception multipliers, a food factor that scales need too (a fast is not hunger), and `CalendarWork` measured against the ~50 rest days already in `DayFactor`. Harvest dispensation uses the canonical 20-day reaping window (Rel said 28) | Cul §1.4, §4.1; Rel §4.2, §5; Pop §4.1, §6.2, §7.1, §16 |
+| C14 | Charity "+0.03–0.08 ration floor" had no food behind it (no social strata) | Rel, Pop, Res | Tithe grain forms a **temple reserve**, kept out of `FoodStockKgGE` like the seed reserve (cap: charity share × a year's need) and released when the ration falls below 0.85 (`CharityReleaseKg`) | Rel §4.2–4.3; Pop §6.2; Res §9; Set §4.2 |
+| C15 | Tithe fixed at ~10 % (Set) vs 0–10 % by faith (Rel) | Set, Rel | `TitheShare(s)`: folk 0–3 %, temple cults 3–6 %, organised 5–10 %; Set books it at harvest; hamlets pay through the month-end merge | Set §3.2, §4.2; Rel §4.3 |
+| C16 | Clergy: Set 2–3 % (market towns) to 4–6 % (cities) vs Rel 1–3 % in towns | Set, Rel | Rel's `ClergyWanted` reproduces Set's mix; Set turns it into job slots × `ClergyShareMult` | Rel §3.3; Set §3.1 |
+| C17 | Care for the sick, pilgrim travellers, celibate clergy not in population | Rel, Pop | `EpidemicCareMult` on outbreak deaths; pilgrim flows count as travellers; `CelibateShare` in `MenAvailable` | Pop §4.1, §8, §14 |
+| C18 | Culture's marriage, household, fertility and migration multipliers applied nowhere | Cul, Pop | Applied: marriage-age shift, never-married shift, elasticity scale, `HouseholdsPerCouple` in the household formula, `MigrationPropensity` × push, `ReserveMonths` in `SurplusAllowed`. The undefined "long nursing" custom removed from `FertilityMult` (it would double nomads' `LifestyleFert`) | Pop §4.1, §5, §6.2, §9, §14; Cul §4.1 |
+| C19 | Migrants and refugees carried no culture or faith, so minorities could not form | Cul, Rel, Pop | Every `CohortSet` carries its origin's culture and faith tags; `AddGroup` calls `OnArrival`; crisis and persecution refugees × `RefugeeWelcome` | Pop §9, §14 |
+| C20 | Settlements: `BuildBias`, clergy/warrior multipliers, fair month, town culture shares, yearly-review steps and events missing; the water-purity taboo had the wrong sign ("urban health −0.03" in a scale where + is healthier) | Cul, Set | Wired in; `SanitationMod` +0.1; `FairMonth` from Rel; town culture shares are `CultureStore.TownMix` (not `TownState`); yearly review steps 9 (culture) and 10 (religion); silhouette class on icons | Set §3.1, §3.3, §5.4, §9.2, §9.4, §10, §11; Cul §1.4, §4.1, §8.2 |
+| C21 | Founding: §3.4's placeholder seeding (one culture per core, 250 km rule) contradicted `culture.md` §2.7; its `Culture` sketch duplicated the record; culture multipliers unused; events not reported | Fnd, Cul | `SeedYear1` replaces §3.4; sketch superseded; `FoundingEagerness`, `PressureTolerance`, `FissionMult`, `LeapShareMult`, `KinBias`, `KinAidShare`, `RaidPropensity`, `Vengeance`, `TributeAcceptance`, `SettleMult` wired in; raids (both sides), leaps, settling, pastoralisation reported; religious houses from Rel §4.3; settlements named in the founding merge | Fnd §2.3, §3.4, §4, §5.3, §6.5, §7.8, §8.2, §8.4, §8.5, §10.4, §11 |
+| C22 | Resources: no food taboos, diet shift or drink choice, no "which animals live where", no craft families, timber-frame houses only | Res, Cul | `FoodTaboos` in diet and cull plan; `DietShift`/`DrinkChoice`; `Species.KeepIn`; `Recipe.CraftFamily`; house bills by material (mud brick, stone, turf, reed, tent); harvest, herd-loss and plenty events; Res Q3 (horse meat) answered. Also repaired a merged table row in Res §9 | Res §4.3, §5.1, §5.3, §7, §9, §10 |
+| C23 | `ReserveMonths` sent to "settlements food plan", but the carry-over is population's `SurplusAllowed`; `FeastShare` had no reader; `HerdBias` used a per-settlement flag inside a per-culture cache | Cul | Readers corrected (Pop `SurplusAllowed`; Res monthly step; the reader adds `PastoralHeritage`) | Cul §4.1 |
+
+**Owner-decision violations (real-world echoes) and coherence**
+
+| # | Issue | Docs | Decision | Fixed in |
+|---|---|---|---|---|
+| C24 | "Year of renewal: debts forgiven every **7th** year" (custom) and Jetiti's "debt release every 7th year" echo a real religious law | Cul, Rel | Parameter 5–12 per culture; Jetiti every 9th year | Cul §1.4; Rel §7 |
+| C25 | "Sacred guest right … for **three days**" (and the Doskel "feed any stranger for three days") echo a famous real desert custom | Cul | Parameter 1–9 days | Cul §1.4, §2.8 |
+| C26 | Horse-tail standards (banner shape, the Hrunna banner, the nomad map icon), "ger" and "khan" are real steppe markers (language even filters *khan*) | Cul, Set, Res, Fnd | Streamer pole / pole standard / tent / war-leader | Cul §2.8, §5.3; Set §10; Res §5.3, §9; Fnd §8.2 |
+| C27 | Sample names that fail language's own filters: *Dubino* (a real town), *Tugun* (a real place, produced by a sound change) | Lang | *Dubinri*; new rule: a name a sound change would turn into a filtered word keeps its old form (Tokun stays Tokun) | Lang §3.3, §8 |
+| C28 | Real feast names used as labels ("Martinmas slaughter", "stands in for Lent", "Cistercian-like") | Res, Pop, Fnd | Neutral wording; the research basis is kept as research | Res §4.3; Pop §16; Fnd §7.8 |
+| C29 | The Doskel (a Year-1 clan) were said to avoid `Wells` because two oasis peoples held it "by then", but the desert is empty at Year 1 and the oasis peoples arise centuries later | Cul | Reason rewritten (land and founders weight `Salt` and `Oath`) | Cul §2.8 |
+| — | Anti-repetition checked and kept as designed: culture distance test + rarity factor, languages distinct from unrelated neighbours with sounds independent of land, faith uniqueness + echo guard. Remaining real-world references are research citations for mechanisms, which the README allows | all | — | — |
+
+**Overlaps: one owner each**
+
+| # | Mechanic | Owner now |
+|---|---|---|
+| C30 | Festivals, calendar, holy days, fasts, feasts | culture owns festival customs; religion owns faith holy days and computes the merged calendar; population applies it (C13) |
+| C31 | Taboos (incl. food) | culture owns the customs; religion acts only through `CustomRules` and by giving them meaning; resources applies `FoodTaboos` |
+| C32 | Burial | culture (custom); religion's afterlife must fit it (already consistent) |
+| C33 | Aid in bad years | kin aid = culture `KinAidShare` (Fnd §6.5's fixed 20 % is now its average); same-faith charity from religion on top |
+| C34 | Clergy numbers and tithe | religion sets `ClergyWanted` and `TitheShare`; settlements assigns slots and books the tithe |
+
+**Pace and cost**
+
+| # | Issue | Docs | Decision | Fixed in |
+|---|---|---|---|---|
+| C35 | Prophet rates (0.0004 per Town, 0.000002 per village per year) gave ~20–35 movements a century at Year 300 and ~90–110 at Year 600, against the stated 3–6 and 15–25 | Rel | 0.0001 and 0.0000002: ~4–5 per century at Year 300, ~20 at Year 600, ~0.1 before towns | Rel §3.5, key numbers |
+| C36 | Long-game counts: 2,000–5,000 languages and 1,000–4,000 faiths, but culture births give ~1,000–2,000 cultures ever | Lang, Rel | ~1,000–2,500 languages incl. dialects; ~800–2,000 faiths; memory recomputed | Lang key numbers, §6; Rel key numbers, §5 |
+| C37 | Year-1 counts: `k = round(villages/60)` gives ~3 sisters per core, not the stated ~3.5; the summary counted clans on top of the 100–150; hidden family roots unclear | Cul, Lang, Rel, Fnd | `k = round(villages/50)` (3–4); clans inside the 100–150; hidden roots only for families of ≥ 2 cultures (≤ 40–60 proto records) | Cul §0, §2.7; Lang, Rel key numbers; Fnd §3.4 |
+| C38 | Split, language and founding pace checked together: early frontier leaps (Years ~50–150) reach > 7 days from their heartland → first daughter peoples ~Year 200–450, their own languages ~Year 400–750; organised faiths need towns with temples (~Year 150–300); conversions take ~2 centuries. This fits first towns at 25–60, kingdoms at 100–300 and good land filling over 600–1,000 years | all | Consistent; only C10 changed | — |
+| C39 | Culture and religion said their yearly work was "spread over 12 months", but yearly reviews bunch after harvests; settlement naming ran entirely in the single-threaded founding merge (up to ~0.2 s in a busy month) | Cul, Rel, Lang | Texts corrected (peaks stay small); name candidates are built in parallel during the review and the merge only checks uniqueness (~2–5 µs each) | Cul §6; Rel §5; Lang §6 |
+
+**Still open (not decisions for the owner, work for later):** the culture split calibration came from a
+throwaway Monte Carlo of one separated group; internal splits, hybrids and conversion rates need a test run with
+the real founding model. Language's echo test needs its offline data (trigram models, GeoNames and name lists,
+licences checked). Politics (M4) and economy (M3) hooks — polity reach, conquest, state faith, trade contact,
+jargons — stay hooks. A long-nursing custom is a later hook.
+
+## P2.3 Combined performance budget (200,000 settlements, ~30 game days per real second)
+
+**Memory**
+
+| Owner | Block | Bytes per settlement | At 200k |
+|---|---|---|---|
+| Part 1 blocks | cohorts, `SettlementCore`, neighbours, founding info, stocks, herds, farm state, notables | ~970 | ~195 MB |
+| Set | `NameId` added to `SettlementCore` (≈ 209 B) | +4 | +0.8 MB |
+| Cul | `CultureStore`: `Dev` 16 × 2 B, `SepYears`, `MixDecades`, `Reach` (minority id and share are in the core) | 36 | 7.2 MB |
+| Rel | `ReligionState`: temple faith, temple land, tension, last conversion, temple reserve, 5 calendar bytes (main/minor faith in the core) | ~15 | 3 MB |
+| Lang | place name in `NameStore` | ~35 | 7 MB |
+| Pop | notables' name fields (1.5 × 10 B) | ~15 | 3 MB |
+| **Per-settlement total** | | **~1,075** | **~215 MB** |
+| Lang | ~2,500 languages × ~3 KB; filters (Bloom, trigram models, morph list) 1.5 MB; sparse exonyms | world | ~10 MB |
+| Cul | ~3,000 cultures × 0.5 kB, history, presence grid, town mixes | world | ~3 MB |
+| Rel | ~2,000 faiths × ~0.7 kB | world | ~1.5 MB |
+| Part 1 world blocks | site raster, claim map, weather, history | world | 150–210 MB |
+| **Total** | | | **~380–440 MB**: still fits easily in 8–16 GB |
+
+**CPU** (core-seconds per real second; a game year ≈ 12 s at top speed)
+
+| Work | Cadence | Cost | Core-s per real s |
+|---|---|---|---|
+| Part 1 total | | | average 1.2–2.0; harvest-season peaks ~3 |
+| Cul `Dev` update | yearly review | ~0.4 µs per settlement (≈ 80 ms per game year) | ~0.007 |
+| Cul decadal pass, map layer | per culture / yearly | ~10 ms per game year | ~0.001 |
+| Rel spread, tension, tithe | yearly review | 1–3 µs per settlement (≤ 0.6 s per game year) | ~0.05 |
+| Rel merged calendar | monthly | ~50 ns per settlement | ~0.01 |
+| Rel faith passes, pilgrimage, prophets, schisms | yearly | ~10 ms per game year | ~0.001 |
+| Lang settlement names | at founding, ≤ ~10,000 a year | 10–60 µs in parallel + 2–5 µs in the merge | ~0.05 (merge share < 0.005) |
+| Lang sound changes, wear, borrowing | events / monthly slices / yearly | ≤ ~20 ms per game year | ~0.002 |
+| **Total** | | | **average ~1.3–2.1 (16–26 % of 8 cores); harvest-season peaks ~3.5 (~44 %)** |
+
+At load: ~150–210 languages (1–5 ms each), as many faiths (~1 ms) and ~3,000 names: ~0.5–1.5 s.
+**Verdict: still fits, with headroom.** The new single-threaded work is tiny (naming merge, sound-change
+application to a large language, faith creation); keep them out of the daily tick.
+
+## P2.4 Additions to the canonical key numbers (§4)
+
+| Quantity | Value | Owner |
+|---|---|---|
+| Year-1 cultures | ~100–150 living (incl. one per nomadic clan, ~12) in ~40–60 families; each dense core → 3–4 sister cultures along watersheds; hidden roots only for families of ≥ 2 cultures | Cul §2.7 |
+| Year-1 languages | one per Year-1 culture (~100–150) in ~40–60 families, plus ≤ 40–60 hidden proto-languages; sisters pre-drifted 300–800 years | Lang §5.1 |
+| Year-1 faiths | one folk faith per Year-1 culture (~100–150) from ≤ 40–60 proto-faiths; all animist, ancestral, polytheist or henotheist, oral, ethnic or accommodating; every Year-1 shrine belongs to its culture's folk faith | Rel §3.1 |
+| Over a long game | cultures ever ~1,000–2,000; languages ~1,000–2,500 (incl. dialects); faiths ~800–2,000 (most extinct) | Cul §6, Lang, Rel |
+| Culture split | a group > ~7 foot-days (~200 km open ground) from its heartland splits after ~150–400 years (typically 200–300): RMS `Dev` ≥ 0.22 and ≥ 150 years apart, or ≥ 400 years and RMS ≥ 0.12; big cultures (≥ 40 settlements, ≥ 10,000 people) can split internally; ≤ 1 split per culture per decade; ≤ 1 core + 2 flavour custom changes per culture per decade | Cul §3.3, §3.7 |
+| Language split | dialect at the culture split (with `YearsApart` × rate sound changes); own language at distance 0.12 or 300 years after the split, typically 150–300 (≈ 350–600 years after the group left); sound change ~1 per 80 years; ~12 % of core words replaced per millennium; family likeness fades after ~1,000–1,500 years | Lang §5.2–5.3 |
+| Assimilation and blending | minority share × (1 − 0.025·factors) a year (≈ 28-year half-life, ~3 generations); flip when > 50 % for 10 years; hybrid after ≥ 60 years with both at 25–75 % | Cul §3.5 |
+| Religion pace | conversion 5 % → 50 % in ~60–150 years (Δ = 0.5: ~120), → 90 % in 1–2 more centuries; prophets ~0.1 per century before towns, ~4–6 at Year 300, ~15–25 when urbanised, 70–80 % fizzle; organised faiths from ~Year 150–300; a mid-size organised faith splits every ~100–300 years; `FaithPull` ≤ 0.005 per axis per year | Rel §3 |
+| Tithe and clergy | tithe: folk 0–3 %, temple cults 3–6 %, organised 5–10 % of the net harvest (temple reserve released in famine); clergy: 1 household per temple village, ~2–3 % in towns, 4–6 % in cities with great temples and orders | Rel §3.3, §4.3; Set §3.1 |
+| Per-settlement bytes | culture 36 B + 3 B in the core; religion ~15 B + 5 B in the core; name 4 B in the core + ~35 B in the name store; notables +10 B each | Cul §6, Rel §5, Lang §6, Set §9.2 |
+
+**Build order:** culture seeding, languages and names belong with step 5 (Year-1 placement: the first map needs
+names and a culture layer); `Dev` drift, splits and minorities with step 6 (migration exists); folk faiths and
+the merged calendar with step 3–4 (they touch food and labour); spread, prophets, organised faiths and
+pilgrimage after step 9 (towns, cities, great temples).

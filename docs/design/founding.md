@@ -128,7 +128,7 @@ When a founding party from mother village *m* considers cell *c* at travel dista
 | **Room** | unclaimed share of good cells (S ≥ 0.35) within 4 km, from the claim map. The site is invalid unless the free land ≥ 3 × the party's needs (`households × settlements.md land-per-household`), so it has room to grow. The cube makes parties prefer open country over squeezing into gaps — without it, test runs only infilled and the frontier crept at ~0.1 km/yr. |
 | **Clear** | `1 − 0.45·forestShare(c)` where forestShare uses the runtime cleared map: open land is ploughable this year, forest takes a decade (§6.2). Old abandoned fields count as open (×1.1). |
 | **Dyn** | learned yields: `NormalYield ÷ YieldPotential` of the 16 km weather cell once it has ≥ 5 harvests (else `crop_risk`), × (1 + 0.1 if a market town within 1 day) × road access (M3) × danger (raids, war, active nomad pasture: 0.5–1). |
-| **Kin** | 1.15 if a same-culture settlement is within 15 km; 0.85 if only other cultures within 15 km (hook for later politics). |
+| **Kin** | 1 + 0.15·`KinBias` if a same-culture settlement is within 15 km; 1 − 0.15·`KinBias` if only other cultures within 15 km (`culture.md` §4.1 `KinBias` 0.8–1.4; 1.15 / 0.85 for an average culture). |
 | **Risk** | 0.9 on `Floodplain` with no higher ground in the cell; 0.8 if > 40 km from any settlement (isolation). |
 | **τ** | distance-decay scale of the move type (§5.3): 10 km local, 40 km next-valley, 100 km frontier leap. |
 
@@ -242,11 +242,14 @@ up for a year, so **winter grain is already in the ground**. Each Year-1 village
 - **Culture id** (§3.4), a **headman** (notable person), `ParentId = none`, founding cause `Year1`.
 
 ### 3.4 Peoples and cultures (a light seed, not a frame)
-Names and later politics need "who is related to whom". At Year 1 each core and each pocket cluster gets a
-`CultureId` (villages take the nearest core's culture if within 250 km, else their pocket's own). Daughters
-inherit the mother's culture. Drift (dialects, new peoples after long separation) belongs to `culture.md` and
-`language.md` (README), which also own the `Culture` record and may replace this seeding rule; this document
-only stores `CultureId`, parent culture and origin.
+Names and later politics need "who is related to whom". **Replaced in review by `culture.md` §2.7:** after
+placement this document calls `CultureSeeder.SeedYear1(villages, clans)`, which splits each dense core into 3–4
+sister cultures along watersheds, joins or founds pocket cultures, gives every nomadic clan its own culture, and
+yields ~100–150 cultures in ~40–60 families; `language.md` and `religion.md` then give each a language, a name
+and a folk faith, and every Year-1 shrine belongs to its culture's folk faith. Daughters inherit the mother's
+culture through `culture.md`'s `OnSettlementFounded(daughter, mother)` (culture and value offsets + founder
+jitter). Drift and new peoples belong to `culture.md` and `language.md`; this document only stores `CultureId`,
+parent culture and origin.
 
 ### 3.5 Nomadic clans on day one
 ~12 clans are placed in pastoral ranges (§8.2), at least 150 km from any Year-1 village core.
@@ -262,12 +265,17 @@ by `population.md` migration instead).
 |---|---|---|
 | **Land pressure** (main) | `Pland` = `population.md`'s `LandRatio(s)` = Households ÷ `settlements.md` §4.3 `HouseholdCapacity` (usable land within the territory radius, owned or free, at the middling ~12 ha per household, plus non-farm job slots). First the village clears more of its own territory (assarting, §6.2). If `Pland < 0.7`: 0. 0.7–1.0: rises linearly to 0.35. > 1.0: 0.5. Also requires ≥ 3 **landless households** = `population.md`'s `HouseholdsWantingLand` (§5 there). | 3–15 households: the landless first |
 | **Hunger / crowding** | ≥ 2 harvests in the last 3 years with own food < 70% of need: +0.25 (on top of land pressure) | larger, poorer (less seed and stock), longer moves; cause `Hunger` |
-| **Fission** (quarrels, factions) | `0.002 × (households / 20)^1.5` per year (≈ 0.2% at 20 households, 0.6% at 40, 1.6% at 80), × culture/lord cohesion later | 25–50% of households, normal kit; cause `Fission`. Hutterite colonies split at about 130–150 members ([Encyclopedia of the Great Plains](https://plainshumanities.unl.edu/encyclopedia/doc/egp.rel.026.html)) — our village of 40 households is ~200 people. |
+| **Fission** (quarrels, factions) | `0.002 × (households / 20)^1.5` per year (≈ 0.2% at 20 households, 0.6% at 40, 1.6% at 80), × `culture.md` `FissionMult` (0.5–2.0), × lord cohesion later | 25–50% of households, normal kit; cause `Fission`. Hutterite colonies split at about 130–150 members ([Encyclopedia of the Great Plains](https://plainshumanities.unl.edu/encyclopedia/doc/egp.rel.026.html)) — our village of 40 households is ~200 people. |
 | **Opportunity** | a special site (§7) within 30 km with value above its threshold, found by prospecting or by traffic | 2–8 households; specialised kind |
 | *Hooks (later):* lord-planned villages and towns, religious houses, war refugees, nomads settling | §7.7, §7.8, §8.5 | |
 
 **Land pressure is the main engine.** Growth is `population.md`'s job; the founding system just turns
 "households that cannot get land here" into new settlements.
+
+**Culture (review addition, `culture.md` §4.1):** the land-pressure thresholds shift by the culture's
+`PressureTolerance` (0.7 → 0.7 + tolerance; joint households and partible inheritance put up with more crowding
+before anyone leaves), and the yearly land-pressure and hunger chances are × `FoundingEagerness` (0.6–1.6:
+eldest-takes-all and roving peoples send out more daughters).
 
 ---
 
@@ -301,6 +309,9 @@ Three move types, drawn per party:
 | **Local** | ~70% | lognormal, median 6 km, cap 15 km | 10 km | 16 |
 | **Next valley** | ~25% | uniform 15–60 km | 40 km | 8 |
 | **Frontier leap** | ~5% (rises to 15–25% if the best local/next-valley score < 0.5 × the mother's own S) | 60–300 km overland; by sea 100–600 km for coastal villages with boats (hook) | 100 km | 12 |
+
+The next-valley and leap shares are × the mother's culture's `LeapShareMult` (`culture.md` §4.1, 0.5–2.0;
+seafaring and roving peoples leap more, traditional ones less), with the local share taking the rest.
 
 Candidates are sampled at the drawn distance in random directions, plus **along the river** (up- and
 downstream polyline points) and **along the coast** for waterside mothers — real colonisation ran along valleys
@@ -383,7 +394,8 @@ villages can also be abandoned later (famine, plague, war), which `settlements.m
 - `ParentId` on the settlement, `KinLink` strength 1.0 at founding, half-life 40 years (renewed by marriages,
   which `population.md` can route preferentially between kin villages).
 - **Aid:** in a bad year a mother within 2 days sends food if her own stocks exceed one year's need
-  (up to 20% of her surplus).
+  (up to `culture.md` `KinAidShare` of her surplus: 0.1–0.35, 0.2 for an average culture); same-faith charity
+  (`religion.md` §4.2) comes on top.
 - **Shared culture**, and later **tribute/obligation** (the mother as manor or parish centre, claims of a
   lineage) — hooks for politics.
 
@@ -402,7 +414,7 @@ for grain; `resources.md` owns the resources, `settlements.md` how they work.
 | **7.5 Ford / ferry / crossroads** | `FordCandidate`, `Confluence`; later road crossings | opportunity once traffic exists (M3); before that ordinary farming value | 2–6 hh | toll, inn; town candidate |
 | **7.6 River port / river mouth** | `RiverMouth`, `NavigableRiver` + `harbour` | opportunity with trade (M3) | 3–10 hh | town candidate |
 | **7.7 Lord's planned village or town** *(hook)* | chosen by a polity | a lord with land and need (revenue, border) | 20–60 hh recruited from pressured villages across the realm by a **locator** | The Ostsiedlung locator recruited settlers, organised transport and clearing, and supplied seed, draught animals and ploughs ([Lokator](https://en.wikipedia.org/wiki/Lokator)); holdings were laid out as equal hides (a Frankish Hufe ~24 ha; a Hagenhufe ~40 ha — [Waldhufendorf](https://en.wikipedia.org/wiki/Waldhufendorf), [Pomerania](https://en.wikipedia.org/wiki/Ostsiedlung_in_Pomerania)). Prenzlau's founders received 300 hides (~4,800 ha) between eight of them. Planted towns: about 700 bastides in south-west France in 150 years (1222–1372), grid plans around a market square, founded by contracts between lords ([Bastide](https://en.wikipedia.org/wiki/Bastide)). Bonus: tax-free years, planned layout, market charter. |
-| **7.8 Religious house** *(hook)* | remote, good water, often "wilderness" | religion system later | 10–30 people + lay workers; granges | clears land itself (Cistercian-like) |
+| **7.8 Religious house** *(hook)* | remote, good water, often "wilderness" | `religion.md` §4.3: faiths with celibate orders, yearly p = 0.02 × `Institution` × adherents/100,000 | 10–30 people + lay workers; granges | clears land itself (a research model: medieval monastic land clearing) |
 
 ---
 
@@ -435,10 +447,10 @@ bands: `HunterBand`), `Mobility = Seasonal` (or `Roaming`).
 | Households | ≈ 5 people each (`population.md` cohorts per clan, as for villages) |
 | Herds | by species (`resources.md`): horses, cattle, sheep, goats, camels, reindeer. Full pastoral subsistence needs roughly 80 female goat-equivalents or 10 female camels per household ([ODI, after Dahl & Hjort](https://cdn.odi.org/media/documents/5333.pdf)); Mongolian herding households held ~64–76 animals per person ([FAO](https://www.fao.org/4/y4856e/y4856e08.htm)). Design default: `resources.md` §4.4's herds, ≈ 30 sheep-units per person in mixed herds (viable ≥ 10, rich ≥ 60), horses ~1–3 per adult man for horse lords; the herd lives in `resources.md`'s `Herds` slots. |
 | Riders | men 15–49 with horses (`population.md` cohort bands 15–19 … 45–49; nomads mobilise more widely than villages' `MenOfFightingAge` 17–44) — military strength for raids; later armies |
-| Leader | notable person (chief / khan); succession can split the clan |
+| Leader | notable person (chief / war-leader; the title comes from the clan's language, `language.md` §4.1); succession can split the clan |
 | Cohesion | 0..1 (Ibn Khaldun-style solidarity, *asabiyyah*): high in the steppe, decays after settling — a dynasty rarely outlasts **three generations of ~40 years** ([Asabiyyah](https://en.wikipedia.org/wiki/Asabiyyah)) |
 | Range | 4–30 weather cells (16 km) with seasonal roles: winter camp(s), spring, summer pasture, autumn |
-| Culture | own `CultureId` (or a farming culture's, if they came from settlers) |
+| Culture | own `CultureId` (or a farming culture's, if they came from settlers): Year-1 clans get one each from `culture.md` §2.7; emergent clans call `NewClanCulture(range)`; fission keeps the culture; pastoralised villages keep theirs (`culture.md` §3.8) |
 
 **Range size from density.** Pastoral densities are low: Mongolia around 1206 held roughly 0.6–1 million people
 ([Seshat](https://seshat-db.com/core/polity/442)) on ~1.56 M km², ~0.4–0.65 per km². Hunter-gatherers are lower
@@ -466,10 +478,13 @@ Contact when a clan is within one day's ride (~50 km) of a village's territory.
 - **Trade** (default): animals, horses, wool, hides, dairy ↔ grain, iron tools, salt, cloth. Herders usually
   depend on some grain; exchange gets worse for them in droughts. Economy (M3) sets terms.
 - **Raid:** monthly chance ∝ hunger (herd per person below need) × riders ÷ village defenders × (1 − trade or
-  tribute relation). Outcome: grain and animals taken, deaths/captives, danger marked on the cells; repeated
-  raids can make villages abandon (§6.4) and deter founders (Dyn term).
-- **Tribute:** villages in reach that pay grain/goods regularly are not raided. A clan collecting tribute from
-  ≥ 10 villages is a **horse-lord power** candidate (§8.5).
+  tribute relation) × the clan's culture's `RaidPropensity` (`culture.md` §4.1, 0.3–3.0); a raided village of a
+  culture with high `Vengeance` may raid back. Outcome: grain and animals taken, deaths/captives, danger marked
+  on the cells; repeated raids can make villages abandon (§6.4) and deter founders (Dyn term). Each raid is
+  reported to `culture.md` `OnEvent` for both sides (`Raided`, `RaidWon`).
+- **Tribute:** villages in reach that pay grain/goods regularly are not raided; a village accepts tribute × its
+  culture's `TributeAcceptance`. A clan collecting tribute from ≥ 10 villages is a **horse-lord power**
+  candidate (§8.5).
 - **Land conflict:** farmers founding inside a clan's winter pastures raise the raid chance; clans whose ranges
   are being ploughed up lose pasture.
 
@@ -487,8 +502,9 @@ the dry belt/desert edge, ~2 hunter bands in the boreal forest; one per ~100–2
 - **Cap:** nomads stay within their ranges' carrying capacity; target **2–5% of the world's people**.
 
 **Ending 1 — settling down** (becomes 1–N hamlets/villages at its winter camps, which are good sites with
-water; keeps its culture; herds become village livestock; flag `PastoralHeritage` → a livestock-heavy farming
-mix). Yearly chance, summed:
+water; keeps its culture, reported to `culture.md` as a `NomadsSettle` event; herds become village livestock;
+flag `PastoralHeritage` → a livestock-heavy farming mix). Yearly chance, summed, then × the culture's
+`SettleMult` (`culture.md` §4.1, 0.5–2.0):
 - herds below 50% of need for 2+ years (pasture failure): 15%;
 - more than half of its range claimed by farmers: 10%;
 - it has conquered or absorbed farmers (it rules villages): 5% per decade of rule — the elite settles in a
@@ -630,12 +646,8 @@ public sealed class LandClaims            // runtime
     public float Room(int i, int j, int radiusCells = 2);
 }
 
-public sealed class Culture              // owned by culture.md (README); only the fields founding sets at birth
-{
-    public int Id, ParentId, OriginYear; public float OriginX, OriginZ;
-    public byte People;        // humans now; elves, dwarves… later (README)
-    public ulong NameSeed; public bool Nomadic;
-}
+// Culture: superseded by culture.md §6's Culture record (review). The fields this sketch had map to it:
+// Id, ParentId, OriginYear → BirthYear, OriginX/Z → HearthX/Z, People, NameSeed, Nomadic → Lifestyle.
 
 public struct FoundingEvent              // permanent history record (~40 bytes; ~1 M over a long game)
 {
@@ -674,6 +686,16 @@ cells are read from the claim map.)
 - Year-1 placement: list of villages with position, households, culture, kit; ~12 nomad clans.
 - Nomad clan movement, herd-loss triggers, raid/trade/tribute contact events (hooks), clan endings.
 - Hooks for lords (planned foundings with a locator), religious houses, refugees, sea colonisation.
+- To `culture.md` (review): calls `CultureSeeder.SeedYear1(villages, clans)` after Year-1 placement,
+  `OnSettlementFounded(daughter, mother)` for every new record, `NewClanCulture(range)` for emergent clans, and
+  reports events to `OnEvent`: raids (both sides), frontier leaps and first villages of a region (`Pioneering`),
+  nomads settling, pastoralisation. To `language.md`: `Names.NameSettlement(id, ctx)` for each new record in the
+  founding merge (site features, `SettlementKind`, `FoundingCause`, mother, founder notable).
+
+**Needs from `culture.md`** (§4.1 effects of the mother's or clan's culture, review): `FoundingEagerness`,
+`PressureTolerance` (§4), `FissionMult` (§4), `LeapShareMult` (§5.3), `KinBias` (§2.3), `KinAidShare` (§6.5),
+`RaidPropensity`, `Vengeance`, `TributeAcceptance` (§8.4), `SettleMult` (§8.5). **From `religion.md`:** religious
+house foundings (§7.8).
 
 **Needs from `population.md`:**
 - Cohort transfer for a party (pick landless households: young couples + children; few elderly), and for

@@ -40,10 +40,11 @@ religion is a template (§2.8 guards against echoes).
 
 | Quantity | Value (design defaults) |
 |---|---|
-| Faiths at Year 1 | one folk faith per Year-1 culture (~100–150), derived from ~40–60 family proto-faiths |
-| Faiths over a long game | 1,000–4,000 (`ushort`), most extinct by the end |
-| Per settlement | main faith, one minority + share, temple data ≈ 16 B |
-| Prophet movements | ~3–6 per century world-wide around Year 300, ~15–25 in an urbanised world; 70–80 % fizzle |
+| Faiths at Year 1 | one folk faith per Year-1 culture (~100–150), derived from ~40–60 family proto-faiths (hidden where the family has ≥ 2 cultures, `culture.md` §2.7) |
+| Faiths over a long game | ~800–2,000 (`ushort`), most extinct by the end |
+| Per settlement | main faith, one minority + share in `SettlementCore` (`settlements.md` §9.2, 5 B); temple and calendar data here ≈ 15 B |
+| Prophet movements | ~0.1 per century before towns exist, ~4–6 per century around Year 300, ~15–25 in an urbanised world (Year 600+); 70–80 % fizzle |
+| First organised faiths | from ~Year 150–300 (need temples in several towns; a `GreatTemple` needs a Town of 5,000) |
 | Conversion pace | minority 5 % → 50 % in ~60–150 years, → 90 % in ~1–2 more centuries |
 | Schisms | a mid-size organised faith splits roughly every 100–300 years |
 | Value pull | ≤ 0.005 per axis per year on adherents (`culture.md` `FaithPull`) |
@@ -57,6 +58,7 @@ Sent at every culture birth and on request. Axes are −1…+1 (0 = ordinary).
 
 | `FaithInputs` field | Used for |
 |---|---|
+| `Origin`, `ParentFaith`, `SecondFaith`, `SecondShare` | which kind of faith to make (§3.1–3.2): proto/folk for Year-1 roots and sisters and nomad emergences, local variant or sect for splits, syncretic or majority faith for hybrids |
 | `CultureId`, `Axes[16]` | all weights: `Piety` (devotion, number of rites, clergy), `Hierarchy` (ranked gods, hereditary priests, high priest), `Tightness` (strict rules, exclusiveness), `Wildness` (spirits of the wild, animism, groves), `Kinship` (ancestor cults), `Honour` (oath gods, vengeance gods), `Collective` (charity, shared rites), `Learning` (scripture, scholars), `Display` (votive wealth, feasts vs austerity), `Gender` (deity and clergy genders), `Martial`, `Commerce`, `Openness` (outlook) |
 | `Primary`, `Secondary` (themes) | sacred symbols, animals and the main deities' domains (§2.2) |
 | `Burial`, `ComingOfAge` (custom ids) | afterlife coherence (§2.3); initiation rites |
@@ -66,8 +68,8 @@ Sent at every culture birth and on request. Axes are −1…+1 (0 = ordinary).
 | `Memory[12]` (`Famine, Epidemic, Flood, Drought, HardWinter, Raided, RaidWon, Conquered, Plenty, TradeBoom, Isolation, Pioneering`), `Legends[]` | rites, deity moods, prophet triggers, myths |
 | `Lifestyle` (`Sedentary`, `PastoralNomad`, `ForagerBand`) | nature of the divine, festival anchors |
 
-Also read from `culture.md`: `Origin`, parents and `FamilyId` (proto-faiths, §3.1), `Prestige`, `Similarity(a, b)`,
-`Contact(c, d)`, `CultureFlip` and split/hybrid events.
+Also read from `culture.md` (§8.1 there): parents and `FamilyId` (proto-faiths, §3.1), `FolkFaithId`, `Prestige`,
+`Similarity(a, b)`, `Contact(c, d)`, `FestivalCalendar` (§4.2), `CultureFlip` and split/hybrid events.
 
 ---
 
@@ -215,7 +217,9 @@ temple belongs to its culture's folk faith.
   the herd god fades 1 %/yr toward the new fit); new strong memory counters leave traces.
 - **Split** (`culture.md` §3.4: "faith kept; `religion.md` may roll a local sect"): a folk faith gets a local
   variant with p = 0.5 (a child folk faith, 1–2 mutations, scope folk); a universal faith gets a regional sect
-  with p = 0.15 (§3.8 mechanics), otherwise kept.
+  with p = 0.15 (§3.8 mechanics), otherwise kept. A new local variant becomes the daughter culture's
+  `FolkFaithId`, and the daughter's settlements whose main (or minority) faith was the parent folk faith are
+  relabelled to it at once (a renaming of the same worship, not a conversion).
 - **Hybrid** (`culture.md` §3.5): if the parents' faiths differ and neither is exclusive, a syncretic faith
   (§3.7) weighted by shares; otherwise the larger side's faith, the other staying as the minority faith.
 - **Flip** (`CultureFlip`): faith is not changed directly; conversion runs by §3.6.
@@ -235,10 +239,12 @@ Institution += 0.05 · (target − Institution)            // yearly, per faith
 | ≥ 0.6 | **organised** | a seat (the `GreatTemple` town or largest temple town) and a head; fixed doctrine; ritual drifts doctrinal; tithes enforced; the sacred register frozen (`language.md` §5.4) |
 | ≥ 0.75 | theocracy-capable | §4.4 |
 
-Clergy households: 1 per temple village; in Towns 1 per 60–150 households (more for orders and scholars;
-× `culture.md` `ClergyShareMult`); a `GreatTemple` adds 20–100. Target ~1–3 % of people in towns, < 1 % in the
-countryside (design values). A temple belongs to the main faith when built (`TempleFaith`); on conversion it is
-taken over (p = 0.7) or left to decay.
+Clergy households wanted (`ClergyWanted(s)`, read by `settlements.md` §3.1, which turns them into `Clergy` job
+slots): 1 per temple village (≈ 1 per 50–100 households); in Towns and Cities 1 per 35–50 households
+(≈ 2–3 %), plus 20–100 for a `GreatTemple` and more for orders and scholars, all × `culture.md`
+`ClergyShareMult`. This reproduces `settlements.md` §3.1's mix (villages ~1–2 %, market towns 2–3 %, large towns
+3–4 %, cities 4–6 % with great temples and orders) (design values). A temple belongs to the main faith when built
+(`TempleFaith`); on conversion it is taken over (p = 0.7) or left to decay.
 
 ### 3.4 Big gods: moral concern grows with scale
 
@@ -262,13 +268,17 @@ judgement afterlife; co-religionist strangers trust each other more (economy hoo
 ### 3.5 Prophets and reformers
 
 ```text
-Town/City: p = 0.0004 × crisis × diversity × lowFervor × literacy          (per settlement per year)
-Village:   p = 0.000002 × crisis
+Town/City: p = 0.0001 × crisis × diversity × lowFervor × literacy          (per settlement per year)
+Village:   p = 0.0000002 × crisis
 crisis:    famine in the last 5 years (Nutrition < 0.8) ×2; epidemic ×2; conquered by another faith's rulers ×2.5;
            temple lands ≥ 25 % or a harsh lord ×1.5                   (product capped at ×6)
 diversity: ≥ 2 faiths ≥ 20 % in the settlement or its market area ×1.5
 lowFervor: 1 + 1.5·max(0, 0.6 − Fervor of the main faith);  literacy: scribal tradition or written canon ×1.3
 ```
+
+Rates (review): with the factors averaging ~×2, ~225 Towns at Year 300 give ~0.045/yr (~4–5 per century) and
+~850 Towns plus ~100,000 villages around Year 600 give ~0.2/yr (~20 per century), the targets in the key
+numbers. Before the first towns (Years 1–50) only village prophets are possible: ~0.1 per century.
 
 | Crisis | Reform package |
 |---|---|
@@ -289,7 +299,8 @@ become holy sites. A minority below 1 % for 10 years dies out (target: 70–80 %
 
 ### 3.6 Spread and conversion
 
-Each settlement holds `(MainFaith m, MinorFaith n, MinorShare x)`. Yearly, in its yearly review:
+Each settlement holds `(MainFaith m, MinorFaith n, MinorShare x)` (`SettlementCore.Faith`, `MinorFaith`,
+`MinorFaithShare`). Yearly, in its yearly review:
 
 **Links:** mother and daughters (kin, weight 1.0), settlements sharing its market (0.5, ≤ 6), hub and trade
 partners (0.3 × trade intensity, M3, ≤ 4), pilgrim routes through it (0.2), ruler pressure `P_f` (politics).
@@ -300,7 +311,7 @@ contacts converted but about half of those reached through a friend or relative 
 Exposure E_f = Σ links w·share_f(link) / Σ w × Zeal_f
 Zeal_f       = outlook (ethnic 0.1, accommodating 0.4, proselytising 1.0, militant 1.0) × (0.5 + Fervor_f)
 Appeal A_f   = 0.30·Prestige_f + 0.25·Fit(f, culture) + 0.20·Benefit_f(now) + 0.25·P_f − RuleCost_f
-Hold A_m     = Appeal of the main faith + 0.3·Fervor_m (+0.2 if it is the culture's own folk faith)
+Hold A_m     = Appeal of the main faith + 0.3·Fervor_m (+0.2 if it is the culture's own folk faith, `FolkFaithId`)
 Δ            = A_f − A_m
 
 minority f: x += clamp(0.05·x·(1−x)·Δ + 0.02·E_f·(1−x)·max(0, Δ), −0.05, +0.05)
@@ -308,7 +319,8 @@ newcomer f: enters with x = 0.02–0.05 when 0.02·E_f·max(0, Δ) ≥ 0.01 and 
 swap:       x > 0.5 → the minority becomes the main faith ("Village X turns to f")
 ```
 
-**Prestige** = the faith's share of the world's cities, great temples and holy sites. **Fit** = match of its
+**Prestige** (`Prestige_f`, the faith's own; not `culture.md`'s culture prestige) = the faith's share of the
+world's cities, great temples and holy sites. **Fit** = match of its
 `FaithPull` and rules with the culture's axes and customs, −0.2 × (1 − `LanguageSimilarity`) of sacred and local
 language, +0.2 for a related faith, −0.4 for another culture's folk faith. **Benefit** = +0.3 for charity faiths
 in famine or care faiths in epidemics. **RuleCost** = 0.1–0.4 per required custom the culture lacks or banned
@@ -408,25 +420,38 @@ members' `Dev` by faith share (§3.2 there).
 
 ### 4.2 On behaviour (`population.md`, `resources.md`)
 
-Calendar effects are precomputed **monthly** per settlement into three multipliers, so the daily tick costs
-nothing. Marriage, burial, diet and household effects come through the custom rules and `culture.md` §4.1 — this
-table lists only religion-owned practices.
+**One merged calendar (owner of the computation: this section).** Festivals, fasts and feasts come from two
+owners: `culture.md` owns the culture's festival customs and their sizes (pool O: work days lost, feast food,
+wedding month, the *lean-month fast*; read as `FestivalCalendar`), this document owns the faith's own holy days,
+rest cycle, holy fasts and feasts. Folk faiths only give meaning to the culture's festivals and add no effect of
+their own (§2.4). Once a month each settlement's calendar is built from both into five bytes
+(`MonthRestShare`, `MonthFoodMult`, `MonthFastMult`, `MonthWeddingMult`, `MonthConceptionMult`, §5), so the daily
+tick costs nothing and nothing is counted twice; `population.md` reads only these (its §4.1, §6.2, §7.1). Wedding
+month: weddings ×1.5 in the culture's `WeddingMonth`; fast months (cultural or holy): weddings ×0.2, conceptions
+×0.85; renormalised to mean 1 against `population.md`'s season tables. Rest: `MonthRestShare` is the month's
+share of days off (festivals + rest cycle + holy days); `population.md` compares it with the ~50 days a year
+already inside its `DayFactor`. Marriage, burial, diet and household effects come through the custom rules and
+`culture.md` §4.1 — the table below lists only religion-owned practices.
 
 | Practice | Hook (owner doc) | Effect |
 |---|---|---|
-| Holy fasts | daily consumption, ages 15–59 | ×0.75 kcal, or meat/dairy shifted to grain/pulses/fish; suspended when `Nutrition` < 0.85 |
-| Holy fast months | `population.md` seasonality (merged with `culture.md` `FestivalMonths`) | weddings ×0.2, conceptions ×0.85 in those months |
-| Holy feasts | daily consumption | ×1.3 kcal that day from stocks; skipped in hunger |
-| Rest cycle + holy rest days | `WorkerDaysPerDay` × (1 − rest share) | **harvest dispensation:** no loss inside sowing and the 28-day harvest window for farming peoples |
-| Charity | `RationTarget` floor in famine; aid to same-faith settlements within 2 days (on top of `culture.md` `KinAidShare`) | +0.03–0.08 ration floor |
-| Care for the sick | epidemic mortality multiplier for adherents | ×0.9 (Stark's claim that nursing cut deaths is debated; kept small) |
+| Holy fasts | `MonthFoodMult` on the daily ration, ages 15–59 (need is scaled the same, so a fast is not hunger) | ×0.75 kcal, or meat/dairy shifted to grain/pulses/fish; suspended when `Nutrition` < 0.85 |
+| Holy fast months | `MonthWeddingMult`, `MonthConceptionMult` (merged with `culture.md` `FestivalMonths`) | weddings ×0.2, conceptions ×0.85 in those months |
+| Holy feasts | `MonthFoodMult` | ×1.3 kcal that day from stocks; skipped in hunger |
+| Rest cycle + holy rest days | `MonthRestShare` → `population.md` §7.1 `WorkerDaysPerDay` | **harvest dispensation:** no loss inside sowing and the 20-day reaping window for farming peoples |
+| Charity | the temple reserve (§4.3) is released in famine: `CharityReleaseKg(s)` added to `population.md`'s ration plan when Ration < 0.85; aid to same-faith settlements within 2 days (on top of `culture.md` `KinAidShare`) | ≈ +0.03–0.08 on the ration in a famine year |
+| Care for the sick | `EpidemicCareMult(s)` on epidemic deaths, by the share of adherents | ×0.9 for adherents (Stark's claim that nursing cut deaths is debated; kept small) |
 | Celibate clergy | clergy adults leave the marriage pool | small |
 
 ### 4.3 On the economy
 
-- **Tithe** (0–10 % of the harvest, booked at the harvest event) to the temple's stock (hamlets pay the nearest
-  temple village within 5 km): feeds clergy, charity and temple building; organised faiths send 10–30 % on to the
-  seat's `Wealth`.
+- **Tithe** (`TitheShare(s)`: folk faiths 0–3 %, temple cults 3–6 %, organised faiths 5–10 % of the net
+  harvest), booked by `settlements.md` at the harvest event (hamlets pay the nearest temple village within 5 km,
+  as a transfer in the month-end merge). Clergy households eat from the settlement's pantry like everyone else;
+  the tithe grain is kept as the **temple reserve** `TempleStockKg`, physically in the settlement's grain stock
+  (`resources.md`) but left out of `FoodStockKgGE`, like the seed reserve, up to `Charity` × a year's need; it is
+  released in famine (charity, §4.2). Tithe above that cap, and the 10–30 % organised faiths send to the seat,
+  goes to `Wealth` (sold) and temple building.
 - **Temple lands** (`TempleLandShare` 0–0.4 per settlement): gifts add 0.2 %/yr × (1 + `Piety`)/2 ×
   `Institution`, ×3 where the culture holds the *temple land* tenure custom; rents flow to the temple. Rich
   temples lower fervor and raise schism risk (§3.8); politics may confiscate.
@@ -489,21 +514,24 @@ namespace Simulation.Religion
         public int Adherents, MainSettlements, MinorSettlements, Temples;   // yearly aggregates
     }
 
-    public sealed class ReligionState                  // SoA over settlements, ≈ 16 B each → 3.2 MB at 200k
+    public sealed class ReligionState                  // SoA over settlements, ≈ 15 B each → 3 MB at 200k
     {
-        public ushort[] MainFaith, MinorFaith, TempleFaith;
-        public byte[] MinorShare, TempleLandShare, Tension;
-        public short[] LastConversionYear; public float[] TempleStockKg;
-        public byte[] MonthRestShare, MonthFoodMult, MonthFastMult;    // precomputed calendar effects
+        // main faith, minority faith and its share live in SettlementCore (Faith, MinorFaith, MinorFaithShare:
+        // settlements.md §9.2); not copied here
+        public ushort[] TempleFaith;
+        public byte[] TempleLandShare, Tension;
+        public short[] LastConversionYear; public float[] TempleStockKg;   // temple reserve (§4.3)
+        public byte[] MonthRestShare, MonthFoodMult, MonthFastMult,
+                      MonthWeddingMult, MonthConceptionMult;              // merged monthly calendar (§4.2)
     }
 }
 ```
 
-**Cost:** spread, tension and tithe run yearly per settlement inside its yearly review (1/12 per month):
-~1–3 µs each (≤ 12 links) → ≤ 0.6 s CPU per game year at 200k, spread evenly. Calendar multipliers: monthly,
+**Cost:** spread, tension and tithe run yearly per settlement inside its yearly review (bunched in the weeks
+after harvests, `settlements.md` §9.1): ~1–3 µs each (≤ 12 links) → ≤ 0.6 s CPU per game year at 200k, parallel. Calendar multipliers: monthly,
 ~50 ns. Faith aggregates, institution, moralising and drift: one pass a year (~2 ms). Prophets, schisms and
 syncretism: yearly rolls. Pilgrimage: yearly per faith over ~2,600 land cells of 64 km (≤ ~5 M ops). A new faith:
-~1 ms. Memory: ~3.2 MB settlement state + ~2 MB for 4,000 faiths.
+~1 ms. Memory: ~3 MB settlement state + ~1.5 MB for 2,000 faiths.
 
 Determinism: `Rng.For(worldSeed, Stream.Religion, settlementId or faithId, year, purpose)`; cross-settlement
 changes (refugees, new faiths) go through the id-sorted merge (`settlements.md` §9.1).
@@ -562,8 +590,8 @@ hereditary privilege) → nature **non-theist**. (The echo guard would penalise 
 prophet, this desert hearth, holy-city pilgrimage and a food taboo.) **Jetiti**, "the Water Path": universal,
 `Moralising` 0.7 (the Measure records every cup), scholar clergy ("reckoners"), a written Ledger by 670 once the
 culture has *scribal tradition*, a holy day every 10th day, charity 10 %, the dead return to the cycle as rain.
-Rules: require *year of renewal* and *water must not be fouled*, ban *debt-bondage*, favour *written code and
-judges*. In famine years charity gives it Δ ≈ 0.8; it passes 50 % in Lejapu by ~665. The well-mothers convert to
+Rules: require *year of renewal* (debts forgiven every 9th year) and *water must not be fouled*, ban
+*debt-bondage*, favour *written code and judges*. In famine years charity gives it Δ ≈ 0.8; it passes 50 % in Lejapu by ~665. The well-mothers convert to
 keep their offices as the Council of Reckoners — with their hereditary seats.
 
 **Sozonyu, Years 233–800.** Caravan towns on the salt road. Accommodating, Tuzote adopts guest gods: a coastal
@@ -582,7 +610,7 @@ settlements and the minority (15–35 %) in ~40 market towns of six cultures.
 | Who leads | Council of Reckoners at Lejapu (theocracy) | nobody; each market's oath-keepers |
 | Spread | universal main faith of oases and river farmers north of the desert | merchants' minority faith across many cultures |
 | Economy | tithe 8 %, temple water shares 28 %, water rents | oath fees, fair and pilgrim income |
-| Customs pushed | debt release every 7th year, written law, no debt-bondage | blood-price instead of feud, coin, fairs |
+| Customs pushed | debt release every 9th year, written law, no debt-bondage | blood-price instead of feud, coin, fairs |
 | `FaithPull` | `Collective` +, `Learning` +, `Tightness` + | `Commerce` +, `Openness` +, `Honour` − (oaths replace vengeance) |
 | Politics hooks | theocracy; secession risk (§7.2) | merchant councils (`culture.md` city-league leaning 0.8) |
 
@@ -625,9 +653,9 @@ Other users:
 | Call / data | Used by |
 |---|---|
 | `MainFaith(s)`, `MinorFaith(s)`, `MinorShare(s)`, `Hostility(f, g)` | all, UI |
-| `MonthRestShare(s)`, `MonthFoodMult(s)`, `MonthFastMult(s)`, `FastMonths(s)`, `CharityFloor(s)`, `EpidemicCareMult(s)`, refugees via `ExtractGroup` | `population.md` |
-| `TitheShare(s)`, `TempleLandShare(s)`, temple stock | `resources.md`, economy (M3) |
-| `TempleFaith(s)`, clergy households wanted, `FairMonth(town)`, pilgrims per year, religious-house foundings | `settlements.md`, `founding.md` §7.8 |
+| the merged monthly calendar `MonthRestShare(s)`, `MonthFoodMult(s)`, `MonthFastMult(s)`, `MonthWeddingMult(s)`, `MonthConceptionMult(s)` (§4.2); `CharityReleaseKg(s)`, `EpidemicCareMult(s)`, `CelibateShare(s)`; pilgrim traveller flows (§3.10); persecution refugees via `ExtractGroup` | `population.md` |
+| `TitheShare(s)`, `TempleLandShare(s)`, `TempleStockKg(s)` (excluded from `FoodStockKgGE`) | `settlements.md` (books the tithe), `resources.md`, economy (M3) |
+| `TempleFaith(s)`, `ClergyWanted(s)`, `FairMonth(town)`, pilgrims per year, religious-house foundings | `settlements.md`, `founding.md` §7.8 |
 | `TheocracyScore`, `Legitimacy`, `HolyWarReason`, `AdoptStateFaith` | politics (M4) |
 | Events: `FaithBorn`, `ProphetAppeared`, `FaithOrganised`, `SettlementConverted`, `Schism`, `Syncretism`, `Persecution`, `HolySiteLost` | history log, UI |
 
@@ -635,10 +663,10 @@ Other users:
 
 | From | What |
 |---|---|
-| `culture.md` | `FaithInputs`; `Origin`, parents, `FamilyId`, `Prestige`, `Similarity`, `Contact(c, d)`, `CultureFlip`; applying `FaithPull` and `CustomRules`; `ClergyShareMult`, `RefugeeWelcome`, `BuildBias` |
+| `culture.md` | `FaithInputs` (incl. `Origin`, `ParentFaith`, `SecondFaith`); parents, `FamilyId`, `FolkFaithId`, `Prestige`, `Similarity`, `Contact(c, d)`, `FestivalCalendar`, `CultureFlip`; applying `FaithPull` (§3.2 there) and `CustomRules` (§3.7 step 9 there); `ClergyShareMult`, `RefugeeWelcome`, `BuildBias` |
 | `language.md` | names (deities, faiths, holy days, titles, holy sites), `LanguageSimilarity`, `FreezeRegister` |
-| `settlements.md` | `Inst` (`Shrine`, `Temple`, `GreatTemple`), `Occ.Clergy`, market and hub links, `TownState` fair month, `Wealth`, `OverlordId`, `LeaderId`, a yearly-review slot |
-| `population.md` | `Nutrition`, epidemic state, notables (prophets, priests), `ExtractGroup`/`AddGroup`, the monthly multipliers above |
+| `settlements.md` | `SettlementCore.Faith`, `MinorFaith`, `MinorFaithShare`; `Inst` (`Shrine`, `Temple`, `GreatTemple`), `Occ.Clergy` slots from `ClergyWanted`, market and hub links, `TownState` fair month (set from `FairMonth`), tithe booking at harvest, `Wealth`, `OverlordId`, `LeaderId`, a yearly-review step (§9.4 there) |
+| `population.md` | `Nutrition`, epidemic state, notables (prophets, priests), `ExtractGroup`/`AddGroup` with faith tags on `CohortSet`, applying the monthly calendar, charity and care factors above |
 | `resources.md` | diet mix and herd species (rule cost), harvest event (tithe), `sky_iron` finds |
 | `founding.md` | site features for sacred places, kin links, nomad moves (holy-day anchors), `Religious` foundings |
 | Weather / crops | sowing and harvest days, first rains, snow, river peaks |

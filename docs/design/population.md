@@ -269,6 +269,16 @@ Marriage season multipliers (mean 1): Month 1: 1.1, 2: 1.1, 3: 0.4 (lean season)
 weddings peaked in October–November and avoided the harvest months; for other crop calendars `settlements.md`
 can shift the harvest dip to the local harvest month.
 
+**Culture and calendar modifiers** (added in review; from `culture.md` §4.1 and `religion.md` §4.2, all neutral
+at 1.0 / 0 for an "average" culture, so the calibration below holds):
+- `MarHazard[b]` is read at age − `MarriageAgeShiftF` (−3…+3 years, linear between bands) and × (1 − 4 ·
+  `NeverMarriedShift`) (≈ +shift in never-married at 50 around the 6 % baseline); `Elasticity[b]` ×
+  `MarElasticityScale` (joint and longhouse households marry with less regard to land).
+- `MenAvailable` counts unmarried men from 20 + `MarriageAgeShiftM`, × (1 − `CelibateShare`) (celibate
+  clergy, `religion.md`); cultures with *several wives for the wealthy* use `MenAvailable` = 1.
+- `MarriageSeason(month)` × `MonthWeddingMult(s)` and `ConceptionSeason(month)` × `MonthConceptionMult(s)`, the
+  settlement's merged culture-and-faith calendar (`religion.md` §4.2); `MarFert` × `FertilityMult`.
+
 Historical range for the outputs: medieval English couples mostly married in their early twenties before the
 Black Death (Yorkshire brides of the 14th–15th centuries were mostly 18–22); late-16th-century English women
 married at ~25 and 10–20 % never married; Tuscan brides of the 15th century were ~18. The model spans 20–26.
@@ -327,10 +337,12 @@ Sex ratio at birth: 105 boys per 100 girls.
 ## 5. Households and land pressure
 
 ```text
-Households = Σ MF                                   // one per married couple (neolocal)
+Households = HPC * Σ MF                             // HPC = culture.md HouseholdsPerCouple: 1.0 nuclear (neolocal),
+                                                    // 0.85 stem, 0.6 joint, 0.5 longhouse (added in review)
            + 0.3 * Σ unmarried women 50+            // widows heading their own household
            + 0.2 * max(0, men 25+ - 0.95*Σ MF)      // single/widowed men with their own household
 ```
+(`SuppressedCouples` below is × HPC too.)
 
 This gives a rural mean household size of 4.6–4.7, against ~4.75 commonly cited for pre-industrial England and
 the 4.5–5 people per household used to scale medieval tax lists. Servants and co-resident kin are counted inside
@@ -405,12 +417,16 @@ MonthlyRationPlan(s):
          + ExpectedFoodIncomeKg(s, daysToHarvest)   // milk, meat, fish, gardens, wages in kind, purchases
   cover  = food / (avgNeedKgDay * daysToHarvest)
   Ration = cover ≥ 1 ? 1 : cover
+  if Ration < 0.85: food += CharityReleaseKg(s), recompute      // religion.md temple reserve (charity), review
   if Ration < 0.70: release 50% of SeedReserveKg into food, recompute      // "eating the seed corn"
   if Ration < 0.55: release all SeedReserveKg, recompute
-  SurplusAllowed = max(0, food - avgNeed*(daysToHarvest + 60))   // above a 2-month carry-over: may be sold,
-                                                                  // brewed or fed to animals
-Daily (food system):  eaten = min(stock, NeedKgDay[w] * Ration);  EatenKgMonth += eaten; NeedKgMonth += need
+  SurplusAllowed = max(0, food - avgNeed*(daysToHarvest + 60 + 30*ReserveMonths))   // above a 2-month carry-over
+                   // (culture.md ReserveMonths −1…+2): may be sold, brewed or fed to animals
+Daily (food system):  f = MonthFoodMult(s) (religion.md merged calendar: fasts < 1, feasts > 1; 1 when N < 0.85)
+                      eaten = min(stock, NeedKgDay[w] * Ration * f);  EatenKgMonth += eaten; NeedKgMonth += need * f
 ```
+Scaling the need by the same calendar factor means a fast is not counted as hunger and a feast does not raise N
+above what was eaten (added in review).
 
 The seed reserve (`SeedKgPerHa × hectares to sow next season`, set aside at harvest by `resources.md`, whose
 per-crop seed rates are canonical: wheat 160, rye 150, barley and oats 200, pulses 180, millet 15, rice 80 kg/ha;
@@ -452,7 +468,10 @@ the fields: in English records women did roughly a quarter to a half of harvest 
 ```text
 WorkersNormal = Σ count × weight_normal × LabourHunger(N) × (1 - sickShare)
 WorkersPeak   = Σ count × weight_peak   × LabourHunger(N) × (1 - sickShare)   // sowing, hay, harvest
-WorkerDaysPerDay = Workers × DayFactor     // DayFactor 0.78 normal (≈285 working days/yr), 0.86 in peaks
+WorkerDaysPerDay = Workers × DayFactor × CalendarWork   // DayFactor 0.78 normal (≈285 working days/yr), 0.86 in peaks
+CalendarWork = clamp((1 − MonthRestShare(s)) / (1 − 50/365), 0.85, 1.08)   // review: religion.md §4.2 merged
+               // calendar; DayFactor already holds an ordinary ~50 days of rest and feasts; = 1 inside sowing
+               // and reaping windows for farming peoples (harvest dispensation)
 ```
 
 Per person: **0.47 WE normal, 0.55 at peaks**; per household ≈ 2.2 / 2.6. `sickShare` = 0.15 during an
@@ -522,13 +541,14 @@ public struct DiseaseState { public byte Active, MonthsLeft, Severity; public by
 | Pestilence | plague | rare pandemic (below) | 6–9 mo | 30–50 % first wave, 5–15 % later waves | all ages | trade links, ports; stops in cold months | none |
 
 Mechanics: `p_outbreak = base × (pop/500)^0.3 × hungerFactor × seasonFactor × crowding × (S if immunising)`.
-Deaths of an outbreak = `pop_b × attack_b × fatality_b × Severity`, spread over its months as an extra hazard;
+Deaths of an outbreak = `pop_b × attack_b × fatality_b × Severity × EpidemicCareMult(s)` (`religion.md`: ×0.9
+for the share of adherents of faiths that care for the sick, else 1), spread over its months as an extra hazard;
 Severity ~ lognormal(1, 0.4). With the base rates, a village sees a noticeable epidemic every ~12 years (≈ +1 %
 deaths) and a bad one every ~40 years (≈ +3 %), more often when hungry.
 
 Spread (month-end phase): an infected settlement infects each neighbour j with
-`p = 1 − exp(−β_d × Flow_ij)`, where `Flow_ij` is travellers per month from the trade/migration systems, or by
-default `k·√(P_i P_j)·exp(−days_ij/2)`. Ports pass infection along sea lanes. The Black Death moved roughly
+`p = 1 − exp(−β_d × Flow_ij)`, where `Flow_ij` is travellers per month from the trade/migration systems and
+pilgrim flows (`religion.md` §3.10), or by default `k·√(P_i P_j)·exp(−days_ij/2)`. Ports pass infection along sea lanes. The Black Death moved roughly
 600 km in a fortnight by ship but at most ~2 km a day overland, and winter slowed or halted it; one hop per
 month through the neighbour graph reproduces the overland speed.
 
@@ -547,7 +567,8 @@ This document moves people; `founding.md` decides when a new place is made.
 ```text
 Out[b,x] = count[b,x] × base[b] × Push_i
   base (per yr): 10-14 0.5%, 15-19 3%, 20-24 3%, 25-29 1.5%, 30-44 0.5%, others 0
-  Push_i = 0.5 + 1.5*clamp((L_i - 0.7)/0.6, 0, 1) + hungerPush + warPush       // 0.5 .. ~3
+  Push_i = (0.5 + 1.5*clamp((L_i - 0.7)/0.6, 0, 1) + hungerPush + warPush)     // 0.5 .. ~3
+           × MigrationPropensity(culture_i)                                    // culture.md §4.1, 0.6–1.6 (review)
 Candidates C_i = up to 12 neighbours within 3 travel-days on foot + market town + nearest City (≤ 10 days)
 Attract_j = Openings_j / Households_j   (free holdings, or urban job slots, from settlements.md) + 0.2 if Town/City
 Weight_j  = Attract_j × exp(-days_ij / D),  D = 1 day (villages), 2 days (towns)
@@ -557,8 +578,16 @@ Sex mix: to towns 55 % women (service), to villages as couples (pairs married on
 
 **Crisis migration (monthly, only for settlements in crisis):** when N < 0.85, during an epidemic or under war,
 `refugees = pop × r` with r = 0.5 % (N 0.85) … 3 % (N 0.5) a month, family profile (all ages), sent to
-neighbours with better N or no disease, weighted by size (towns and monasteries give charity). Refugees arriving
-in a town raise its crowding and its disease risk.
+neighbours with better N or no disease, weighted by size (towns and monasteries give charity) and, for a
+destination of another culture, × `RefugeeWelcome` of the destination's culture (`culture.md` §4.1, 0.3–1.5).
+Refugees arriving in a town raise its crowding and its disease risk. **Persecution refugees** (`religion.md`
+§3.11) use the same `ExtractGroup(Refugees)` and go to the nearest settlement within 10 days where their faith
+is main, weighted the same way.
+
+**Culture and faith travel with people (added in review).** Every `CohortSet` (from `ExtractGroup`, life-cycle
+flows, crisis flows, founding parties, captives) carries its origin's main and minority culture and faith with
+their shares; `AddGroup` and the month-end application of flows call `culture.md` `OnArrival` and
+`religion.md`'s arrival update, which adjust the destination's minority shares (`culture.md` §3.5).
 
 **Seasonal labour (hook):** in the harvest month, places with spare peak labour (pastoral uplands, towns) offer
 `SeasonalLabourOffer = max(0, WorkersPeak − own need) × 0.5` worker-days to neighbours within 2 days that are
@@ -699,7 +728,9 @@ public struct Notable
     public short BirthYear, DeathYear;            // DeathYear -1 = alive
     public byte BirthMonth, People, Sex, Role;    // Role: Founder, Headman, ClanChief, Lord, Priest, GuildMaster...
     public byte DeathCause;                       // Age, Hunger, Disease id, Childbirth, Violence, Unknown
-    public uint NameSeed;                         // names generated later from culture + seed
+    public uint NameSeed;                         // names generated from culture + seed (language.md §4.1)
+    public int NameStockId; public ushort NameIndex; public int BynameId;   // language.md §4.1 (review): fixed at
+                                                  // birth, so later name-stock changes never rename anyone
 }
 ```
 
@@ -711,7 +742,8 @@ outsider starts a new dynasty. Heirs are created lazily, only at succession.
 
 Each month a living notable dies with the same hazard as his or her band in that settlement, including hunger,
 disease and war, on a private RNG stream, so the chronicle can say a headman died in the pestilence. Memory:
-~40 B each; only living notables stay in the dense array, and the dead go to the history log.
+~50 B each with the name fields; only living notables stay in the dense array, and the dead go to the history log.
+Succession follows the culture's rule (`culture.md` §4.3) once politics uses it.
 
 ## 14. Interfaces
 
@@ -741,9 +773,11 @@ disease and war, on a private RNG stream, so the chronicle can say a headman die
 | `SeedOutbreak(s, diseaseId, severity)`, `DiseaseActive(s)` | epidemics | events, trade |
 | `Births/DeathsYear(s)`, `DeathsByCause(s)`, `LifeExpectancyEstimate(s)` | statistics | UI, history |
 | `PeopleDef Get(byte id)` | per-people parameters | all |
+| `OnEvent` reports to `culture.md` (`CultureSystem.OnEvent`) | famine (N < 0.7 for ≥ 3 months), epidemic outbreaks, with severity 0..1 | culture |
 
 `GroupProfile` values: `FoundingParty`, `YoungMigrants` (15–29, sex mix given), `Refugees` (all ages
-proportional), `Captives` (women 15–29, children 5–14), `ClanSplit` (proportional by household).
+proportional), `Captives` (women 15–29, children 5–14), `ClanSplit` (proportional by household). A `CohortSet`
+also carries its origin's culture and faith tags (main, minority, shares; §9).
 
 ### What population reads
 
@@ -753,6 +787,8 @@ proportional), `Captives` (women 15–29, children 5–14), `ClanSplit` (proport
 | `CropModel` (cell) | `Regime`, `Stage` (work level), `LastHarvestDay` (days to harvest), `LastYield/NormalYield` (UI and expectations) |
 | `settlements.md` | `HouseholdCapacity(s)` (farm holdings + non-farm slots, §4.3), `Openings(s)`, `Tier`, `Sanitation(s)` (§5.4), `NeighbourList(s)` (≤ 12 with foot travel-days), `MarketId`, `NearestCity(s)`, farm share of households (`HhByOcc`), `CampKind`/`Mobility` (→ `Lifestyle`, §10) |
 | `resources.md` | `FoodStockKgGE(s)` (excluding seed), `SeedReserveKg(s)`, `ExpectedFoodIncomeKg(s, days)`, `FuelSufficiency(s)`, herd units (nomads) |
+| `culture.md` (§4.1 effects of the main culture) | `MarriageAgeShiftF/M`, `MarElasticityScale`, `NeverMarriedShift`, `HouseholdsPerCouple`, `FertilityMult`, `MigrationPropensity`, `RefugeeWelcome`, `ReserveMonths`; `OnArrival` |
+| `religion.md` | merged monthly calendar (`MonthRestShare`, `MonthFoodMult`, `MonthWeddingMult`, `MonthConceptionMult`), `CharityReleaseKg(s)`, `EpidemicCareMult(s)`, `CelibateShare(s)`, pilgrim flows, persecution refugees |
 | `Travel.cs` | travel-days for neighbour lists (precomputed by settlements) |
 | trade (M3, later) | traveller flows between settlements (disease spread, migration weights) |
 
@@ -775,8 +811,8 @@ proportional), `Captives` (women 15–29, children 5–14), `ClanSplit` (proport
 3. One pooled marriage rate for never-married and widowed women; no tracking of who is a widow.
 4. Maternal mortality 10 per 1,000 births; reaping window 20 days (`resources.md`); rice/millet labour figures are guesses.
 5. No social strata yet: famine hits the settlement's average person.
-6. Seasonality tables (marriage, conception) are English; the "lean season" dip in Month 3 stands in for Lent.
-   Other cultures may move it.
+6. Seasonality tables (marriage, conception) are calibrated on English records (research only); each
+   settlement's culture and faith reshape them through the merged calendar of `religion.md` §4.2 (§4.1 above).
 7. Town penalty is driven by population size (a proxy for density); `Sanitation` can soften it.
 
 **Open questions for the owner**

@@ -24,9 +24,9 @@ It does not design phonology, naming rules or faith mechanics.
   bands). **Chance** does the rest. **Coherence rules** stop nonsense (no seafaring customs 500 km inland, no
   sacred king among a fiercely equal people) and an **anti-repetition rule** forces each new culture to differ
   clearly from its neighbours and from other cultures in the same kind of land.
-- **Day one:** the ~3,000 Year-1 villages form **~100–150 cultures in ~40–60 families** (sister peoples of each
-  dense core, lone peoples in far pockets), plus one culture per nomadic clan. Each starts with a short invented
-  backstory (2–5 "legends" from its land's hazards).
+- **Day one:** the ~3,000 Year-1 villages and ~12 nomadic clans form **~100–150 cultures in ~40–60 families**
+  (sister peoples of each dense core, lone peoples in far pockets, one culture per clan). Each starts with a short
+  invented backstory (2–5 "legends" from its land's hazards).
 - **Change:** every settlement carries a small private offset from its culture's average. Offsets wander slowly,
   lean toward what the local land favours, jump at famines, raids and floods, and are pulled back by contact with
   the culture's heartland. **A group cut off for ~150–400 years** (more than ~7 days' walk from the heartland)
@@ -40,7 +40,7 @@ It does not design phonology, naming rules or faith mechanics.
 - **Look on the map:** each culture derives an architecture family (materials from the land, forms from the
   culture), a palette, a generated banner and an icon silhouette. Daughter cultures "difference" their parent's
   banner; hybrids combine two.
-- **Cost:** ~39 bytes per settlement and ~0.5 kB per culture; a yearly O(16 × neighbours) step per settlement
+- **Cost:** ~36 bytes per settlement (plus the minority id and share already in `SettlementCore`) and ~0.5 kB per culture; a yearly O(16 × neighbours) step per settlement
   and a decadal pass per culture. Under 100 ms CPU per game year at 200,000 settlements.
 
 ---
@@ -182,7 +182,8 @@ pastoral ≥ 0.4); *shield-wall levies* (farmers, `Collective`+); *ambush and sk
 *captive-taking* (`Hierarchy`+, `Martial`+; uses `population.md` `ExtractGroup(…, Captives, …)`); *age-set warrior
 bands* (levy ×1.1); *ship-borne raids* (needs coast + boats).
 
-**L. Hospitality (5)**: *sacred guest right* (strangers fed and protected for three days; arid ×2, `Commerce`+;
+**L. Hospitality (5)**: *sacred guest right* (strangers fed and protected for a set number of days, parameter
+1–9; arid ×2, `Commerce`+;
 trade affinity +, caravans); *lifelong guest-friendship* (`Honour`, `Commerce`); *strangers must be vouched for*
 (`Openness`−, epidemic memory; immigrants assimilate ×0.7, refugees ×0.6); *tolls and inspection at the gate*
 (`Commerce`+, `Hierarchy`+); *common guest-house* (`Collective`+).
@@ -201,10 +202,10 @@ warriors); *craft masterpiece*; *wandering year* (migration 15–24 ×1.2); *adu
 
 | Pool | Customs | Mechanical effect |
 |---|---|---|
-| **O. Festivals & calendar (16)** | first sowing · harvest home · midwinter fires · return of the sun · welcoming the rains · flood rite · herd moving · shearing feast · days of the dead · moon reckoning · star reckoning · year of renewal (debts forgiven every 7th year) · fair days · games of strength · lean-month fast · founder's day | festival month → wedding and conception season tweaks (`population.md`); 2–8 work days lost per year; feast food use |
+| **O. Festivals & calendar (16)** | first sowing · harvest home · midwinter fires · return of the sun · welcoming the rains · flood rite · herd moving · shearing feast · days of the dead · moon reckoning · star reckoning · year of renewal (debts forgiven every N-th year, parameter 5–12) · fair days · games of strength · lean-month fast · founder's day | festival month → wedding and conception season tweaks; 2–8 work days lost per year; feast food use — all through the one merged calendar of `religion.md` §4.2 (this pool owns the customs and their sizes) |
 | **P. Feasting & exchange (8)** | competitive feasting · great giving (status by giving wealth away) · gift-debt chains · communal granary feast · feasts of merit (rank bought by feasts) · hoarding is shameful · a full store is honour · wedding feasts of many days | `ReserveMonths` −1…+2; 0–10% of a good harvest's surplus feasted; `Hierarchy` feedback |
 | **Q. Food & drink (16)** | ale culture · fruit-wine culture · mead · fermented milk · cheese-making · flatbread hearth · porridge · dried/smoked fish · salt-meat curing · milk-and-blood herder fare · spiced dishes · meatless days · communal bowl · hunter's meat honour · oil-press culture · date and dried-fruit culture | ±5–10 points between `resources.md` `DietGroup`s; which drink grain goes to (`ale`, `mead`, `kumis`, `wine`) |
-| **R. Taboos (14, param.)** | species X not eaten · seed grain sacred · sacred grove not cut · water must not be fouled · the fire must not die · no iron in rites · the dead not named · no travel at night · the left hand unclean · twins sacred · strangers barred from the shrine · warriors purified after battle · land never sold · no lending at interest | food bans (species/resource ids); seed release later in famine; protected woodland +1 ha/hh; urban health −0.03; land market off; trade penalty |
+| **R. Taboos (14, param.)** | species X not eaten · seed grain sacred · sacred grove not cut · water must not be fouled · the fire must not die · no iron in rites · the dead not named · no travel at night · the left hand unclean · twins sacred · strangers barred from the shrine · warriors purified after battle · land never sold · no lending at interest | food bans (species/resource ids); seed release later in famine; protected woodland +1 ha/hh; water purity: `Sanitation` +0.1 (≈ −3 % town deaths); land market off; trade penalty |
 | **S. Craft speciality (16)** | patterned weaving · dyeing (colour X) · painted pottery · metalwork · woodcarving · masonry · leatherwork · felt-making · horse breeding · boat building · goldwork and gems · basketry · brewing · glass · parchment and books · salt-making | +15% output for matching `resources.md` recipes; export pull; style ornament |
 | **T. Dress & ornament (12, param.)** | tattoos · body paint · hair codes · head coverings · rank colours · heavy jewellery · ritual masks · felt or hide coats · light wraps · furs · clasped mantles · embroidered sleeves | identity markers (§3.7); portraits/units later |
 | **U. Social institutions (20)** | age-sets · blood-brotherhood · fostering children with allies · debt-bondage · slavery of captives · hereditary craft castes · women's council · keepers of lineages · oral epics · **scribal tradition*** · ritual sports · sacred kingship · household shrines · oracles · duels for honour · sanctuary in shrines · **mutual-aid brotherhoods*** · **coin and weights*** · **written law*** · hired guard companies | various (§4); * = innovations (§3.6) |
@@ -277,9 +278,11 @@ found no link); they push reverence and ritual instead (themes, rites, burial).
 2. **Themes**: primary, then secondary (≠ primary), by §1.3 weights.
 3. **Core customs** in dependency order: Descent → Residence → Household → Marriage form → Payment → Rule →
    Inheritance → Tenure → Leadership → Law → War → Hospitality → Burial → Coming of age. Weight
-   `w = base × exp(Σ kₐvₐ) × env × theme(×3) × synergy(×1.5 per chosen partner) × parentBias × rarity`, zero
-   if a hard rule fails. `parentBias` = ×4 for the parent's custom (heritage), `rarity` = `max(0.3, 1 − 1.5·f)`
-   with `f` the share of cultures in the same biome class holding it (anti-monoculture). Weighted random pick.
+   `w = base × exp(Σ kₐvₐ) × env × theme(×3) × synergy(×1.5 per chosen partner) × parentBias × rarity × faithRule`,
+   zero if a hard rule fails. `parentBias` = ×4 for the parent's custom (heritage), `rarity` = `max(0.3, 1 − 1.5·f)`
+   with `f` the share of cultures in the same biome class holding it (anti-monoculture); `faithRule` applies the
+   parent culture's main faith's `CustomRules` (`religion.md` §2.6: favour ×2, ban 0, require → picked if legal;
+   1 for Year-1 roots and nomad emergences, whose faith is generated afterwards). Weighted random pick.
 4. **Flavour customs**: `n = clamp(4 + round(2·Display + U(−1,1)), 4, 8)`, same weighting.
 5. **Coherence pass** (§2.4), **distinctiveness check** (§2.5), **reasons** recorded per trait.
 6. **Style** (§5), then requests to `language.md` (name, language) and `religion.md` (faith).
@@ -338,7 +341,8 @@ legend if severity ≥ 0.8. Memory then raises the weight of matching customs at
 ### 2.7 Year 1 seeding (replaces `founding.md` §3.4's placeholder rule)
 `CultureSeeder.SeedYear1(villages, clans)`, after placement:
 1. **Each dense core** gets a hidden **family root** (σ 0.40, environment of the core's mean). Its villages are
-   split into **2–5 sister cultures** (`k = clamp(round(villages/60), 2, 5)`): seeded k-means on position, seeds
+   split into **2–5 sister cultures** (`k = clamp(round(villages/50), 2, 5)`; a core's ~150–200 villages give 3–4):
+   seeded k-means on position, seeds
    placed in the most-populated drainage basins (`basin` raster), so borders follow watersheds and ranges.
    Each sister: σ 0.20 from the root + its own local environment, sibling distinctiveness check.
 2. **Scattered pockets**: within 120 km of a sister culture's villages → join it; 120–300 km of a core → a new
@@ -351,11 +355,16 @@ legend if severity ≥ 0.8. Memory then raises the weight of matching customs at
 
 Expected: ~12–16 core families × ~3.5 sisters ≈ 50, ~40–70 pocket cultures, ~12 nomad cultures → **~100–150
 cultures in ~40–60 families**. Each family seeds one proto-language family (`language.md`) and one proto-faith
-or folk faith (`religion.md`).
+or folk faith (`religion.md`). A family with two or more member cultures has a hidden root record (the
+proto-people, `Origin = Year1Root`) that speaks the proto-language and holds the proto-faith; a one-culture family
+(a far pocket, a lone clan) has no hidden root: the culture itself is the root. So Year 1 holds ~100–150 living
+cultures, languages and folk faiths, plus up to ~40–60 hidden roots, proto-languages and proto-faiths.
 
 ### 2.8 Worked examples (pure-fantasy placeholder names; real names come from `language.md`)
 The world's desert is empty at Year 1 (`founding.md` §3.2), so oasis peoples arise later. That is exactly what
-makes two of them different: **different origins, different histories, same kind of sand.**
+makes two of them different: **different origins, different histories, same kind of sand.** (`language.md` §8
+generates their own names: Iruvai = *Linelre*, Doskel = *Sozonyu*, Hrunna = *Thakufu*; `religion.md` §7 follows
+the first two.)
 
 **A — the Iruvai (oasis, born by a split).** A matrilineal fishing-and-farming people on the warm southern coast
 (sons away at sea for months; `Sea` theme; white-and-blue banner with a ship) sends a frontier leap in Year 131:
@@ -369,7 +378,8 @@ parent: **mother's line**, wife's-kin residence — water shares now pass from m
 
 **B — the Doskel (oasis, a settled camel tribe).** A Year-1 camel clan of 600 in the desert core. Founder roll:
 `Commerce` +0.45 (salt caravans), `Honour` +0.55, `Mobility` +0.8, `Gender` −0.1. Themes: **`Salt`** + **`Oath`**
-(`Wells` is damped by the rarity factor: two oasis peoples already hold it within 1,000 km by then). Herding gives
+(`Wells` was in the draw, but the clan's salt flats and the founders' high `Commerce` and `Honour` weight `Salt`
+and `Oath` more). Herding gives
 father's line ×2, but the roll lands on **both lines**; bride-wealth in camels; marry outside the clan; joint tent
 households; **equal inheritance among all children** (herds split → frequent clan fission); **sacred guest right**;
 oath-helpers; ambush and caravan guards; **laid in the salt** (their quirk). A dry decade and a salt market make
@@ -386,11 +396,11 @@ sacred animal; kumis is fine).
 | | Iruvai (A) | Doskel (B) | Hrunna (C) |
 |---|---|---|---|
 | Strongest values | `Collective` +0.62, `Tightness` +0.48, `Piety` +0.35, `Display` −0.30 | `Commerce` +0.58, `Honour` +0.50, `Openness` +0.35, `Mobility` +0.40 (falling) | `Mobility` +0.85, `Martial` +0.62, `Honour` +0.55, `Learning` −0.60 |
-| In a few words | rooted, devout well-keepers who share water by lot and trace descent through mothers | oath-bound salt traders who feed any stranger for three days | proud riders who raid, avenge and give their dead to the sky |
+| In a few words | rooted, devout well-keepers who share water by lot and trace descent through mothers | oath-bound salt traders who feed and shelter any stranger | proud riders who raid, avenge and give their dead to the sky |
 | Core slots differing from A | — | 11 of 14 | 13 of 14 |
 | Distance D to A | — | ≈ 1.6 | ≈ 2.1 |
 | Houses | ochre mud brick, flat roofs, inward courtyards, compact around the wells; stepped well-shrine | salt-plastered low houses with long hide awnings (tent memory), one street along the road with a market yard | black hide ridge-tents in a ring round the chief's tent |
-| Banner | parent's white and blue, now a **well** charge, wavy border (difference mark) | black swallow-tailed pennant, white **salt crystal** | pole standard of horse tails with a red disc, **horse** on black |
+| Banner | parent's white and blue, now a **well** charge, wavy border (difference mark) | black swallow-tailed pennant, white **salt crystal** | streamer pole with a red disc, **horse** on black |
 | Behaviour | founding ×0.8, raids ×0.5, granary and temple first | sells ×1.25, leaps ×1.6 along routes, vengeance high but raids trade partners rarely | raids ×2.4, vengeance 0.7, fission ×1.5, settling ×0.5 |
 | Likely state | council of well-priests (theocracy 0.9) | league of caravan towns (city league 0.8, republic 0.7) | horse-lord rule (1.6) |
 
@@ -421,7 +431,7 @@ Dev[a] += σp·Np(c, province(s), year) + σr·Nr(c, region(s), year) + σl·Nl(
         − μ0·Reach(s)·Dev[a]                                                           // heartland pull
         + λ·(EnvPull(s)[a] − EnvPull(c)[a] − Dev[a])                                   // land pull
         + βm·share·(G_minor[a] − G[a] − Dev[a])  (if minority share ≥ 0.2)             // minority uptake
-        + FaithPull[a]                                                                 // religion.md
+        + Σf share_f(s)·FaithPull(f)[a]   (main and minority faith of s)              // religion.md §4.1
 ```
 - Noise is **shared at three scales** so a whole colony drifts together (fashions spread regionally): province
   (256 km cells) σp 0.018, region (64 km) σr 0.008, settlement σl 0.006, all per year, hashed from
@@ -493,7 +503,8 @@ by 1050–1350 and widening after (History of Icelandic). Language divergence is
 - **Assimilation** (yearly): `share ×= (1 − a)`, with
   `a = 0.025 × (1 + 0.5·Openness_host) × (0.5 + 0.5·Similarity) × Faith × Size × Urban × Resist × Prestige`
   - `Similarity` 0..1 = 1 − D/2 (culture) blended 50/50 with `language.md` similarity;
-  - `Faith` 1.0 same faith, 0.5 different; `Size` 1.5 below 10%, 1.0 at 10–30%, 0.5 above 30% (enclaves hold);
+  - `Faith` = 0.5 + 0.5·`FaithSimilarity`(host main faith, minority's main faith) (`religion.md` §8.1: 1.0 same
+    faith, 0.85 sect, 0.7 same family, ~0.55 unrelated); `Size` 1.5 below 10%, 1.0 at 10–30%, 0.5 above 30% (enclaves hold);
   - `Urban` Town 1.3, City 1.6; `Resist` = 1 − 0.4·max(0, Tradition_minor) − 0.3 if the minority marries cousins
     or within rank (min 0.3); `Prestige` = clamp(P_host/P_minor, 0.5, 2).
   - Base 0.025/yr ≈ a 28-year half-life: a small minority fades in about three generations.
@@ -543,6 +554,11 @@ by 1050–1350 and widening after (History of Icelandic). Language divergence is
    from the heritage list restored (reason `Revival`), assimilation of its people ×0.3 for 100 years.
 8. **Feedback**: each held custom applies a small yearly nudge (`AxisPush`, ≤ 0.005) to members' `Dev`
    (institutions reshape values over time: a written code slowly raises `Learning`).
+9. **Faith rules** (`religion.md` §2.6): while ≥ 50% of the culture's people hold faith f (`FaithId`), f's
+   `CustomRules` act on step 1's weights: *favour* ×2; *ban* → weight 0, and a held banned custom changes with
+   0.15 per decade; *require* → a missing required custom (if legal under the hard gates) is adopted with 0.15 per
+   decade. Reason `Faith`; these changes count against the 1 core / 2 flavour cap, so a converted people changes
+   its ways over generations.
 
 ### 3.8 Extinction and determinism
 A culture with no main-culture settlement and < 50 people as minorities gets a `DeathYear`; it stays in the
@@ -571,16 +587,16 @@ for an "average" culture. Settlements use their main culture's effects.
 | `MarElasticityScale` | nuclear 1.0, stem 1.1, either-residence 0.8, kin-residence 0.7, joint 0.5, longhouse 0.4 | 0.4–1.3 | `population.md` `clim` elasticity |
 | `NeverMarriedShift` | stem + eldest-takes-all +0.05; several wives (men) +0.06; shared wife (women) +0.08 | −0.03…+0.08 | `population.md` |
 | `HouseholdsPerCouple` | household custom (1.0 … 0.5) | 0.5–1.0 | `population.md` `Households` formula → `HouseholdsWantingLand` |
-| `FertilityMult` | long nursing −0.06; several wives −0.02 | 0.92–1.05 | `population.md` `MarFert` |
-| `WeddingMonth`, `FestivalMonths` | festival customs | months | `population.md` seasonality |
+| `FertilityMult` | several wives −0.02 (nomads' lower fertility is `population.md`'s `LifestyleFert`, not repeated here; a long-nursing custom is a later hook) | 0.95–1.0 | `population.md` `MarFert` |
+| `WeddingMonth`, `FestivalMonths` (`FestivalCalendar`: per month work days lost, feast food, fast flag) | festival customs | months | `religion.md` §4.2 merged calendar → `population.md` seasonality, labour and food |
 | `MigrationPropensity` | 1 + 0.3·Mobility + 0.15·Openness − 0.15·Kinship; wandering year +0.15 | 0.6–1.6 | `population.md` `Push` |
 | `RefugeeWelcome` | 1 + 0.4·Openness; vouched-for 0.6, guest right 1.2 | 0.3–1.5 | `population.md` crisis flows (other-culture destinations) |
-| `HerdBias` | 1 + 0.3·Mobility + 0.2·PastoralHeritage; livestock bride-wealth +0.15, fermented milk +0.1 | 0.7–1.5 | `settlements.md` pasture share, Herder households; `resources.md` herd mix |
+| `HerdBias` | 1 + 0.3·Mobility; livestock bride-wealth +0.15, fermented milk +0.1; the reader adds +0.2 for a settlement with `founding.md`'s `PastoralHeritage` flag | 0.7–1.5 | `settlements.md` pasture share, Herder households; `resources.md` herd mix |
 | `ClearingMult` | 1 − 0.25·max(0,Wildness) + 0.1·max(0,−Wildness); sacred grove: +1 ha/hh protected woodland | 0.6–1.2 | `settlements.md`/`founding.md` assarting |
 | `DietShift[DietGroup]`, `FoodTaboos`, `DrinkChoice` | food customs, taboos (species or resource ids) | ±10 points | `resources.md` `DietMix`, cull plan |
 | `CraftBonus` | craft speciality → recipe family +15% | 1.0–1.15 | `resources.md` recipes |
-| `ReserveMonths` | full-store honour +2, frugal +1·max(0,−Display), competitive feasting −1 | −1…+2 | `settlements.md` food plan |
-| `FeastShare` | feasting customs × Display | 0–0.10 | surplus consumed after good harvests |
+| `ReserveMonths` | full-store honour +2, frugal +1·max(0,−Display), competitive feasting −1 | −1…+2 | `population.md` `SurplusAllowed` carry-over (60 days + 30 × ReserveMonths) |
+| `FeastShare` | feasting customs × Display | 0–0.10 | `resources.md` monthly step: share of `SurplusAllowed` eaten in the festival month after a good harvest |
 | `KinAidShare` | 0.2 × (1 + 0.5·Collective + 0.25·Kinship) | 0.1–0.35 | `founding.md` §6.5 aid |
 | `SellShareMult` | 1 + 0.2·Commerce + 0.1·Openness | 0.7–1.3 | `settlements.md` `SellShare` |
 | `ForeignMarketPenalty` | 0.3·max(0,−Openness); vouched-for +0.1 | 0–0.5 | market choice (economy) |
@@ -590,7 +606,7 @@ for an "average" culture. Settlements use their main culture's effects.
 | `LevyShareMult` | 1 + 0.15·Martial; age-sets +0.1 | 0.8–1.3 | `settlements.md` `LevyShare` |
 | `BuildBias[]` | temple 1 + 0.5·Piety; granary 1 + 0.4·Collective (+famine memory); market 1 + 0.4·Commerce; palisade 1 + 0.4·Martial (+raid memory); guildhall (mutual-aid) ×1.5 | 0.5–2.0 | `settlements.md` build priority |
 | `ClergyShareMult`, `WarriorShareMult` | 1 + 0.6·Piety (+temple land 0.3); 1 + 0.4·Martial + 0.3·Hierarchy | 0.5–2.0 | `settlements.md` occupations |
-| `UrbanHealthMod` | water-purity taboo −0.03 | −0.05…0 | `settlements.md` §5.4 |
+| `SanitationMod` | water-purity taboo +0.1 (in `Sanitation` units: ≈ −3% town deaths) | 0…+0.1 | `settlements.md` §5.4 `Sanitation` |
 | `MaterialPref` | stone / timber / brick_tile / mud weights from style | — | `resources.md` building bills |
 
 ### 4.2 What kind of state emerges (hook for politics)
@@ -603,7 +619,7 @@ city's wealth, a temple's land).
 | `Chiefdom` (paramount headman over villages) | 1.0 base: the default first step |
 | `Kingdom` (hereditary ruler with a warrior nobility) | 0.6·Hierarchy + 0.3·Kinship + 0.2·Martial; hereditary headman +0.5, eldest-takes-all +0.3, mounds +0.1, sacred kingship +0.4 |
 | `Republic` (council of householders or merchants) | −0.5·Hierarchy + 0.5·Commerce − 0.3·Kinship + 0.2·Learning; elected +0.6, assembly law +0.3, coin +0.2 |
-| `Theocracy` (rule by priests or a temple) | 0.8·Piety + 0.3·Tightness + 0.2·Hierarchy; omen leadership +0.6, temple land +0.3, ordeal +0.1; + `religion.md` clergy-power tenets |
+| `Theocracy` (rule by priests or a temple) | 0.8·Piety + 0.3·Tightness + 0.2·Hierarchy; omen leadership +0.6, temple land +0.3, ordeal +0.1; + 0.5·`ClergyPower` of the culture's main faith (`religion.md` §4.4) |
 | `ClanConfederacy` (league of lineages with an assembly) | 0.5·Kinship − 0.3·Hierarchy + 0.3·Honour; rotation +0.5, council of elders +0.3, feud +0.2 |
 | `HorseLordRule` (riding elite over farmers) | needs nomad origin or Mobility > 0.4: 0.5·Mobility + 0.4·Martial + 0.3·Hierarchy; acclaimed by riders +0.6, mounted archery +0.4 |
 | `CityLeague` (league of towns) | needs ≥ 3 Towns: 0.6·Commerce + 0.3·Openness − 0.3·Hierarchy; mutual-aid guilds +0.3, fair days +0.2 |
@@ -654,7 +670,7 @@ physically sensible**; the culture picks **forms, layout, colour and ornament** 
 ### 5.3 Banners
 | Parameter | Options |
 |---|---|
-| `Shape` | rectangle · swallow-tail · pennant · tall standard · horse-tail pole · disc emblem · shield |
+| `Shape` | rectangle · swallow-tail · pennant · tall standard · streamer pole · disc emblem · shield |
 | `Division` | plain · per pale · per fess · per bend · quarterly · chevron · saltire · wavy · chequy · bordure |
 | `Tinctures` | 2–3 from the palette, always one light and one dark next to each other (the heraldic rule of tincture exists for exactly this legibility) |
 | `Charge` | from the primary theme (well, wave, ship, horse, salt crystal, star, tree, antler, flame, tower, key, hand, eye, spiral, serpent, bird, mountain, sheaf…) · count 1/3/scattered |
@@ -712,7 +728,8 @@ namespace Simulation.Cultures
         public CustomRef[] Core = new CustomRef[14]; public CustomRef[] Flavour = new CustomRef[8]; public byte FlavourCount;
         public ushort[] Heritage = new ushort[8];
         public ushort[] Memory = new ushort[12]; public List<int> Legends;
-        public int LanguageId, FaithId; public ulong NameSeed, StyleSeed, SoundSeed;
+        public int LanguageId, FaithId, FolkFaithId;  // FaithId = faith most of its people hold (decadal); FolkFaithId = its own folk faith from birth
+        public ulong NameSeed, StyleSeed, SoundSeed;
         public CultureStyle Style;
         // aggregates (decadal)
         public int Population, Settlements, CentreSettlement; public float Prestige; public EnvProfile Env;
@@ -728,8 +745,8 @@ namespace Simulation.Cultures
 
     public sealed class CultureStore                      // per settlement, SoA, index = settlement id
     {
-        // main culture id stays in SettlementCore.Culture (settlements.md)
-        public ushort[] Minor; public byte[] MinorShare;  // 0..255 → 0..1
+        // main culture id, minority id and share stay in SettlementCore (Culture, MinorCulture,
+        // MinorCultureShare: settlements.md §9.2); this store does not copy them
         public short[] Dev;                               // [s*16 + axis], 1/10,000 units, double-buffered yearly
         public ushort[] SepYears; public byte[] MixDecades; public byte[] Reach;
         public Dictionary<int, (ushort id, byte share)[]> TownMix;      // ≤ 4, Towns/Cities only
@@ -742,15 +759,16 @@ namespace Simulation.Cultures
 }
 ```
 
-**Memory:** per settlement 2 + 1 + 32 + 2 + 1 + 1 = **39 B** → 7.8 MB at 200,000 (plus 32 B more for the
-double buffer during the yearly step, done per month-slice, so ~0.7 MB extra). Cultures: ~0.5 kB × 3,000 =
+**Memory:** per settlement 32 + 2 + 1 + 1 = **36 B** → 7.2 MB at 200,000; the minority id and share (3 B) are
+counted in `SettlementCore` (plus 32 B more for the double buffer during the yearly step, done per month-slice,
+so ~0.7 MB extra). Cultures: ~0.5 kB × 3,000 =
 1.5 MB. History: ~50,000 events over 1,000 years × 14 B = 0.7 MB. Presence grid: 8,192 × 24 B = 0.2 MB.
 `SettlementCore.Culture` is a `ushort`: 65,535 ids, ample (expected ~1,000–2,000 cultures ever over 1,000 years).
 
 **CPU:**
 | Step | Work | Cost at 200k settlements |
 |---|---|---|
-| Yearly `Dev` update | 16 axes × ≤ 12 neighbours + 16 hashed normals (table-based) ≈ 400 ops | ~80 ms per game year single-threaded, parallel and spread over 12 monthly slices (~2 ms per slice on 4 threads) |
+| Yearly `Dev` update | 16 axes × ≤ 12 neighbours + 16 hashed normals (table-based) ≈ 400 ops | ~80 ms per game year single-threaded, parallel, run inside the yearly reviews (bunched in the weeks after harvests, `settlements.md` §9.1: peaks ~5× the average, ~1 ms per game day single-threaded) |
 | Events | O(1) each | negligible |
 | Decadal culture pass | re-centre (200k × 16), union-find (200k × 12), 2-means for ≤ ~50 large cultures, custom weights (~3,000 × 190 × ~20 ops ≈ 11 M), diffusion pairs (≤ 8,192 × 6) | ~30–60 ms per decade, staggered so ~5 ms per game year |
 | Map layer | dominant culture per 16 km cell from the grid index | ~5 ms yearly |
@@ -784,7 +802,8 @@ At top speed (a year in ~12 s) culture costs well under 1% of a core.
 ### 8.1 What this document provides
 | To | Call / data |
 |---|---|
-| all | `Culture Get(id)`, `CultureOf(settlement)`, `MinorityOf(settlement)`, `Effects(cultureId)`, `Similarity(a, b)` (0..1 = 1 − D/2), `Prestige(id)` |
+| all | `Culture Get(id)`, `CultureOf(settlement)`, `MinorityOf(settlement)`, `Effects(cultureId)`, `Similarity(a, b)` (0..1 = clamp(1 − D/2, 0, 1)), `Prestige(id)`, `Contact(c, d)` (§3.7, cached decadally), `FestivalCalendar(id)` (§1.4 pool O: per month work days lost, feast food, fast flag, wedding month); events `CultureBorn`, `CultureSplit`, `HybridFormed`, `CultureFlip(settlement, from, to)`, `CultureExtinct` |
+| `population.md`, `founding.md` | `OnArrival(settlement, CohortSet)` updates minority shares from a group's culture tags (§3.5); `OnEvent(settlement, kind, severity)` (§2.6) |
 | `founding.md` | `CultureSeeder.SeedYear1(villages, clans)`; `OnSettlementFounded(daughter, mother)` (copies culture and `Dev` + founder jitter σ 0.02·√(10/households)); `NewClanCulture(range)`; the §4.1 effects marked `founding.md` |
 | `population.md` | the §4.1 effects marked `population.md`; names for `Notable.NameSeed` via `language.md`; succession rule (§4.3) |
 | `settlements.md` | `CultureStyle` (icons) and the §4.1 effects marked `settlements.md` |
@@ -802,13 +821,18 @@ public struct LanguageRequest
     public ulong SoundSeed;          // stable per family, mutated per split: the "sound aesthetic" seed
     public sbyte[] Axes;             // all 16: e.g. Hierarchy → honorifics, Learning → script, Display → ornate names
     public Theme Primary, Secondary; // name motifs ("well", "horse")
-    public byte EnvClass;            // desert, steppe, forest, coast, mountain, monsoon, cold, river plain
+    public byte EnvClass;            // desert, steppe, forest, coast, mountain, monsoon, cold, river plain: the
+                                     // strongest of the hearth EnvProfile's Arid, Open+Pastoral, Forest, Coast,
+                                     // Mountain, WarmWet+monsoon regime, Cold, River/Floodplain
     public ushort Descent, Leadership, ComingOfAge, NamingTaboo;  // patronymic vs matronymic vs clan names, titles, adult names, dead not named
     public int HearthFeature, FounderNotableId;
+    public short YearsApart;         // splits: the group's mean SepYears (speech already drifted); 0 otherwise
 }
 public struct FaithInputs
 {
-    public ushort CultureId; public sbyte[] Axes;   // Piety, Hierarchy, Tightness, Wildness, Kinship, Honour, Collective, Learning, Display, Gender
+    public ushort CultureId; public CultureOrigin Origin;
+    public int ParentFaith, SecondFaith; public byte SecondShare;  // −1 = none: the parent culture's main faith(s)
+    public sbyte[] Axes;                            // all 16 (religion.md §1 reads Piety, Hierarchy, Tightness, Wildness, Kinship, Honour, Collective, Learning, Display, Gender, Martial, Commerce, Openness)
     public Theme Primary, Secondary;                // sacred symbols and animals
     public ushort Burial, ComingOfAge; public ushort[] Festivals, Taboos;
     public float AfterlifeFocus;                    // 0.5 + 0.3·Piety; mounds/rock tombs +0.2, ancestor house +0.3, sky −0.1
@@ -822,11 +846,11 @@ public struct FaithInputs
 | From | What |
 |---|---|
 | `language.md` | `LanguageId`; culture name, demonym, adjective; person-name and place-name generators keyed by culture; `LanguageSimilarity(a, b)` 0..1; dialect → language timing; optional exonyms |
-| `religion.md` | `FaithId` for each new culture; a small `FaithPull` axis vector per faith (≤ 0.005/yr on adherents' `Dev`); custom bans/requirements for adherents (e.g., no cremation); clergy-power tenets for theocracy; faith difference for assimilation; whether a faith is folk (culture-bound) or universal |
-| `population.md` | apply the §4.1 marriage/household/fertility/migration multipliers (its household formula assumes new households at marriage: `HouseholdsPerCouple` and `MarElasticityScale` make joint and stem households possible); tag migration and refugee flows (`MigrantsOut/In`, `AddGroup`) with the origin settlement's culture; report famine (N < 0.7 ≥ 3 months) and epidemics via `CultureSystem.OnEvent`; `ExtractGroup(…, Captives, …)` for captive-taking cultures |
-| `settlements.md` | store the culture side table (`CultureStore`) next to `SettlementCore.Culture`; up to 4 culture shares in `TownState`; call `OnSettlementCreated/Abandoned/TierChanged`; apply the §4.1 multipliers; icon atlas silhouette classes |
+| `religion.md` | `FaithResult Religion.Request(FaithInputs)` → faith id for each new culture; `FaithPull(f)` (≤ 0.005/yr per axis on adherents' `Dev`); `CustomRules(f)` (require/favour/ban, §3.7 step 9); `ClergyPower(f)` (theocracy, §4.2); `FaithSimilarity(a, b)` (assimilation); `IsUniversal(f)`; the merged monthly calendar (§1.4 pool O + faith holy days, `religion.md` §4.2) |
+| `population.md` | apply the §4.1 marriage/household/fertility/migration multipliers (its §4.1, §5, §9: `HouseholdsPerCouple` and `MarElasticityScale` make joint and stem households possible); tag migration and refugee groups (`CohortSet`) with the origin's culture and faith and call `OnArrival`; `RefugeeWelcome` on crisis flows; report famine (N < 0.7 ≥ 3 months) and epidemics via `CultureSystem.OnEvent`; `ExtractGroup(…, Captives, …)` for captive-taking cultures |
+| `settlements.md` | `SettlementCore.Culture`, `MinorCulture`, `MinorCultureShare`; the `CultureStore` side table (incl. `TownMix`, ≤ 4 shares, Towns/Cities); call `OnSettlementCreated/Abandoned/TierChanged`; the `Dev` update as a step of the yearly review (§9.4 there); apply the §4.1 multipliers; icon atlas silhouette classes |
 | `founding.md` | call `SeedYear1` instead of §3.4's rule; call `OnSettlementFounded`, `NewClanCulture`, and report raids (both sides), frontier leaps, nomads settling, pastoralisation as events; use the §4.1 founding multipliers; its sketch `Culture` class is superseded by this one |
-| `resources.md` | which species and resources exist per biome/cell (feasibility gates for customs, taboos, crafts); recipe families for `CraftBonus`; herd die-off and harvest outcomes as events |
+| `resources.md` | which species can be kept per cell (`Species.KeepIn`) and which resources exist (feasibility gates for customs, taboos, crafts); recipe families (`Recipe.CraftFamily`) for `CraftBonus`; house bills by material (`MaterialPref`); herd die-off (≥ 30%), drought harvests (< 50% of normal) and plenty as events |
 | weather/world | `CropModel.LastOutcome`/yield vs normal (drought, flood events), site raster features, biome, snow-cover days, travel cost |
 | politics (later) | polity membership and capital (`LinkReach`), conquest events, which culture rules |
 

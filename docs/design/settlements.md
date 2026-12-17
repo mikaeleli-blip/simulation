@@ -121,7 +121,9 @@ Typical mix (design estimates; tune in calibration):
 | Labourer + Poor | 0–5 % | 3–8 % | 10–20 % | 15–25 % | 20–30 % |
 
 Allocation rule (yearly): farmers fill the land (§3.2); each institution needs its staff (a mill needs 1 miller
-household, a smithy 1 smith, a temple 1 priest, a market supports traders ∝ its hinterland); remaining craft and
+household, a smithy 1 smith, clergy as `religion.md` §3.3 `ClergyWanted(s)` asks — 1 per temple village, ~2–3 %
+in towns, more with a great temple, × `culture.md` `ClergyShareMult`; warriors × `WarriorShareMult`; a market
+supports traders ∝ its hinterland); remaining craft and
 trade slots follow **market demand** from the settlement plus its hinterland (`resources.md` recipes say which
 craft makes what). Households that find no slot become `Labourer`, then `Poor`, and push emigration.
 Non-farm share = 1 − (Farmer + Smallholder + Herder + Fisher) / total.
@@ -137,7 +139,8 @@ owns **how much land a settlement holds and of what kind**.
 `resources.md`:
 
 - Food need ≈ 242 kg grain-equivalent per person-year (≈ 2,190 kcal/day); a household of ≈ 4.7 ≈ 1.15 t.
-- Plus tithe ~10 %, storage loss ~5–10 %, some feed grain for draught animals → **~1.5 t net per household**
+- Plus tithe (0–10 % by faith, `religion.md` `TitheShare`; ~10 % for organised faiths), storage loss ~5–10 %,
+  some feed grain for draught animals → **~1.5 t net per household**
   (more if the household brews: ale costs ~5 kg of barley per kg GE it supplies, `resources.md` §5.1).
 - Normal gross yield 0.6–1.0 t/ha (crop model), minus seed (per crop, `resources.md` §4.2: wheat 160 kg/ha,
   barley/oats 200, pulses 180) and with lower factors for oats and pulses → `Farming.NetKcalPerArableHa`.
@@ -221,7 +224,9 @@ design estimates to tune, not sourced figures.
 | `Charter` | Town | granted by a lord (later politics) | — | protected market, lower tolls, town rights |
 
 **Build decisions** (yearly review): a settlement starts at most one project per year from a priority list
-(water → shrine/temple → mill → granary → smithy → market → defences → prestige), only if it has spare
+(water → shrine/temple → mill → granary → smithy → market → defences → prestige; each candidate's priority ×
+`culture.md` `BuildBias` — temple, granary, market, palisade, guildhall — so a devout people builds its temple
+before its mill and a raided one its palisade first), only if it has spare
 worker-days in the slack seasons (winter, after sowing) and the materials in stock or within reach of its market.
 Projects advance monthly with the labour actually spent; a famine or raid pauses them. Burned or abandoned
 institutions decay: timber after ~30 years without upkeep, stone after ~150. Houses are not a project: each new
@@ -254,8 +259,8 @@ winter-grain cell (Month 4 day 1 = day 90, the game's start):
   settlement buys at the market or rations (`population.md` §6.2).
 - **Harvest event** (the day the cell's `CropModel` sets `LastHarvestDay`): `resources.md` computes the harvest
   (sown ha × `LastYield` × crop factor × `Soil` × this document's distance factor × reaped share) and sets aside
-  seed; then this document books tithe and tribute (`TributeShare`); the rest is stored. Hay and grazing follow
-  the cell's `Pasture`.
+  seed; then this document books tithe (`religion.md` `TitheShare(s)`, into the temple reserve, §4.3 there) and
+  tribute (`TributeShare`); the rest is stored. Hay and grazing follow the cell's `Pasture`.
 - **Monthly**: demography, craft production, construction, market exchange (§5.3).
 - **Yearly review** (harvest + 30 days, §9.1): occupations, land, pressure, founding check, buildings, tier,
   market link (§9.4).
@@ -410,6 +415,7 @@ supplies only **`Sanitation(s)`** (−0.3 … 1):
 | Base | 0 |
 | `Well` or a clean water source (spring, river upstream of the town) | +0.15 |
 | Walled and crowded (> 150 hh/km² built) | −0.15 |
+| Culture: a water-purity taboo (`culture.md` `SanitationMod`) | +0.1 |
 | Drains, conduits, public fountains (later institutions) | up to +0.5 more |
 
 Result (from `population.md`): natural change ≈ 0 at ~3,000 people, −0.1 %/yr at 4,000, −0.8 % at 16,000 and
@@ -604,7 +610,7 @@ namespace Simulation.Settlements
 
     [Flags] public enum SFlags : byte { None = 0, Ruin = 1, Walled = 2, Port = 4, Starving = 8, Besieged = 16 }
 
-    public unsafe struct SettlementCore     // ≈ 205 bytes; stored as SoA in SettlementStore
+    public unsafe struct SettlementCore     // ≈ 209 bytes; stored as SoA in SettlementStore
     {
         // identity and place
         public float X, Z;                  // km
@@ -612,8 +618,10 @@ namespace Simulation.Settlements
         public Tier Tier; public Mobility Mobility; public CampKind Camp; public SFlags Flags;
         public byte People;                 // race id (humans = 0) → per-people parameters in population.md
         public ushort Culture; public int ClanId;
-        // README: main faith + one minority culture and faith with shares (culture.md / religion.md own them)
+        // README: main faith + one minority culture and faith with shares (culture.md / religion.md own the rules;
+        // this is the only copy: CultureStore and ReligionState do not duplicate them)
         public ushort Faith, MinorCulture, MinorFaith; public byte MinorCultureShare, MinorFaithShare;
+        public int NameId;                  // language.md §4.2 place name (review addition, 4 B)
         public int ParentId, MarketId, HubId;   // −1 = none
         public short FoundedYear, TierSinceYear;
         public byte UpStreak, DownStreak;
@@ -659,18 +667,25 @@ Dense side arrays (every settlement):
   migration and disease spread.
 - `FoundingInfo` (`founding.md` §10.4, ≈ 8 B): `SettlementKind`, `FoundingCause`, `KinLink`, flags
   `PastoralHeritage` and `Established`. `Mobile` is `Mobility != Fixed`; territory cells come from the claim map.
+- `CultureStore` (`culture.md` §6, 36 B, review addition): the local value offset `Dev` (16 × 2 B), `SepYears`,
+  `MixDecades`, `Reach`.
+- `ReligionState` (`religion.md` §5, ≈ 15 B, review addition): temple faith, temple-land share, tension, last
+  conversion year, temple reserve (`TempleStockKg`) and the five merged monthly calendar bytes.
+- `NameStore` (`language.md` §6, ~35 B per name): the place name `NameId` points to.
 
 Sparse side tables (keyed by settlement id, only for the few that need them):
 - Mobile camps: `founding.md`'s `NomadClan` table (range cells and seasonal roles, current and target cell,
   cohesion, riders, tributaries); founding parties in transit keep only a target and arrival day.
-- `TownState` (Towns and Cities, ~2 %): craft mix (16 byte shares), guild count, market weekday, fair month,
-  linked settlement count, import/export tallies (t and d), wall circuit length and progress.
+- `TownState` (Towns and Cities, ~2 %): craft mix (16 byte shares), guild count, market weekday, fair month
+  (set from `religion.md` `FairMonth(town)`: the main faith's chief holy day, else the culture's *fair days*
+  month), linked settlement count, import/export tallies (t and d), wall circuit length and progress. A town's
+  up to 4 culture shares are `culture.md`'s `CultureStore.TownMix`, not stored here.
 - `Construction` (active projects): settlement id, institution, worker-days left, materials outstanding.
 - `Notables` (shared with `population.md`/politics): name, role, birth year, settlement.
 
-Memory at 200,000 settlements: core ≈ 41 MB (≈ 205 B with the culture/faith and capacity fields) + neighbour
-lists ≈ 14 MB + founding info ≈ 2 MB, plus `population.md` cohorts and `resources.md` stocks in their own
-buffers (whole-design budget in `review.md`).
+Memory at 200,000 settlements: core ≈ 42 MB (≈ 209 B with the culture/faith, name and capacity fields) +
+neighbour lists ≈ 14 MB + founding info ≈ 2 MB + culture 7 MB + religion 3 MB + names 7 MB, plus
+`population.md` cohorts and `resources.md` stocks in their own buffers (whole-design budget in `review.md`).
 
 ### 9.3 Spatial index and links
 
@@ -699,7 +714,12 @@ buffers (whole-design budget in `review.md`).
 6. Build decision (one project max).
 7. Tier test with streak counters; raise TierChanged event.
 8. Abandonment test.
+9. Culture: Dev update and minority shares (culture.md §3.1–3.2; reads neighbours' last-year Dev).
+10. Religion: spread and conversion, tension and persecution, temple data (religion.md §3.6, §3.11).
 ```
+Events `Created`/`Founded`, `Abandoned` and `TierChanged` are also passed to `culture.md`
+(`OnSettlementCreated/Abandoned/TierChanged`); a founding party's record gets its `NameId` from `language.md` in
+the founding merge.
 
 ---
 
@@ -716,8 +736,9 @@ Settlements show as **icons and labels first** (owner's choice). Zoom bands use 
 | 60 – 250 km | + all Villages, camps | Villages 11 px, priority by population (decluttered) |
 | < 60 km | everything: Hamlets, outlying farms, ruins, nomad routes | Hamlets 9 px italic; ruins grey italic |
 
-Icons (one atlas, parchment ink style; colour by culture now, polity later): **Camp** tent (nomads: horse-tail
-banner, camel or bow by kind; pick/axe for miners/loggers); **Hamlet** one house dot; **Village** house with a
+Icons (one atlas, parchment ink style; colour by culture now, polity later; house shapes by the culture's
+silhouette class — flat roof, pitched roof, dome/vault, round/conical, tent — `culture.md` §5.4): **Camp** tent
+(nomads: pole standard, camel or bow by kind; pick/axe for miners/loggers); **Hamlet** one house dot; **Village** house with a
 spire, + market cross, + palisade ring; **Town** cluster of roofs, + ring wall, + anchor for a harbour, bigger at
 3,000; **City** walled with towers in three sizes (10k, 25k, 50k+), + keep/castle; **Ruin** grey broken wall.
 Nomad icons glide between monthly positions; below 60 km a dotted loop shows their seasonal round.
@@ -738,7 +759,8 @@ shown later as a faint ring or field-pattern decal at < 30 km (open question).
 | `founding.md` | spacing rules (`NeighbourKm`, max radius 3 km), `HouseholdCapacity` (its `Pland` is `population.md`'s L), `EmigrantsReady`, ruins as sites, `Site` flags and centrality, the yearly review as the place its check runs, Year-1 tier rule (≥ 15 households + Shrine → Village, else Hamlet), nomad record shape (`Camp`, `CampKind`, `Mobility`, settle → Hamlet/Village) |
 | Economy (M3) | `MarketId`, `HubId`, market weekday, fairs, travel-time cache, demand/supply per settlement, transport cost rule (§6.2) |
 | Politics (M4) | §7.1 hooks, `Inst` (walls, keep, castle, council, charter, capital), `LeaderId`, `Manpower` |
-| Map/UI | tier, rank, position, name (later), icons, `TierChanged`/`Founded`/`Abandoned`/`InstitutionBuilt` events for the history log |
+| `culture.md`, `religion.md`, `language.md` | the culture/faith id fields of `SettlementCore` (the only copy), `NameId`, `Site` flags, `NeighbourList`, `MarketId`/`HubId`, tier, `Inst` (shrine, temple, great temple), `HhByOcc` (clergy), `Wealth`, yearly-review steps 9–10 (§9.4), `Created/Abandoned/TierChanged` events |
+| Map/UI | tier, rank, position, name (`NameId`, `language.md`), icons, `TierChanged`/`Founded`/`Abandoned`/`InstitutionBuilt` events for the history log |
 
 API sketch: `SettlementStore.Create(...)`, `QueryRadius(x, z, km, List<int>)`, `CellSettlements(cell)`,
 `TravelDays(a, b, mode)`, `Neighbours(id, km)`, `NeighbourList(id)`, `HouseholdCapacity(id)`, `Openings(id)`,
@@ -751,6 +773,9 @@ API sketch: `SettlementStore.Create(...)`, `QueryRadius(x, z, km, List<int>)`, `
 | `population.md` | daily food need per settlement (kg grain-eq, by cohort), worker-days available by month, households count, `LandRatio`, `HouseholdsWantingLand`, `SurplusAllowed`, manpower (`MenOfFightingAge`, men 17–44), urban mortality (`UrbanMult`), migration that moves people between records, rationing and famine response, per-people parameters |
 | `resources.md` | resource ids and units for building materials and goods (`BuildingBill`); farm system: rotations allowed per climate/regime (`SownShare`), seed per ha, the harvest computation, `NetKcalPerArableHa`, `Land.NeedPerHousehold` (middling holding = capacity unit), soil rule, clearing costs (`clear_land`), animal food from pasture/meadow, labour per ha; recipes and craft thresholds; storage/spoilage and the daily food ledger; herds and `SheepUnits`; reference prices in d |
 | `founding.md` | creation of records (Year 1 villages, daughter settlements, nomad clans) with position, people, culture, parent; the 2 km site raster (site flags `Ford`, `Confluence`, `RouteNode`, `Navigable`…, usable share) and the 2 km claim map (the land ledger); nomad movement (`NomadClan`) and settling decisions |
+| `culture.md` (§4.1 effects of the main culture) | `BuildBias`, `ClergyShareMult`, `WarriorShareMult`, `SellShareMult` (× `SellShare`), `LevyShareMult` (× `LevyShare`), `HerdBias` (pasture share, Herder households), `ClearingMult` and sacred-grove woodland (assarting, §4.4), `SanitationMod` (§5.4); `CultureStyle` silhouette class (icons) |
+| `religion.md` | `TitheShare(s)` (booked at harvest), `ClergyWanted(s)`, `FairMonth(town)`, `TempleFaith(s)`; pilgrims (attractiveness, `Inn` demand) |
+| `language.md` | `Names.NameSettlement` at founding → `NameId`; renaming events |
 | Weather (exists) | per cell: `CropModel.Regime`, `LastYield`, `NormalYield`, `LastHarvestDay/Year`, `LastOutcome`; `Pasture`; snow-cover days (meadow winter factor); `BiomeId` |
 | World (exists) | `Travel.TerrainCost`, `Travel` speeds, `WorldData` slope/elevation/biome, `Rivers` (discharge for mills, fords, bridges, navigability), coastline/lakes |
 

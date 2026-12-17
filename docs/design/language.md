@@ -37,8 +37,9 @@ what `culture.md` §8.2 asks for (§9).
 
 | Quantity | Value (design defaults, tunable) |
 |---|---|
-| Languages at Year 1 | one per Year-1 culture (~100–150, `culture.md` §2.7), in ~40–60 families (one per culture family) |
-| Languages over a long game | 2,000–5,000 (`ushort` ids) |
+| Languages at Year 1 | one per Year-1 culture (~100–150, `culture.md` §2.7), in ~40–60 families (one per culture family), plus up to ~40–60 hidden proto-languages |
+| Languages over a long game | ~1,000–2,500 incl. dialects (≈ one per culture ever born, plus proto-languages and jargons; `ushort` ids) |
+| Dialect → language | ~150–300 years after the culture split (§5.3), i.e. ~350–600 years after a group left its heartland |
 | Consonants / vowel qualities | 12–24 / 3–7, plus 0–3 diphthongs |
 | Lexicon seed | ~160 concepts; frequent ones 1 syllable, the rest 1–2 |
 | Sound changes | ~1 per 60–120 years per language (faster for 200 years after a split) |
@@ -64,6 +65,7 @@ split, internal split, hybrid, nomad emergence). Axes are `sbyte` −1…+1 (0 =
 | `EnvClass` (desert, steppe, forest, coast, mountain, monsoon, cold, river plain), `HearthFeature` | which landscape words dominate place names and the autonym (**not** which sounds) |
 | `Descent`, `Leadership`, `ComingOfAge`, `NamingTaboo` (custom ids) | naming system and titles (§4.1): father's/mother's/both/chosen line; leader titles; "adult name taken" → a second, adult name at 15; "the dead not named" → no names reused from the dead, the dead referred to by epithets |
 | `FounderNotableId` | founder-based names and autonyms |
+| `YearsApart` (splits: the group's mean `SepYears`) | sound changes already accumulated by the split-off speech (§5.3) |
 
 Also read from `culture.md` when needed: `Prestige` (borrowing direction, §5.4), `FamilyId`, legends (event
 names), and the culture events `CultureFlip` and contact (`Contact(c, d)`, §3.7 there) for name
@@ -206,7 +208,8 @@ costs a re-roll.
 - Settlements within 30 km must differ by edit distance ≥ 2 (no *Nalim* next to *Nelim*), except deliberate pairs
   (New/Upper/Lower X).
 - After a sound change (§5.2), if > 3 % of the lexicon or names break these rules, the change is rejected and
-  another is drawn (keeps languages readable for centuries).
+  another is drawn (keeps languages readable for centuries). A single name that the change would turn into a
+  §3.2 match (a real place, word or famous name) keeps its old form as an irregular survival.
 
 ---
 
@@ -355,7 +358,8 @@ stone, river; normal; unstable: colours, adjectives) giving **~12 % of core conc
 `culture.md` §3.4: a daughter culture's speech "becomes a dialect of the parent language at once; `language.md`
 decides when it is a language." On a request with `Origin = Split` or `InternalSplit`:
 1. Create a **dialect** record: a copy of the parent language (lexicon, affixes, spelling, name stocks) with
-   `IsDialect = true`, plus 1–2 immediate changes (the local speech the group already had).
+   `IsDialect = true`, plus the sound changes the group's speech already made while apart: `YearsApart` × the
+   normal clock rate (§5.2), rounded, at least 1 (typically 2–3 for a split after 200–300 years apart).
 2. It drifts on its own clock (×1.3 for 200 years). The parent keeps drifting too.
 3. It is promoted to a **language** when its distance from the parent passes 0.12 (§3.1 profile + cognate
    distance) or 300 years after the split, whichever comes first — typically 150–300 years. The chronicle notes
@@ -470,19 +474,21 @@ namespace Simulation.Language
 
 **Determinism:** all draws from counter-based streams (`founding.md` §10.3): `Rng.For(worldSeed, Stream.Language,
 langId, counter)` for languages and changes; `Rng.For(worldSeed, Stream.Naming, settlementId, foundedYear)` for
-names. Names are assigned in the single-threaded, id-sorted founding merge, so uniqueness checks never depend on
-thread order.
+names. Candidate names (§4.2: up to 12, with the §3 filters) are built in parallel during the yearly review that
+triggers the founding, from that seeded stream; the single-threaded, id-sorted founding merge only runs the
+uniqueness check and, rarely, a fallback (~2–5 µs each), so uniqueness never depends on thread order and even a
+month with 3,000 foundings costs < 15 ms of single-threaded time.
 
 **Cost and memory**
 
 | Work | When | Cost |
 |---|---|---|
 | New language (generate + distinctness + echo test) | Year 1 (~150), splits/blends (thousands per game) | 1–5 ms each |
-| Settlement name | at founding (~3,000 at load; ≤ ~10,000/yr later) | 10–60 µs (≤ 12 candidates × build + Bloom + morph + tile hash) |
+| Settlement name | at founding (~3,000 at load; ≤ ~10,000/yr later) | 10–60 µs in parallel (≤ 12 candidates × build + Bloom + morph) + 2–5 µs in the merge (tile hash) |
 | Sound change event | ~20–50/yr world-wide | lexicon + that language's names: ~1 µs per name (≤ 20 ms for a 20,000-name language) |
 | Wear / folk etymology | once per century per name, staggered (1/1200 of names per month) | ~170 names/month at 200k |
 | Borrowing, status | yearly per contact pair (≤ a few thousand pairs) | < 1 ms |
-| Memory | 5,000 languages × 3 KB ≈ 15 MB; 200k place names × ~35 B ≈ 7 MB; filter data ≈ 1.5 MB | |
+| Memory | 2,500 languages × 3 KB ≈ 7.5 MB; 200k place names × ~35 B ≈ 7 MB; filter data ≈ 1.5 MB | |
 
 ---
 
@@ -522,8 +528,9 @@ two oasis peoples of the same great desert and sound nothing alike.
 | Leplanla | holy ford | Plidanru | cattle home |
 
 People — men: **Palobe** (star), **Tilita** (peace), **Lelanata** (oath), **Pulunetha** (dawn-friend),
-**Dubinabe** (song); women: **Puluri** (dawn), **Riklepa** (wolf), **Selero** (bright), **Dubino** (song),
-**Leralo** (brave). Rejected: *Rinata* (one letter from a common real given name).
+**Dubinabe** (song); women: **Puluri** (dawn), **Riklepa** (wolf), **Selero** (bright), **Dubinri** (song),
+**Leralo** (brave). Rejected: *Rinata* (one letter from a common real given name), *Dubino* (a real town;
+replaced in review).
 
 ### Language 2 — *Sozonyu* (`culture.md`'s "Doskel": settled camel tribe of salt traders, themes `Salt` + `Oath`)
 
@@ -584,7 +591,7 @@ Changes (2 at the split as a dialect, 2 more before it was promoted to a languag
 | Nalim | Nelim | | Sakupus | Segubus |
 | Ninak | Ninek | | Nothekune | Nuthegune |
 | Orulun | Urulun | | Rarok | Reruk |
-| Tokun | Tugun | | Gukun | Gugun |
+| Tokun | Tokun (kept: *Tugun* is a real place, §3.3) | | Gukun | Gugun |
 | Orunak | Urunek | | Thelun | Thelun |
 
 People: Rukur → **Rugur**, Rotur → **Rudur**, Arubonur → **Eruvunur**, Zhakin → **Zhegin**, Nothekus →
@@ -619,10 +626,10 @@ What `culture.md` §8.2 asks for:
 
 | From | What |
 |---|---|
-| `culture.md` | `LanguageRequest` (§1); `Prestige`, `FamilyId`, legends, `Contact(c, d)`; `CultureFlip` events |
-| `founding.md` | site features at the settlement, `SettlementKind`, `FoundingCause`, mother id, founder notable |
-| `settlements.md` | a `NameId` field; tier (wear rate), `Site` flags |
-| `population.md` | notable records (`NameSeed`, sex, birth year, parents, dynasty) |
+| `culture.md` | `LanguageRequest` (§1, incl. `YearsApart`); `Prestige`, `FamilyId`, legends, `Contact(c, d)`; `CultureFlip` events (all in `culture.md` §8.1) |
+| `founding.md` | site features at the settlement, `SettlementKind`, `FoundingCause`, mother id, founder notable; a call to `Names.NameSettlement` for each new record (`founding.md` §11) |
+| `settlements.md` | the `NameId` field in `SettlementCore` (§9.2 there); tier (wear rate), `Site` flags |
+| `population.md` | notable records (`NameSeed`, sex, birth year, parents, dynasty) and the name fields `NameStockId`, `NameIndex`, `BynameId` (`population.md` §13) |
 | `religion.md` | faith founder language, institutionalisation (for frozen registers) |
 | Economy (M3) | traders by language at ports/fairs (jargons), trade links for borrowing |
 | Politics (M4) | conquest renaming decisions |

@@ -15,19 +15,26 @@
 - [ ] First look in Unity: tune cloud look, colours and speed
 - [ ] Weather events to hook into later systems: floods, blizzards, droughts that last for years
 
-## M2 – Settlements appear
-- Site suitability (water, soil, climate, terrain, coast)
-- First villages seeded across the world in Year 1 BE, shown as icons and labels
-- Population, food production (from the crop model's harvests and grazing), births/deaths per hour/day
+## M2 – People, settlements and cultures
+Designed and reviewed (Dec 2026) in `docs/design/` — see `docs/design/review.md` for the build order and the
+owner's open questions.
+- [x] Design: population, resources, villages/towns/cities, founding + nomadic clans
+- [x] Design: dynamic cultures, generated languages and names, faiths
+- [ ] Owner answers the open questions (`review.md` §3)
+- [ ] Build: settlement store and scheduler → population core → food from the crop model → villages and daughter
+      villages → Year-1 start (smallest playable slice: ~3,000 villages growing, starving, splitting, spreading)
+- [ ] Build: markets and towns, herds and nomad clans, epidemics, cities
+- [ ] Build: cultures (Year-1 peoples, drift/split/blend), languages and names, folk faiths
+- [ ] Map: settlement icons and labels, culture / faith map layers, culture card in the inspector
 
 ## M3 – Economy
-- Resources by biome and terrain, production chains, local markets and prices
+- Where resources occur (deposits, forests, fisheries), production chains, local markets and prices
 - Trade between settlements along real paths and travel times; roads emerge from traffic
 
 ## M4 – Polities
-- Villages → towns → cities; chiefdoms, kingdoms, republics forming from conditions and triggers
+- Chiefdoms, kingdoms, republics, theocracies, horse-lord powers forming out of cultures and faiths
 - Taxes, manpower, armies, war with marching times and supply
 
 ## Later
 - Weather events, plague, famine, migration
-- Naming the world, cultures and peoples (D&D races)
+- Other peoples (elves, dwarves, halflings, orcs…) through the race hooks

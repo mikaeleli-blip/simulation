@@ -67,6 +67,14 @@ Code: `Assets/Scripts/Core/Weather` (engine-free, shared with the generator), `G
 - The model warms up for one simulated year on a background thread when the map loads, so the world starts with
   snow where it should be, moist or dry soils and crops already in the ground.
 
+## People, settlements and cultures (designed, not yet built)
+The full design is in `docs/design/` (start with its `README.md`): population, resources, villages/towns/cities,
+founding and nomadic clans, dynamic cultures, generated languages and names, and faiths, reconciled by two
+reviews (`docs/design/review.md`). In short: ~3,000 small villages and a dozen nomad clans on day one; people as
+age/sex groups whose growth is braked by land; food from the weather's harvests; daughter villages filling the
+empty land; markets → towns → cities; and every people unique — born from its land, founders, history and chance,
+with its own language, faith and look, drifting, splitting and blending over the centuries.
+
 ## Travel (realistic, no roads yet)
 | Mode | km/day on open flat ground |
 |---|---|

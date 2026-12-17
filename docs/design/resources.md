@@ -370,7 +370,9 @@ full ration, or 4.5 kg hay + 3 kg straw for a thin one. Working oxen and horses 
 - Keep 1 bull per 20 cows. Geld spare bull calves into oxen at 3.
 - In Month 11, cull to the **winter carrying capacity**:
   `(hay stock + 0.4·straw stock) / (winterDays × 7 kg) + winter grazing`. The cull goes into `meat` and
-  `salt_meat`, the "Martinmas slaughter".
+  `salt_meat` (the autumn slaughter of medieval records). A species under the culture's food taboo (`culture.md`
+  `FoodTaboos`, e.g. horses never eaten) is not culled for meat: it is sold or kept, and its hides and tallow
+  come only from natural deaths.
 - Shear in Month 6. Dairy in Months 4–10: surplus milk becomes cheese and butter.
 
 ### 4.4 Pastoral nomads
@@ -507,6 +509,12 @@ Default shares of household kcal, middling tier:
 | Desert nomad | 30 (grain, dates) | – | – | 45 | 10 | 10 | 5 |
 | Forest hunters | 10 | – | – | – | 70 | 15 | 5 |
 
+**Culture (review addition):** the settlement's culture shifts these shares by `culture.md` `DietShift`
+(±5–10 points between `DietGroup`s, renormalised), picks which drink grain or milk goes to (`DrinkChoice`: `ale`,
+`mead`, `kumis`, `wine`), and removes tabooed resources (`FoodTaboos`: resource ids such as `fish`, `game`,
+`ale`, or species ids whose `meat` is not eaten); a tabooed food is skipped in the pantry refill and in the
+substitution order below, never eaten even in famine.
+
 Grain, ale and pulses together give about 80 % of temperate kcal, in line with the cereal-heavy peasant diets of
 c. 1300 described by Dyer. **Tier shifts:** poor households move 10 points from meat and drink into grain;
 well-off households move 10 points from grain into meat and ale. **Substitution order** when a group runs
@@ -538,7 +546,14 @@ about 60 kg renewed every 6 years), 2 hides, 3 kg iron goods, 5 m² cloth, 25 kg
 | Stone town house | 40 t stone, 2 t lime, 4 m³ timber, 3,000 brick_tile, 20 kg iron | 300 (150 skilled) |
 | Granary / barn | 10 m³ timber, 4 t straw, 5 kg iron | 80 |
 | Watermill | 15 m³ timber, 200 kg iron, 2 t stone (millstones) | 500 (200 skilled) |
-| Nomad tent (ger) | 60 kg felt, 0.4 m³ timber, 1 hide | 15 |
+| Nomad tent | 60 kg felt, 0.4 m³ timber, 1 hide | 15 |
+
+**House bill by material** (review addition; design estimates): the peasant house above is the timber-frame
+default. A culture's building material (`culture.md` §5.1 `Material`, weighted by `MaterialPref` and limited by
+what the land offers) swaps it for: **mud brick / rammed earth** 0.5 m³ timber (roof beams), 1 t straw, 2 kg
+iron, 90 wd (earth is free); **stone** 25 t `stone`, 1 m³ timber, 2 t straw, 3 kg iron, 150 wd (40 skilled);
+**turf** 1 m³ timber, 1 t straw, 2 kg iron, 70 wd; **reed** 1 m³ timber, 4 t straw (reed), 2 kg iron, 50 wd;
+**hide/felt** the nomad tent.
 
 ## 6. Storage and spoilage
 **Monthly loss** = `LossPerMonth × (1 + HeatSens·max(0, T − 10)) × humid × store × age`. `T` is the month's mean
@@ -604,6 +619,9 @@ public sealed class Recipe
     public float FuelWoodKg, TimeDays;     // fuel per batch; lag to output (tanning 270, malting 10)
     public ushort MonthMask;               // bit m = allowed in Month m+1
     public ClimateReq Climate;             // biome mask, regimes, min GDD10, winter Tmin range, coast/river, deposit type
+    public byte CraftFamily;               // review: culture.md craft speciality this recipe belongs to (weaving, dyeing,
+                                           // pottery, metalwork, woodcarving, masonry, leather, felt, horse breeding, boats,
+                                           // gold and gems, basketry, brewing, glass, books, salt; 0 = none) → CraftBonus
 }
 
 public sealed class Species                // per-people hook: breed tables may differ by culture later
@@ -611,6 +629,9 @@ public sealed class Species                // per-people hook: breed tables may 
     public byte Id; public ushort ResourceId; public float LiveKg, Gu, MatureYears, BirthsPerFemale, YoungMort, AdultMort;
     public ushort BirthMonthMask; public float MilkLPerFemale, WoolKg, MeatKg, HideUnits, TallowKg;
     public float DraughtOxEq, PackKg, SnowDig, WaterDays;
+    public ClimateReq KeepIn;              // review: where it can be kept (biome mask, min/max winter T, aridity):
+                                           // camels arid and dry steppe; reindeer (if added) tundra/boreal; others
+                                           // per §2.3 notes. culture.md reads it as a feasibility gate (customs, taboos, themes)
 }
 
 /// All settlements and camps in struct-of-arrays form (index s). ≈105 bytes per settlement → ~21 MB at 200k.
@@ -686,10 +707,14 @@ share one cell. The only randomness (gem finds, skyfalls) comes from seeded per-
 | `Herds.Gu(species)`, `ForageSupply(s)`, `WinterCarryingCapacity(s)`, `SheepUnits(s)` | herd state | settlements, founding (nomads settling) |
 | `Baskets.DietMix(diet, tier)`, `Baskets.NonFood(cell, tier, lifestyle)`, `FuelPerDay(tMean)` | §5 | population, economy |
 | `Storage.LossPerMonth(id, T, humid, hasStore)`, `MonthsOfFood(s)`, `SeedReserveKg(s)` | §6 | population (famine), settlements |
-| `FoodStockKgGE(s)` (edible stocks as grain-eq, seed excluded), `ExpectedFoodIncomeKg(s, days)` (standing crop × cell condition + herd milk), `FuelSufficiency(s)` (0..1, fuel stock vs need) | as `population.md` asks | population |
+| `FoodStockKgGE(s)` (edible stocks as grain-eq, seed reserve and `religion.md`'s temple reserve `TempleStockKg` excluded), `ExpectedFoodIncomeKg(s, days)` (standing crop × cell condition + herd milk), `FuelSufficiency(s)` (0..1, fuel stock vs need) | as `population.md` asks | population |
 | `Founding.Kit(lifestyle, regime, households, departureDoy)` | list of `Amount` + first-year draw on parent | founding |
-| `Founding.EstablishedKit(cell, households)` | Year-1 "established village" stock per household: the middling animals of §"Key numbers" (1 ox, 1 cow + young, 8 sheep, 2 pigs, 6 poultry, 0.15 horse), 1 tool set, 0.25 plough, 1 `household_goods`, food to the first harvest + 20 %, spring seed for this year's sowing; houses and a granary/barn are taken as built | founding (§3.3) || `Nomads.DefaultHerd(type)`, `Nomads.TradeNeeds(clan)`, `Nomads.ViableSuPerPerson = 10` | §4.4 | founding, settlements, later politics |
-| `BuildingBill(kind)` | §5.3; canonical materials (ids, units) and labour wherever §5.3 has a bill; `settlements.md` §3.3 estimates the rest | settlements |
+| `Founding.EstablishedKit(cell, households)` | Year-1 "established village" stock per household: the middling animals of §"Key numbers" (1 ox, 1 cow + young, 8 sheep, 2 pigs, 6 poultry, 0.15 horse), 1 tool set, 0.25 plough, 1 `household_goods`, food to the first harvest + 20 %, spring seed for this year's sowing; houses and a granary/barn are taken as built | founding (§3.3) |
+| `Nomads.DefaultHerd(type)`, `Nomads.TradeNeeds(clan)`, `Nomads.ViableSuPerPerson = 10` | §4.4 | founding, settlements, later politics |
+| `BuildingBill(kind, material)` | §5.3; canonical materials (ids, units) and labour wherever §5.3 has a bill (houses by `culture.md` material); `settlements.md` §3.3 estimates the rest | settlements |
+| `Species.KeepIn`, `Herds.Has(s, species)`, `Recipes.ByFamily(craftFamily)` (review) | where each species can be kept; recipe families | `culture.md` (feasibility gates, `CraftBonus`), `religion.md` (rule cost) |
+| reads from `culture.md` (§4.1 effects, review) | `DietShift`, `DrinkChoice`, `FoodTaboos` (diet mix, pantry refill, cull plan), `CraftBonus` (+15 % output in the culture's craft family), `MaterialPref` (house bills), `HerdBias` (herd mix), `FeastShare` (festival-month feast after a good harvest) | — |
+| reports to `culture.md` `OnEvent` (review) | drought harvest (< 50 % of normal), herd loss ≥ 30 % in a season, plenty (5 good harvests in 7 with stocks > 1 yr), `sky_iron` finds (also to `religion.md` holy sites) | culture, religion |
 
 **Founding kit** (`Founding.Kit`, farming village, per household). When the party leaves is `founding.md` §5.3's
 rule: in winter-grain country it leaves right after the harvest and sows winter grain before the window closes;
@@ -704,7 +729,7 @@ only a small cleared plot is ready in year 1, because clearing takes 80 wd/ha.
 | livestock | 1 ox, 1 cow, 4 sheep, 1 pig, 4 hens | plough team share, milk, wool, breeding stock |
 | other | 20 kg salt, household goods; 1 wagon per ~1.5 households (≈1 t each) | |
 
-Nomad clan kit: the default herd for its type (§4.4), one ger per household, and pack animals or carts.
+Nomad clan kit: the default herd for its type (§4.4), one tent per household, and pack animals or carts.
 
 ## 10. Assumptions and open questions
 **Assumptions**
@@ -721,7 +746,8 @@ Nomad clan kit: the default herd for its type (§4.4), one ger per household, an
    spring crops respond to their own weather (e.g. a late cold spring).
 2. How many mithril and adamantine deposits in the world? (Proposal: 3–8 and 5–10.) Should only certain
    peoples (dwarves later) be able to work them?
-3. Is horse meat taboo for settled peoples and eaten by nomads? This could be a per-culture flag.
+3. ~~Is horse meat taboo for settled peoples and eaten by nomads?~~ Answered (review): food taboos are
+   per-culture customs (`culture.md` `FoodTaboos`), so some peoples eat horse and some never do.
 4. Add reindeer herders for the tundra, donkeys and mules as their own animals, or hopped beer as a late
    "invention"? Each is cheap to add. (`founding.md` §8.1 already places reindeer herders on the tundra; until
    `reindeer` exists, tundra clans are hunter bands.)
