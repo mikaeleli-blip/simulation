@@ -162,6 +162,7 @@ namespace Simulation.Settlements
             for (int s = 0; s < sim.St.Count; s++) sim.InitTerritory(s);
             // and a dozen nomad clans in the empty grasslands, deserts and northern forests
             sim.SeedClans(day);
+            sim.UpdateLanes();
             return cores;
         }
 

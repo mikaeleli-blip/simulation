@@ -310,6 +310,51 @@ namespace Simulation.Settlements
                     if (Goods.NeedHh[g] > 0f) met[s * G + g] = demand[i * G + g] > 0f ? Math.Min(1f, have[i * G + g] / demand[i * G + g]) : 1f;
             }
             RoadYear(year);
+            UpdateLanes();
+        }
+
+        // ------------------------------------------------------------------ lanes
+
+        /// <summary>Local lanes: each place keeps a footpath to the market it attends, or, with no market, to its nearest
+        /// bigger neighbour within a day's walk (so the lanes form trees, never loops). A lane from a village of 60+
+        /// households to its market is worn into a cart track. Index by settlement id; −1 none.</summary>
+        public int[] LaneTo = new int[0];
+        public byte[] LaneQ = new byte[0];
+        readonly List<int> laneNear = new List<int>();
+
+        public void UpdateLanes()
+        {
+            if (LaneTo.Length < St.Capacity)
+            {
+                int old = LaneTo.Length;
+                Array.Resize(ref LaneTo, St.Capacity); Array.Resize(ref LaneQ, St.Capacity);
+                for (int s = old; s < LaneTo.Length; s++) LaneTo[s] = -1;
+            }
+            bool changed = false;
+            for (int s = 0; s < St.Count; s++)
+            {
+                int to = -1; byte q = 0;
+                if (St.Alive[s] && St.Clan[s] == ClanKind.None)
+                {
+                    int m = St.MarketOf[s];
+                    if (m >= 0 && m != s && m < St.Count && St.Alive[m]) { to = m; if (Pop.Households[s] >= 60f) q = 1; }
+                    else if (m != s)
+                    {
+                        Index.Within(St, St.X[s], St.Z[s], 25f, laneNear);
+                        float bd = float.MaxValue, ps = Pop.Pop[s];
+                        foreach (int k in laneNear)
+                        {
+                            if (k == s || !St.Alive[k] || St.Clan[k] != ClanKind.None) continue;
+                            float pk = Pop.Pop[k];
+                            if (pk < ps || (pk == ps && k > s)) continue;
+                            float dx = St.X[k] - St.X[s], dz = St.Z[k] - St.Z[s], d2 = dx * dx + dz * dz;
+                            if (d2 < bd) { bd = d2; to = k; }
+                        }
+                    }
+                }
+                if (to != LaneTo[s] || q != LaneQ[s]) { LaneTo[s] = to; LaneQ[s] = q; changed = true; }
+            }
+            if (changed) RoadVersion++;
         }
 
         // ------------------------------------------------------------------ roads
