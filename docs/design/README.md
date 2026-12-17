@@ -35,6 +35,7 @@ performance budget, one merged list of the owner's open questions, the canonical
 | `resources.md` | the resource catalogue (not where they occur): food, animals, materials, goods, rare fantasy materials; units, production, storage, spoilage |
 | `settlements.md` | how hamlets, villages, towns and cities work, grow and change tier |
 | `founding.md` | how new settlements are founded, what the world looks like on day one of Year 1 BE, nomadic clans |
+| `currency.md` | kinds of money (gift, standard goods, weighed metal, coins, credit), how they appear and spread, coin issuers and their generated coins, debasement, exchange |
 | `review.md` | the two reviews: issues fixed, performance budget, **the owner's open questions**, canonical numbers, build order |
 
 The rest of this page is the shared brief every document was written to: the owner's decisions, the facts,

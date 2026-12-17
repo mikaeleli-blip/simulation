@@ -102,10 +102,10 @@ occupations** each yearly review, from land, institutions and market demand. Ten
 | `Herder` | shepherds, cattle and horse herders | animals on pasture/commons |
 | `Fisher` | lake, river, sea | catch (needs `Site.Coast/Lake/River`) |
 | `Craft` | smith, miller, carpenter, potter, weaver, tanner, baker, brewer, mason… | recipes in `resources.md` |
-| `Trade` | merchants, carters, innkeepers, boatmen | margins on goods moved |
+| `Trade` | merchants, carters, innkeepers, boatmen; money changers and lenders where coin circulates (`currency.md` §5.4, §7) | margins on goods moved; changing fees, interest |
 | `Clergy` | priests, temple servants | tithe |
 | `Warrior` | lord/chief and retainers, garrison | tribute and rents |
-| `Labourer` | landless wage workers | wages (in grain or coin) |
+| `Labourer` | landless wage workers | wages (in grain or coin; coin share from `currency.md` `PayInCoinShare`) |
 | `Poor` | widows, sick, beggars | alms, kin |
 
 Typical mix (design estimates; tune in calibration):
@@ -383,7 +383,7 @@ seeds the first Town appears between Year 25 and Year 60 BE.
 
 - **Market exchange** (monthly, before the economy milestone replaces it with prices): each linked settlement
   offers its grain surplus above (needs until next harvest + 60-day carry-over, i.e. `population.md`'s
-  `SurplusAllowed`) × `SellShare` (default 0.5), and
+  `SurplusAllowed`) × `SellShare` (default 0.5) × `currency.md` `ExchangeFriction` (0.7 barter … 1.05 coin + credit), and
   asks for goods it lacks (iron, salt, cloth, tools). The town buys food for its deficit and sells craft goods,
   at `resources.md` reference prices. Unmet town demand raises a `FoodShortfall` signal → migration stops,
   `population.md` hunger. Real small towns traded mostly locally: about half the places their traders dealt with

@@ -245,7 +245,7 @@ Answered and removed: horse meat (Res Q3) is now a per-culture food taboo (`cult
 | 31 | How many **mithril / adamantine** deposits; only some peoples can work them? | Res Q2 | 3–8 and 5–10; anyone with deep mines and master smiths, dwarves later get a skill bonus |
 | 32 | Add **reindeer**, donkeys/mules, hopped beer? | Res Q4 | Add `reindeer` now (founding places tundra herders); the others later |
 | 33 | A second, spring-sown crop field per weather cell? | Res Q1 | Not now (spring field shares the winter field's season); cheap later |
-| 34 | Silver **coin** as a resource from the start? | Res Q5 | Bullion only until the economy milestone |
+| 34 | Silver **coin** as a resource from the start? | Res Q5 | Superseded by `currency.md`: coin is tracked as money stock, not a resource; money climbs from standard goods to weighed metal to coins over the centuries (its own open questions are in `currency.md` §14) |
 
 **G. Other peoples later (elves, dwarves…)**
 

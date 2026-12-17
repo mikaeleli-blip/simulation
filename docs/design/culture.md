@@ -543,7 +543,7 @@ by 1050–1350 and widening after (History of Icelandic). Language divergence is
    ÷ 1,000, plus trade flows (economy, later) and shared minorities. `r_i` 0.02–0.2. Flavour customs diffuse at
    0.3× (fashions).
 4. **Invention**: `p = r0_i × √(pop/100,000) × (1 + Learning) × (1 − 0.5·Tradition)` per decade with
-   prerequisites (scribal tradition needs a Town; coin needs a market ≥ 50 years and silver).
+   prerequisites (scribal tradition needs a Town; coin needs a market ≥ 50 years and silver — the idea only; actually striking coins also needs weighed metal for ≥ 30 years and an issuer, `currency.md` §5.1).
 5. **Loss**: cultures under 3,000 people with little contact lose complex customs (scribal tradition, written law,
    glass, books, masonry) at 3% per decade — Henrich's Tasmanian effect.
 6. **Boundary markers**: two cultures in heavy contact that raid each other or differ strongly (D > 1.2) each have

@@ -752,6 +752,8 @@ Nomad clan kit: the default herd for its type (§4.4), one tent per household, a
    "invention"? Each is cheap to add. (`founding.md` §8.1 already places reindeer herders on the tundra; until
    `reindeer` exists, tundra clans are hunter bands.)
 5. Should silver coin be a resource (minted money) from the start, or only bullion until the economy milestone?
+   → Answered in `currency.md` (owner to confirm): coin is not a stockpile resource; metal in coin form is tracked
+   as money stock per settlement and market area, and `silver` stays bullion.
 
 ## 11. Sources
 - Campbell & Overton Norfolk yields, Campbell crop shares, 1288–1315 grain prices and fleece weight (≈1.5 lb), in

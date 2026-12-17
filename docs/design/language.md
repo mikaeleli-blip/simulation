@@ -130,7 +130,8 @@ shrine), qualities (old, new, big, high, low, upper, lower, colours, dry, sweet,
 star, sky, wind, storm, fire, stone, iron, salt, gold, tree, reed), animals (horse, cattle, sheep, goat, pig,
 camel, deer, wolf, bear, eagle, fish), people (people, mother, father, son, daughter, ancestor, friend,
 stranger, chief, lord, priest, elder, smith), spirit (god, spirit, soul, dream, oath, law, path, truth, death)
-and name elements (gift, peace, war, strong, wise, brave, guard, song, dawn, fate, shield). Each of
+name elements (gift, peace, war, strong, wise, brave, guard, song, dawn, fate, shield) and money (weight, piece,
+ring, silver, copper, share, measure, debt, count, price — `currency.md` §6.1). Each of
 `culture.md`'s 32 themes maps to at least one concept (`Wells` → well, spring; `Forge` → forge, iron; `Scales`
 → scales, market…), so theme motifs always have words.
 
