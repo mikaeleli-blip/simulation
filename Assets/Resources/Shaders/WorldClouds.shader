@@ -57,7 +57,7 @@ Shader "Simulation/WorldClouds"
                 c = lerp(c, SRGB(float3(0.64, 0.72, 0.80)), haze * 0.45);
 
                 // keep it a light veil, so the land underneath still reads
-                float alpha = d * (0.55 + 0.35 * f.r) * _CloudLayer;
+                float alpha = d * (0.35 + 0.30 * f.r) * _CloudLayer;
                 return half4(c, alpha);
             }
             ENDHLSL

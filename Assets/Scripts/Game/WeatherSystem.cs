@@ -250,7 +250,7 @@ namespace Simulation.Map
             float parch = MapView.Parchment;
             Shader.SetGlobalFloat("_CloudHeight", CloudBaseKm * MapView.HeightScale * (1f - parch));
             float camD = MapCamera.CurrentDistance;
-            float layer = CloudsOn ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(140f, 480f, camD)) * (1f - parch) : 0f;
+            float layer = CloudsOn ? 0.8f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(140f, 480f, camD)) * (1f - parch) : 0f;
             Shader.SetGlobalFloat("_CloudLayer", layer);
             Shader.SetGlobalFloat("_CloudShadows", CloudsOn ? 1f : 0f);
 
@@ -276,7 +276,7 @@ namespace Simulation.Map
                 {
                     int k = j * SW + i;
                     float s = Mathf.Max(0f, vis[k]);
-                    float cover = 1f - Mathf.Exp(-1.15f * s / sRef);
+                    float cover = 1f - Mathf.Exp(-0.8f * s / sRef);
                     float sb = Mathf.Max(1e-5f, Model.SbarAt(i, j, doy));
                     float ratio = Mathf.Min(30f, s * s / sb);
                     float pDay = sPAnn[k] / 365f * Mathf.Max(0.05f, 1f + sPCos[k] * ca + sPSin[k] * sa);

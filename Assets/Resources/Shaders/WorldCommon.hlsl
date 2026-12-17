@@ -109,7 +109,7 @@ float CloudDensity(float2 xz, float cover)
     if (w > 0.999) n = DriftNoise(p, _CloudDrift.x, _CloudDrift.z);
     else if (w < 0.001) n = DriftNoise(p, _CloudDrift.y, _CloudDrift.w);
     else n = lerp(DriftNoise(p, _CloudDrift.y, _CloudDrift.w), DriftNoise(p, _CloudDrift.x, _CloudDrift.z), w);
-    float thr = lerp(0.70, 0.30, cover);
+    float thr = lerp(0.74, 0.34, cover);
     return smoothstep(thr, thr + 0.09, n) * saturate(cover * 5.0);
 }
 
