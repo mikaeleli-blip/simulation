@@ -261,7 +261,7 @@ namespace Simulation.Map
             }
             if (st.Tier[s] >= Tier.Town)
             {
-                if (st.HubTowns[s] > 0) sb.Append($"\nRegional hub for {st.HubTowns[s]} town{(st.HubTowns[s] == 1 ? "" : "s")} ({st.RegionPop[s]:N0} people)");
+                if (st.HubId[s] < 0 && st.RegionPop[s] > st.Hinterland[s] + 1f) sb.Append($"\nRegional hub for {st.RegionPop[s]:N0} people ({st.HubTowns[s]} town{(st.HubTowns[s] == 1 ? "" : "s")} look to it)");
                 else if (st.HubId[s] >= 0) sb.Append($"\nLooks to {st.Name[st.HubId[s]]} as its regional hub");
                 if (st.Tier[s] == Tier.Town && pop.Pop[s] >= 5000f) sb.Append($" · city functions {Sim.CityFunctions(s)}/6 (needs 3 and 10,000 people)");
             }

@@ -91,7 +91,7 @@ namespace Simulation.Settlements
             St.DisDeathShare[s] = 1f - (float)Math.Pow(1f - Math.Min(0.8f, total), 1f / months);
             if (d == Disease.Pestilence) St.PlagueWave[s] = (short)PlagueWaveNo;
             cur.Outbreaks++;
-            if (Pop.Pop[s] >= 500f && d != Disease.Pestilence) Log(year, $"{Cap(DiseaseWord(d))} breaks out in {St.Name[s]}", s, 2);
+            if (St.Tier[s] >= Tier.Town && d != Disease.Pestilence && total >= 0.02f) Log(year, $"{Cap(DiseaseWord(d))} breaks out in {St.Name[s]}", s, 2);
         }
 
         static string Cap(string t) => t.Length > 0 ? char.ToUpperInvariant(t[0]) + t.Substring(1) : t;
@@ -116,7 +116,7 @@ namespace Simulation.Settlements
             }
             if (d == Disease.Pestilence && (Sites.Flags[St.Cell[s]] & (SiteFlags.SeaNear | SiteFlags.Navigable)) != 0 && St.Tier[s] >= Tier.Town)
                 foreach (int j in Towns())
-                    if (j != s && (Sites.Flags[St.Cell[j]] & (SiteFlags.SeaNear | SiteFlags.Navigable)) != 0 && Dist(s, j) < 600f && rng.Chance(0.3f))
+                    if (j != s && (Sites.Flags[St.Cell[j]] & (SiteFlags.SeaNear | SiteFlags.Navigable)) != 0 && Dist(s, j) < 1200f && rng.Chance(0.25f))
                         Infect(j, d, year, ref rng);
         }
 

@@ -99,36 +99,40 @@ namespace Simulation.Settlements
             }
         }
 
-        /// <summary>Yearly world pass: each town's hub is the biggest town within 120 km at least 1.5× its size.</summary>
+        readonly System.Collections.Generic.List<int> townList = new System.Collections.Generic.List<int>();
+
+        /// <summary>
+        /// Yearly world pass: every market place (village or town) looks to the biggest town within 120 km as its
+        /// regional hub; a hub's region is its own hinterland plus the hinterlands of the markets that look to it.
+        /// </summary>
         void YearHubs()
         {
-            for (int s = 0; s < St.Count; s++) { St.HubTowns[s] = 0; St.RegionPop[s] = 0f; St.HubId[s] = -1; }
+            townList.Clear();
             for (int s = 0; s < St.Count; s++)
             {
-                if (!St.Alive[s] || St.Tier[s] < Tier.Town) continue;
-                int best = -1; float bp = 1.5f * Pop.Pop[s];
-                for (int t = 0; t < St.Count; t++)
-                {
-                    if (t == s || !St.Alive[t] || St.Tier[t] < Tier.Town || Pop.Pop[t] <= bp) continue;
-                    if (Dist(s, t) > 120f) continue;
-                    bp = Pop.Pop[t]; best = t;
-                }
-                St.HubId[s] = best;
+                St.HubTowns[s] = 0; St.RegionPop[s] = 0f; St.HubId[s] = -1;
+                if (St.Alive[s] && St.Tier[s] >= Tier.Town) townList.Add(s);
             }
             for (int s = 0; s < St.Count; s++)
             {
-                if (!St.Alive[s] || St.Tier[s] < Tier.Town) continue;
-                int h = St.HubId[s];
-                if (h < 0) { St.RegionPop[s] += St.Hinterland[s]; continue; }
-                St.HubTowns[h] = (byte)Math.Min(255, St.HubTowns[h] + 1);
-                St.RegionPop[h] += St.Hinterland[s];
+                if (!St.Alive[s] || !HasMarket(s)) continue;
+                int best = -1; float bp = St.Tier[s] >= Tier.Town ? Pop.Pop[s] : 0f;
+                foreach (int t in townList)
+                {
+                    if (t == s || Pop.Pop[t] <= bp || Dist(s, t) > 120f) continue;
+                    bp = Pop.Pop[t]; best = t;
+                }
+                St.HubId[s] = best;
+                if (best < 0) { St.RegionPop[s] += St.Hinterland[s]; continue; }
+                St.RegionPop[best] += St.Hinterland[s];
+                if (St.Tier[s] >= Tier.Town) St.HubTowns[best] = (byte)Math.Min(255, St.HubTowns[best] + 1);
             }
         }
 
         /// <summary>Extra jobs at a hub: regional trade for the towns that look to it (more with a harbour or a fair).</summary>
         float HubJobs(int s)
         {
-            if (St.HubTowns[s] == 0) return 0f;
+            if (St.Tier[s] < Tier.Town || St.HubId[s] >= 0) return 0f;
             float region = Math.Max(0f, St.RegionPop[s] - St.Hinterland[s]) / 4.6f;
             float longTrade = Has(s, Inst.Harbour) || Has(s, Inst.Fair) ? 1.3f : 1f;
             return 0.05f * region * longTrade;

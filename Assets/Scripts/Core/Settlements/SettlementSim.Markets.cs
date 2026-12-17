@@ -175,10 +175,12 @@ namespace Simulation.Settlements
         void LifeCycleMigration(int s)
         {
             float L = St.LandRatio[s];
-            float push = 0.5f + 1.5f * Math.Max(0f, Math.Min(1f, (L - 0.7f) / 0.6f)) + (Pop.Nutrition[s] < 0.9f ? 1f : 0f);
+            // leaving home for service and apprenticeship is a normal stage of life (push ≥ 1 toward town jobs);
+            // crowding and hunger push harder (population.md §9)
+            float push = 1f + 1.5f * Math.Max(0f, Math.Min(1f, (L - 0.7f) / 0.6f)) + (Pop.Nutrition[s] < 0.9f ? 1f : 0f);
             float outN = Pop.MigrantsAtPushOne(s) * push;
             if (outN < 0.05f) return;
-            Index.Within(St, St.X[s], St.Z[s], 33f, near);
+            Index.Within(St, St.X[s], St.Z[s], 50f, near);
             Span<float> w = stackalloc float[Math.Min(near.Count, 256)];
             int n = Math.Min(near.Count, 256);
             float sum = 0f;
