@@ -22,12 +22,14 @@ owner's open questions.
 - [x] Design: dynamic cultures, generated languages and names, faiths
 - [x] Owner answers the open questions (`review.md` §3, `currency.md` §14)
 - [x] Design: money and currency (`currency.md`)
-- [ ] Generator: bake the 2 km site layers for founding and a few dozen desert oases (`founding.md`)
-- [ ] Build: settlement store and scheduler → population core → food from the crop model → villages and daughter
-      villages → Year-1 start (smallest playable slice: ~3,000 villages growing, starving, splitting, spreading)
+- [x] 2 km site layers for founding (computed at start-up in `SiteMap`, ~1 s) — desert oases still to come
+- [x] Build: settlement store and scheduler → population core → food from the crop model → villages and daughter
+      villages → Year-1 start (first slice, Dec 2026: ~3,000 villages growing, starving, splitting, spreading;
+      100-year headless test: 224k → 532k people, 3,000 → 3,700 places, foundings speeding up as land fills)
 - [ ] Build: markets and towns, herds and nomad clans, epidemics, cities
 - [ ] Build: cultures (Year-1 peoples, drift/split/blend), languages and names, folk faiths
-- [ ] Map: settlement icons and labels, culture / faith map layers, culture card in the inspector
+- [x] Map: settlement icons and labels, live from the simulation; inspector shows people, food and land
+- [ ] Map: culture / faith map layers, culture card in the inspector
 
 ## M3 – Economy
 - Where resources occur (deposits, forests, fisheries), production chains, local markets and prices
