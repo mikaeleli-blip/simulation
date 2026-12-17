@@ -15,6 +15,7 @@ namespace Simulation.Settlements
         public int Outbreaks, PlagueWaves, Cities, NewCities;
         public float UrbanPeople, LargestTown, Migrants, Refugees;
         public float People, Births, Deaths, HungerDeaths, MeanNutrition, MeanL;
+        public float GrainPrice, SaltPrice, IronPrice, ClothPrice, TradeD;   // prices: × usual, weighted by buyers; trade in d
     }
 
     /// <summary>
@@ -557,6 +558,7 @@ namespace Simulation.Settlements
             y.Settlements = alive; y.Villages = villages; y.Hamlets = hamlets; y.Ruins = ruins;
             y.People = (float)people; y.Births = (float)births; y.Deaths = (float)deaths; y.HungerDeaths = (float)hunger;
             y.MeanNutrition = people > 0 ? (float)(nSum / people) : 0f; y.MeanL = people > 0 ? (float)(lSum / people) : 0f;
+            y.GrainPrice = grainW > 0f ? grainIdx / grainW : 1f; grainIdx = grainW = 0f;
             History.Add(y);
             YearClans(year, day, (float)people);
             AliveCount = alive; TotalPeople = (float)people;

@@ -446,7 +446,8 @@ namespace Simulation.Map
                 "<b>Weather layers</b>   O cycles (Shift+O back): temperature, rain vs normal, soil moisture, snow, crops, last harvest, grazing\n" +
                 "<b>Clouds</b>   C shows / hides clouds and their shadows\n" +
                 "<b>Settlements</b>   icons by size and kind, tinted by people (red = hungry); L shows / hides names; hover one for its people, food and land\n" +
-                "<b>History</b>   H shows the chronicle: new towns and cities, famines, epidemics, raids, the pestilence\n\n" +
+                "<b>Prices</b>   hover a market or village: grain in d a kg, goods in d for a household's year of it, and × the usual price (orange dear, green cheap)\n" +
+                "<b>History</b>   H shows the chronicle: new towns and cities, famines, dear bread, epidemics, raids, roads, the pestilence\n\n" +
                 "The world is 8,192 × 4,096 km (1 km heightmap). Weather runs hour by hour: storms bring rain and snow, " +
                 "soils dry out between rains, and the grain in every field responds to drought, frost, heat and wet harvests. " +
                 "Hover anywhere to see the weather and the state of the fields. Villages farm those fields: they eat, store grain, " +

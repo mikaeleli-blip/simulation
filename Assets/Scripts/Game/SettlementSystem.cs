@@ -208,6 +208,32 @@ namespace Simulation.Map
         }
 
         /// <summary>Several lines about one settlement for the inspector.</summary>
+        static string Times(float r)
+        {
+            string t = r >= 1.95f ? $"×{r:0.#}" : $"×{r:0.00}";
+            return r >= 1.5f ? $"<color=#e0a060>{t}</color>" : r <= 0.67f ? $"<color=#9fd08a>{t}</color>" : t;
+        }
+
+        /// <summary>Grain and the goods people need, as d and as a multiple of the usual price; luxuries only where wanted.</summary>
+        string PriceLine(int m)
+        {
+            var parts = new List<string>();
+            float gr = Sim.St.GrainPrice[m] > 0f ? Sim.St.GrainPrice[m] : 1f;
+            parts.Add($"grain {gr * Simulation.Economy.Goods.GrainD:0.00} d a kg ({Times(gr)})");
+            for (int g = 0; g < Simulation.Economy.Goods.Count; g++)
+            {
+                float p = Sim.PriceAt(m, (Simulation.Economy.Good)g);
+                if (p <= 0f) continue;
+                float r = p / Simulation.Economy.Goods.Value[g];
+                bool needed = Simulation.Economy.Goods.NeedHh[g] > 0f;
+                bool none = m * Simulation.Economy.Goods.Count + g < Sim.OnHand.Length && Sim.OnHand[m * Simulation.Economy.Goods.Count + g] < 0.5f;
+                if (none) { if (needed) parts.Add($"<color=#e07050>{Simulation.Economy.Goods.Name[g]}: none to be had</color>"); continue; }
+                if (!needed && r < 0.3f) continue;                       // nobody here buys it
+                parts.Add($"{Simulation.Economy.Goods.Name[g]} {p:0.#} d ({Times(r)})");
+            }
+            return string.Join(" · ", parts);
+        }
+
         public string Describe(in MapSettlement m)
         {
             if (Sim == null || m.Id < 0 || m.Id >= Sim.St.Count) return $"<b>{m.Name}</b>";
@@ -257,6 +283,10 @@ namespace Simulation.Map
             if (lacking.Count > 0) sb.Append("\n<color=#e0a060>Short of " + string.Join(", ", lacking) + "</color>");
             if ((st.Inst[s] & Inst.Market) != 0 && s < Sim.TradeValue.Length && Sim.TradeValue[s] > 50f)
                 sb.Append($"\nTrade: {Sim.TradeValue[s]:N0} d of goods a year · {Sim.TradeJobsOf[s]:0} households live by trade and export work");
+            {
+                int mk = Sim.MarketFor(s);
+                if (mk >= 0) sb.Append(mk == s ? "\nPrices here: " : $"\nPrices at {st.Name[mk]}: ").Append(PriceLine(mk));
+            }
             if (st.Dis[s] != Disease.None)
                 sb.Append($"\n<color=#e07050>{char.ToUpperInvariant(SettlementSim.DiseaseWord(st.Dis[s])[0])}{SettlementSim.DiseaseWord(st.Dis[s]).Substring(1)} is raging here</color>");
             var built = new List<string>();

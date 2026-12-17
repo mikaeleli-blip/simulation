@@ -40,6 +40,8 @@ namespace Simulation.Settlements
         // markets and towns (settlements.md §5)
         public int[] MarketOf;                   // the market this place attends (itself if it holds one), −1 none
         public float[] Centrality, Hinterland, JobSlots, NonFarmHh, Openings, JobOpenings, ImportShare;
+        public float[] GrainPrice;               // market grain price as a multiple of the usual (1 = 0.3 d/kg), monthly
+        public short[] DearYear;                 // last year grain was dear enough here to make the chronicle
         public float[] ImportKgYear, SoldKgYear, EatenKgYear, MigrantsInYear;
         public short[] MarketYears; public byte[] MarketLowYears, UpStreak, DownStreak;
         public bool[] FoodShortfall;
@@ -70,7 +72,7 @@ namespace Simulation.Settlements
             Array.Resize(ref HungerBits, cap); Array.Resize(ref LowFoodYears, cap); Array.Resize(ref TierYears, cap); Array.Resize(ref Harvests, cap);
             Array.Resize(ref Peak, cap);
             Array.Resize(ref MarketOf, cap); Array.Resize(ref Centrality, cap); Array.Resize(ref Hinterland, cap); Array.Resize(ref JobSlots, cap);
-            Array.Resize(ref NonFarmHh, cap); Array.Resize(ref Openings, cap); Array.Resize(ref JobOpenings, cap); Array.Resize(ref ImportShare, cap);
+            Array.Resize(ref NonFarmHh, cap); Array.Resize(ref Openings, cap); Array.Resize(ref JobOpenings, cap); Array.Resize(ref ImportShare, cap); Array.Resize(ref GrainPrice, cap); Array.Resize(ref DearYear, cap);
             Array.Resize(ref ImportKgYear, cap); Array.Resize(ref SoldKgYear, cap); Array.Resize(ref EatenKgYear, cap); Array.Resize(ref MigrantsInYear, cap);
             Array.Resize(ref MarketYears, cap); Array.Resize(ref MarketLowYears, cap); Array.Resize(ref UpStreak, cap); Array.Resize(ref DownStreak, cap);
             Array.Resize(ref FoodShortfall, cap);
@@ -93,7 +95,7 @@ namespace Simulation.Settlements
             Flags[s] = SFlags.None; Inst[s] = Settlements.Inst.None; EndedYear[s] = 0; Soil[s] = 1f; Ration[s] = 1f;
             ReviewDoy[s] = -1; LastYieldRatio[s] = 1f; OwnFoodShare[s] = 1f; Name[s] = "";
             HungerBits[s] = 0; LowFoodYears[s] = 0; TierYears[s] = 0; Harvests[s] = 0; Peak[s] = 0;
-            MarketOf[s] = -1; Centrality[s] = Hinterland[s] = JobSlots[s] = NonFarmHh[s] = Openings[s] = JobOpenings[s] = ImportShare[s] = 0;
+            MarketOf[s] = -1; Centrality[s] = Hinterland[s] = JobSlots[s] = NonFarmHh[s] = Openings[s] = JobOpenings[s] = ImportShare[s] = 0; GrainPrice[s] = 1f; DearYear[s] = 0;
             ImportKgYear[s] = SoldKgYear[s] = EatenKgYear[s] = MigrantsInYear[s] = 0;
             MarketYears[s] = 0; MarketLowYears[s] = 0; UpStreak[s] = 0; DownStreak[s] = 0; FoodShortfall[s] = false;
             Clan[s] = ClanKind.None; HerdSU[s] = HerdCond[s] = HomeX[s] = HomeZ[s] = RangeKm[s] = 0; PoorYears[s] = 0;

@@ -15,13 +15,41 @@ namespace Simulation.Economy
         /// <summary>Value of one unit in pennies (a unit ≈ one household's yearly need where there is one).</summary>
         public static readonly float[] Value = { 5f, 6f, 21f, 5f, 60f, 6f, 100f, 60f, 20f, 240f, 9000f, 4000f, 600f };
         /// <summary>How far a unit is worth carrying overland (km); by water six times as far (settlements.md §6.2).</summary>
-        public static readonly float[] RangeKm = { 300f, 600f, 40f, 30f, 1500f, 250f, 1500f, 3000f, 800f, 5000f, 8000f, 8000f, 1000f };
+        public static readonly float[] RangeKm = { 600f, 600f, 40f, 30f, 1500f, 250f, 1500f, 3000f, 800f, 5000f, 8000f, 8000f, 1000f };
         /// <summary>Need per household a year (everyone) and per non-farming household (burghers' extra basket).</summary>
         public static readonly float[] NeedHh = { 1f, 1f, 1f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f };
         public static readonly float[] NeedBurgher = { 0f, 0.5f, 0f, 0f, 0.5f, 0.6f, 0.05f, 0.1f, 0.5f, 0.03f, 0.0005f, 0.001f, 0.01f };
         /// <summary>Units a household with full access makes a year when it works the resource part-time.</summary>
-        public static readonly float[] MakePerHh = { 4f, 3f, 3f, 0f, 1.6f, 2f, 0.15f, 0.3f, 1.5f, 0.05f, 0f, 0f, 0f };
+        public static readonly float[] MakePerHh = { 6f, 3f, 3f, 0f, 1.6f, 2f, 0.15f, 0.3f, 1.5f, 0.05f, 0f, 0f, 0f };
         public static bool Luxury(int g) => NeedHh[g] == 0f;
+
+        // ---- supply and demand (trade.md "Prices")
+        /// <summary>Price elasticity of demand: how much less people buy when it is dear (salt hardly, wine a lot).</summary>
+        public static readonly float[] Ed = { 0.3f, 0.4f, 0.5f, 0.7f, 0.6f, 0.8f, 1.0f, 1.2f, 1.2f, 1.0f, 0.8f, 0.8f, 1.0f };
+        /// <summary>Price elasticity of supply: how much more is made the next year when it is dear (0: a finite lode).</summary>
+        public static readonly float[] Es = { 0.6f, 0.5f, 0.8f, 0.8f, 0.6f, 0.6f, 0.3f, 0.5f, 0.4f, 0.3f, 0f, 0f, 0.3f };
+        /// <summary>Share of a market's stock lost a year: fish rot, wine sours, horses age; salt, iron and silver keep.</summary>
+        public static readonly float[] Decay = { 0.05f, 0.03f, 0.1f, 0f, 0.1f, 0.5f, 0.15f, 0.15f, 0.3f, 0f, 0f, 0f, 0.03f };
+        /// <summary>Price bounds as a multiple of Value: a glut cannot push it below a quarter, a famine of it above six times.</summary>
+        public const float PriceLo = 0.25f, PriceHi = 6f;
+        /// <summary>Merchants hold a quarter-year's sales in store; they carry goods only for a tenth over cost and carriage.</summary>
+        public const float StockShare = 0.25f, Margin = 1.1f;
+
+        /// <summary>The price at which what is on hand (a) clears against what people would buy at the usual price (d).</summary>
+        public static float ClearingPrice(int g, float d, float a)
+        {
+            if (d <= 0f) return Value[g] * PriceLo;
+            if (a <= 0f) return Value[g] * PriceHi;
+            float r = (float)Math.Pow((1f + StockShare) * d / a, 1.0 / Ed[g]);
+            return Value[g] * Math.Max(PriceLo, Math.Min(PriceHi, r));
+        }
+
+        // ---- grain (bread corn), priced monthly at each market
+        /// <summary>Usual price of grain, d per kg (resources.md: wheat 0.34, barley 0.31, rye 0.29).</summary>
+        public const float GrainD = 0.3f;
+        /// <summary>Gregory King's law for grain: demand elasticity 0.3 plus farmers' sales 0.1 → price ∝ (wanted / offered)^2.5,
+        /// so a tenth short is ~+30 %, a third short ~×2.7, half short ~×5.7.</summary>
+        public const float GrainEd = 0.3f, GrainEs = 0.1f, GrainLo = 0.5f, GrainHi = 8f;
     }
 
     /// <summary>A rare fantasy deposit (resources.md §3): finite metal that causes rushes.</summary>
@@ -95,14 +123,17 @@ namespace Simulation.Economy
 
                 // salt: sun-dried pans on warm, dry coasts; boiled brine on cool coasts; salt flats; rare brine springs / rock salt
                 float solar = coast * Smooth(12f, 19f, tMean) * (1f - Smooth(0.6f, 1.4f, arid));
-                float boiled = coast * 0.35f;
+                float boiled = coast * 0.5f;
                 float flats = b == Biome.Desert ? 0.5f * Noise(i, j, 6f, seed, 11) : 0f;
-                float springs = Noise(i, j, 9f, seed, 12) > 0.86f ? 0.9f : 0f;
+                float springs = Noise(i, j, 9f, seed, 12) > 0.80f ? 0.9f : 0f;   // brine springs and rock salt ("Hall" towns)
                 Set(Good.Salt, k, Math.Max(Math.Max(solar, boiled), Math.Max(flats, springs)));
-                // iron: rock ore in patches of hilly country; bog iron in wetland and northern forest
-                float ore = Smooth(150f, 700f, relief) * Smooth(0.62f, 0.8f, Noise(i, j, 7f, seed, 21));
-                float bog = (b == Biome.Wetland || b == Biome.BorealForest) ? 0.45f * Smooth(0.5f, 0.7f, Noise(i, j, 5f, seed, 22)) : 0f;
-                Set(Good.Iron, k, Math.Max(ore, bog));
+                // iron: rock ore in patches of hilly country; bog iron in wetland and northern forest; ironstone in patches of
+                // lowland (most medieval iron came from small local bloomeries on bog ore and ironstone)
+                float ore = Smooth(100f, 600f, relief) * Smooth(0.55f, 0.75f, Noise(i, j, 7f, seed, 21));
+                float bog = (b == Biome.Wetland || b == Biome.BorealForest) ? 0.5f * Smooth(0.45f, 0.65f, Noise(i, j, 5f, seed, 22)) : 0f;
+                bool lowland = b == Biome.TemperateForest || b == Biome.Grassland || b == Biome.Steppe || b == Biome.Mediterranean || b == Biome.TemperateRainforest;
+                float stoneOre = lowland ? 0.4f * Smooth(0.55f, 0.72f, Noise(i, j, 6f, seed, 23)) : 0f;
+                Set(Good.Iron, k, Math.Max(ore, Math.Max(bog, stoneOre)));
                 // timber and stone
                 float wood = forest ? 1f : b switch { Biome.Mediterranean => 0.45f, Biome.Savanna => 0.3f, Biome.Wetland => 0.4f, Biome.Grassland => 0.15f, Biome.Alpine => 0.2f, _ => 0.05f };
                 Set(Good.Timber, k, wood);

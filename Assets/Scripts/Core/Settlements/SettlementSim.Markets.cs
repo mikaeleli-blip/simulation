@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Simulation.Economy;
 
 namespace Simulation.Settlements
 {
@@ -18,6 +19,7 @@ namespace Simulation.Settlements
         const float Friction = 0.7f;                             // currency.md ExchangeFriction: barter (no coin yet)
         const float SellShare = 0.5f;
         public int FirstTownYear { get; private set; }
+        float grainIdx, grainW;                                  // this year's grain price, weighted by townsfolk
 
         bool HasMarket(int s) => (St.Inst[s] & Inst.Market) != 0;
 
@@ -134,8 +136,13 @@ namespace Simulation.Settlements
         // ------------------------------------------------------------------ monthly market exchange (settlements.md §5.3)
 
         /// <summary>
-        /// A market place's non-farmers buy their month's grain, and the place tops up a shortfall, from the surplus
-        /// that attending villages bring (SurplusAllowed × SellShare × ExchangeFriction).
+        /// The monthly grain market (supply and demand). The townsfolk want their month's grain (and a top-up when the
+        /// place's own store is short); the attending villages offer what they can spare (SurplusAllowed × SellShare ×
+        /// ExchangeFriction, less what is lost on the road). The price settles where the two meet: when more is wanted
+        /// than offered it rises — fewer buy, and farmers sell a little more of their store — and when grain is plentiful
+        /// it falls and farmers keep it back. With Gregory King's elasticities a tenth short raises it ~30 %, half short
+        /// ~×5.7. The price moves 40 % of the way to that level each month, so it climbs through a hungry spring and
+        /// drops after the harvest. What is bought at that price is what the townsfolk eat.
         /// </summary>
         void MarketBuy(int s, int doy, float needMonth, float other)
         {
@@ -143,30 +150,56 @@ namespace Simulation.Settlements
             float want = St.NonFarmHh[s] / hh * Math.Max(0f, needMonth - other);
             float cover = Pop.NeedKgDay[s] * (DaysToHarvest(s, doy) + 60) - St.FoodKg[s];
             if (cover > 0f) want += 0.25f * cover;
-            if (want <= 1f) { St.FoodShortfall[s] = false; return; }
             // its own villages sell here first; a big town also draws on other markets' villages further out
             Index.Within(St, St.X[s], St.Z[s], SupplyKm(s), near);
-            float offered = 0f;
+            float offered = 0f, most = 0f;
             foreach (int j in near)
             {
                 if (j == s || St.Tier[j] >= Tier.Town) continue;
-                float share = St.MarketOf[j] == s ? SellShare : SellShare * 0.5f;
-                offered += SurplusAllowed(j, doy) * share * Friction * Delivered(s, j);
+                float spare = SurplusAllowed(j, doy) * Friction * Delivered(s, j);
+                offered += spare * (St.MarketOf[j] == s ? SellShare : SellShare * 0.5f);
+                most += spare * 0.9f;
             }
-            float bought = Math.Min(want, offered);
+            // the price where wanted meets offered: the villages' spare stock (above their own needs to two months past
+            // the harvest) against what the townsfolk need over the same stretch; then 40 % of the way there this month
+            float horizon = (DaysToHarvest(s, doy) + 60) / 30.4f;
+            float wantH = St.NonFarmHh[s] / hh * Math.Max(0f, needMonth - other) * horizon + Math.Max(0f, cover);
+            float target;
+            if (wantH <= 1f && offered <= 1f) target = 1f;
+            else if (offered <= 1f) target = Goods.GrainHi;
+            else target = Math.Max(Goods.GrainLo, Math.Min(Goods.GrainHi, (float)Math.Pow(Math.Max(wantH, 1f) / offered, 1.0 / (Goods.GrainEd + Goods.GrainEs))));
+            float p0 = St.GrainPrice[s] > 0f ? St.GrainPrice[s] : 1f;
+            float r = St.GrainPrice[s] = p0 + 0.4f * (target - p0);
+            grainIdx += r * St.NonFarmHh[s]; grainW += St.NonFarmHh[s];
+            if (want <= 1f) { St.FoodShortfall[s] = false; return; }
+            // at that price: townsfolk buy less when dear; farmers sell more when dear and hold back when cheap
+            float demand = want * (float)Math.Pow(r, -Goods.GrainEd);
+            float supply = Math.Min(most, offered * (float)Math.Pow(r, r >= 1f ? Goods.GrainEs : 1.0));
+            float bought = Math.Min(demand, supply);
             if (bought > 0f)
             {
-                float k = bought / offered;
+                float k = bought / offered, got = 0f;
                 foreach (int j in near)
                 {
                     if (j == s || St.Tier[j] >= Tier.Town) continue;
-                    float share = St.MarketOf[j] == s ? SellShare : SellShare * 0.5f;
-                    float t = SurplusAllowed(j, doy) * share * Friction * k;   // leaves the village; part is lost on the road
+                    float share = Math.Min(0.9f, (St.MarketOf[j] == s ? SellShare : SellShare * 0.5f) * k);
+                    float t = SurplusAllowed(j, doy) * Friction * share;   // leaves the village; part is lost on the road
                     St.FoodKg[j] -= t; St.SoldKgYear[j] += t;
+                    got += t * Delivered(s, j);
                 }
+                bought = got;
                 St.FoodKg[s] += bought; St.ImportKgYear[s] += bought;
             }
             St.FoodShortfall[s] = bought < 0.8f * want;
+            if (r >= 3f && St.Tier[s] >= Tier.Town && Pop.Pop[s] >= 500f)
+            {
+                int year = YearOf(Day);
+                if (year - St.DearYear[s] >= 10)
+                {
+                    St.DearYear[s] = (short)Math.Min(short.MaxValue, year);
+                    Log(year, $"Bread is dear in {St.Name[s]}: grain at {r:0.#} times the usual price", s, 2);
+                }
+            }
         }
 
         // ------------------------------------------------------------------ migration (population.md §9)

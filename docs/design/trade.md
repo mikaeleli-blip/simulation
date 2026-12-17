@@ -1,15 +1,15 @@
-# Resources, long-distance trade and roads (first slice, Dec 2026)
+# Resources, prices, long-distance trade and roads (first slice, Dec 2026)
 
 Owner's direction: resources sit where they occur, what a village, town or city can reach must matter, trade needs
-roads, and the settlements build those roads among themselves. This is the first working version; prices, real goods
-stocks and craft recipes from `resources.md` come with the economy milestone.
+roads, and the settlements build those roads among themselves; then: prices that rise and fall with supply and
+demand. This is the first working version; craft recipes and money (`currency.md`) come later in the economy milestone.
 
 ## Where resources are (`Core/Economy/ResourceMap.cs`, 16 km grid)
 
 | Good | Where | Need (per household a year) | Carried overland (water ×6) |
 |---|---|---|---|
-| salt | warm dry coasts (sun-dried pans), cool coasts (boiled), salt flats, rare brine springs / rock salt | 1 unit (≈ 35 kg) | 300 km |
-| iron | ore bodies in patches of hilly country; bog iron in wetland and northern forest | 1 (tools, plough irons) | 600 km |
+| salt | warm dry coasts (sun-dried pans), cool coasts (boiled), salt flats, brine springs / rock salt in patches inland | 1 unit (≈ 35 kg) | 600 km |
+| iron | ore bodies in patches of hilly country; bog iron in wetland and northern forest; ironstone in patches of lowland | 1 (tools, plough irons) | 600 km |
 | timber | forests (less in scrub, savanna, grassland) | 1 (firewood, repairs) | 40 km |
 | stone | hills and mountains; field stone everywhere a little | building only | 30 km |
 | cloth (wool) | open grazing land | 1 (+0.5 per non-farming household) | 1,500 km |
@@ -18,8 +18,9 @@ stocks and craft recipes from `resources.md` come with the economy milestone.
 | mithril, adamantine, ironwood | 3–8 and 5–10 finite deposits in the highest ranges / mountain belts; old-growth rain and subtropical forest | rich towns | worldwide |
 
 A place reaches everything within a day's walk (22 km). A household with full access makes a few units a year
-part-time (salt 4, iron 3, timber 3, cloth 1.6, …). A market pools what its villages make and need; a village with
-no market within half a day trades through the nearest market within ~3 days (pedlars).
+part-time (salt 6, iron 3, timber 3, cloth 1.6, …), more when the good sells dear (see Prices). A market pools what its
+villages make and need; a village with no market within half a day trades through the nearest market within ~5 days
+(pedlars).
 
 ## What access does
 
@@ -32,16 +33,60 @@ no market within half a day trades through the nearest market within ~3 days (pe
 - **Rushes:** a settlement within 30 km of a mithril or adamantine deposit mines it (finite), sells it to rich towns
   and the find goes in the chronicle.
 
+## Prices: supply and demand
+
+Prices are reckoned in pennies (d) of silver as a yardstick (there is no money in the simulation yet; `currency.md`
+will later make the money stock part of the price level). Every market has its own prices.
+
+**Grain, monthly** (`SettlementSim.Markets.cs` `MarketBuy`). Supply is what the attending villages can spare — their
+store above their own needs to two months past the next harvest — of which they bring half (a quarter from other
+markets' villages that a big town also draws on), less what is lost on the road. Demand is what the market's
+non-farming households need over the same stretch, plus a top-up when the place's own store is short. The price
+clears the two with Gregory King's elasticities (demand 0.3, farmers' sales 0.1): price ∝ (wanted ÷ offered)^2.5, so a
+tenth short is ~+30 %, a third short ~×2.7, half short ~×5.7; bounds ×0.5–×8 of the usual 0.3 d a kg. The price moves
+40 % of the way to that level each month, so it climbs through a hungry spring and falls after a good harvest. At the
+price, townsfolk buy less (×price^−0.3) and farmers sell a little more of their store (×price^0.1; below the usual
+price they hold back, ×price). What is bought is what the townsfolk eat: dear bread means hunger in town even where
+grain exists. Grain at 3× or more in a town makes the chronicle ("Bread is dear in …"), at most once a decade per town.
+
+**Goods, yearly** (`SettlementSim.Trade.cs` `TradeYear`). Each market has on hand this year's making plus what its
+merchants kept from last year. The clearing price for good g is
+
+  price = usual × ((1 + ¼) × need ÷ on hand)^(1 ÷ Ed)  (bounds ×0.25–×6; ×0.25 where nobody buys it)
+
+— the ¼ is the quarter-year's stock merchants like to hold. Demand elasticity Ed: salt 0.3, iron 0.4, timber 0.5,
+stone 0.7, cloth 0.6, fish 0.8, horses 1.0, furs 1.2, wine 1.2, silver 1.0, mithril and adamantine 0.8, ironwood 1.0.
+
+- **Merchants** carry goods from cheap markets to dear ones (cheapest delivered source first) while the dear price
+  still beats the cheap one plus carriage plus a tenth: each load is sized (bisection) so that afterwards the dear
+  price ≈ cheap price ÷ share arriving × 1.1. Buying raises the price at the source, selling lowers it at the
+  destination. The share arriving is half at the good's range and a quarter at twice it (exp(−0.69 × cost ÷ range));
+  past 3.6× the range under 8 % would arrive and nobody bothers. So the further from the salt pans, the dearer the salt.
+- **Demand response:** at the year's price people use need × (price ÷ usual)^−Ed, never more than is on hand. The
+  share of needs met (salt, iron, timber, cloth) drives the effects under *What access does*: dear salt means more
+  spoiled food even where salt can be bought.
+- **Stocks:** what is left is kept for next year, less decay (fish 50 %, wine 30 %, horses and furs 15 %, timber and
+  cloth 10 %, salt 5 %, iron 3 %, stone and metals 0), up to a year's need (or half a year's making).
+- **Supply response:** next year each village makes (price ÷ usual)^Es as much (0.3–2.5): Es salt 0.6, iron 0.5,
+  timber and stone 0.8, cloth and fish 0.6, furs 0.5, wine 0.4, horses, silver and ironwood 0.3, finite lodes 0.
+- **Stickiness:** the year's price is half last year's and half the new clearing price.
+
+So a shortage raises the price, which draws goods in from further away, cuts use, and makes more people take up the
+work the next year; a glut lowers it, sends goods out to dearer markets and makes fewer bother. Prices show when
+hovering a market or village (grain in d a kg; goods in d for a household's year of it; × the usual price, orange
+dear, green cheap; "none to be had" for a need nobody can supply).
+
 ## Trade (yearly)
 
-Network: every market place links by land to its 6 nearest markets within 250 km (cost = km × wagon terrain cost ×
-1.25 for winding × road factor), ports to ports within 800 km by sea (km ÷ 6 + 20), river ports within 250 km by
-river. Each market, in id order, finds the cheapest routes to all others (Dijkstra) and buys what its area lacks
-from the nearest markets with spare, up to each good's carrying range; carriage eats up to half the value at the
-edge of the range. The value moved is credited to both ends and to every stretch of the route.
+Network: every market place links by land to its 6 nearest markets within 250 km, and one with fewer than 2 of those
+keeps caravan routes to its 2 nearest within 600 km (cost = km × wagon terrain cost × 1.25 for winding × road
+factor); ports link to ports within 800 km by sea (km ÷ 6 + 20), river ports within 250 km by river. Each market, in
+id order, finds the cheapest routes to all others (Dijkstra) and the merchants trade as above. The value moved (at
+the source price) is credited to both ends and to every stretch of the route.
 
 Work from trade: a merchant or carter household per ~3,000 d handled a year at a market, and a making household
-(miners, salt boilers, weavers) per ~2,000 d exported. These become job slots, so trading and exporting towns grow.
+(miners, salt boilers, weavers) per ~2,000 d exported. These become job slots, so trading and exporting towns grow —
+and dear goods make more of both.
 
 ## Roads
 
@@ -58,10 +103,23 @@ Lanes are drawn only when villages show (camera under ~250 km); the market-to-ma
 
 ## First calibration (headless, 150 years)
 
-300 paths, 14 tracks and 3 roads, 79 sea and river lanes; the busiest market handles ~43,000 d a year with ~40
-households living by it. Unmet needs raise deaths slightly (crude death rate ~33–34 ‰ against ~31–32 ‰ before).
+Trade and roads (before prices): 300 paths, 14 tracks and 3 roads, 79 sea and river lanes; the busiest market handled
+~43,000 d a year with ~40 households living by it.
+
+With prices (Dec 17, 2026), Year 150, 682k people (unchanged), 114 markets, 20 towns:
+- Salt: the world now makes about what it needs (123k units against 124k) and uses 85 % of its need; median market
+  price ×2.1 of the usual (quarter of markets under ×1.3, a quarter over ×5 — the salt-poor inland heartlands until
+  the network reaches them). The demand-weighted salt price falls from ×3.0 in the first decades to ×2.3 by Year 150 as
+  markets multiply and link up.
+- Iron: median ×1.3, demand-weighted ×1.9–2.0; a few hill-less regions stay short.
+- Grain: the townsfolk-weighted price swings ×0.8–1.05 year to year; most farm-country markets sit at the ×0.5 floor
+  (land-rich villages hold big stores); towns in bad years reach ×3–8 and make the chronicle.
+- Cloth ×0.8 (a slight glut), timber ×0.6, fish and horses at the floor away from towns; wine, silver and furs ×6 in
+  towns far from where they are made.
+- Trade handled ~1.2 M d in Year 150; 260 paths, 71 tracks, 29 roads, 94 water lanes.
 
 ## Next
 
-Prices and real stocks (`resources.md` §7), craft recipes in towns (wool → cloth, ore → iron), transit trade at hubs,
-fairs drawing traders from further, starmetal falls, and travel times on the ruler using roads.
+Grain carried between markets (by water first), money and the price level (`currency.md`), craft recipes in towns
+(wool → cloth, ore → iron), transit trade at hubs, fairs drawing traders from further, starmetal falls, and travel
+times on the ruler using roads.

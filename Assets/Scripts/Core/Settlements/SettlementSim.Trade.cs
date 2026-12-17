@@ -34,6 +34,11 @@ namespace Simulation.Settlements
         float[] met = new float[0];                  // [s*G + g] share of needs met (needs goods)
         public float[] TradeValue = new float[0];    // d handled a year at a market (smoothed)
         public float[] TradeJobsOf = new float[0];   // households living by trade and export work at a market
+        public float[] Price = new float[0];         // [s*G + g] price at a market, d per unit (0: no market yet)
+        public float[] Stock = new float[0];         // [s*G + g] merchants' stock at a market carried into next year
+        public float[] OnHand = new float[0];        // [s*G + g] what the market had this year after trade (0: none to be had)
+        /// <summary>World totals for the last year, per good: made, needed at the usual price, used.</summary>
+        public readonly float[] WorldMade = new float[Goods.Count], WorldNeed = new float[Goods.Count], WorldUsed = new float[Goods.Count], WorldTraded = new float[Goods.Count];
         public readonly Dictionary<long, RoadLink> Roads = new Dictionary<long, RoadLink>();
         public int RoadVersion { get; private set; }
         float[] cellCost;                            // wagon terrain cost per weather cell (land), ∞ at sea
@@ -46,6 +51,25 @@ namespace Simulation.Settlements
             if (access.Length >= St.Capacity * G) return;
             Array.Resize(ref access, St.Capacity * G); Array.Resize(ref met, St.Capacity * G);
             Array.Resize(ref TradeValue, St.Capacity); Array.Resize(ref TradeJobsOf, St.Capacity);
+            Array.Resize(ref Price, St.Capacity * G); Array.Resize(ref Stock, St.Capacity * G); Array.Resize(ref OnHand, St.Capacity * G);
+        }
+
+        /// <summary>Price of a good at the market a place trades through (its own, the one it attends, or its pedlars'
+        /// market); 0 if it has none. In d per unit.</summary>
+        public float PriceAt(int s, Good g)
+        {
+            int m = MarketFor(s);
+            return m >= 0 && m * G + (int)g < Price.Length ? Price[m * G + (int)g] : 0f;
+        }
+
+        /// <summary>The market a place trades through: itself, the one it attends, or the one its pedlars reach (−1 none).</summary>
+        public int MarketFor(int s)
+        {
+            if (s < 0 || s >= St.Count) return -1;
+            if (HasMarket(s)) return s;
+            if (s < tradeNode.Length && tradeNode[s] >= 0 && tradeNode[s] < nodes.Count) return nodes[tradeNode[s]];
+            int m = St.MarketOf[s];
+            return m >= 0 && m < St.Count && HasMarket(m) ? m : -1;
         }
 
         void InitResources()
@@ -78,7 +102,7 @@ namespace Simulation.Settlements
         readonly List<int> nodes = new List<int>();
         int[] tradeNode = new int[0];
         int[] nodeOf = new int[0];
-        float[] supply, demand, surplus;            // [node*G + g]
+        float[] supply, demand;                     // [node*G + g] this year's making and needs at the usual price
         List<(int to, RoadLink link)>[] adj;
         float[] dist; int[] prev; RoadLink[] prevLink;
         readonly List<int> visitOrder = new List<int>();
@@ -125,25 +149,27 @@ namespace Simulation.Settlements
             int n = nodes.Count;
             if (adj == null || adj.Length < n) adj = new List<(int, RoadLink)>[Math.Max(n, 16) * 2];
             for (int i = 0; i < n; i++) { if (adj[i] == null) adj[i] = new List<(int, RoadLink)>(); else adj[i].Clear(); }
-            // land: paths to the 6 nearest markets within 250 km (while markets are few they are far apart)
-            Span<int> best = stackalloc int[6]; Span<float> bd = stackalloc float[6];
+            // land: paths to the 6 nearest markets within 250 km; a market with fewer than 2 of those also keeps a caravan
+            // route to its 2 nearest within 600 km, so lone market regions are not cut off from salt and iron
+            var near6 = new List<(float d, int b)>();
             for (int i = 0; i < n; i++)
             {
-                int a = nodes[i]; int cnt = 0;
+                int a = nodes[i];
+                near6.Clear();
                 foreach (int b in nodes)
                 {
-                    if (b == a || Math.Abs(St.X[b] - St.X[a]) > 250f || Math.Abs(St.Z[b] - St.Z[a]) > 250f) continue;
-                    if (Dist(a, b) > 250f) continue;
+                    if (b == a || Math.Abs(St.X[b] - St.X[a]) > 600f || Math.Abs(St.Z[b] - St.Z[a]) > 600f) continue;
                     float d = Dist(a, b);
-                    if (cnt < 6) { best[cnt] = b; bd[cnt] = d; cnt++; continue; }
-                    int w = 0; for (int q = 1; q < 6; q++) if (bd[q] > bd[w]) w = q;
-                    if (d < bd[w]) { best[w] = b; bd[w] = d; }
+                    if (d <= 600f) near6.Add((d, b));
                 }
-                for (int q = 0; q < cnt; q++)
+                near6.Sort((x, y) => x.d != y.d ? x.d.CompareTo(y.d) : x.b.CompareTo(y.b));
+                int close = 0; foreach (var c in near6) if (c.d <= 250f) close++;
+                int take = Math.Min(near6.Count, close >= 2 ? Math.Min(6, close) : Math.Max(close, 2));
+                for (int q = 0; q < take; q++)
                 {
-                    var l = Link(a, best[q], false);
+                    var l = Link(a, near6[q].b, false);
                     if (l == null) continue;
-                    AddEdge(nodeOf[a], nodeOf[best[q]], l);
+                    AddEdge(nodeOf[a], nodeOf[near6[q].b], l);
                 }
             }
             // sea lanes between ports within 800 km, river lanes between river ports within 250 km
@@ -215,7 +241,18 @@ namespace Simulation.Settlements
                 }
                 return 0f;
             }
-            return hh * a * Goods.MakePerHh[g];
+            return hh * a * Goods.MakePerHh[g] * Effort(s, g);
+        }
+
+        /// <summary>Supply response: when a good sold dear at the place's market last year more households take up the
+        /// work this year, and fewer when it was cheap — (price / usual)^Es, 0.3–2.5.</summary>
+        float Effort(int s, int g)
+        {
+            int i = s < tradeNode.Length ? tradeNode[s] : -1;
+            if (i < 0 || Goods.Es[g] <= 0f) return 1f;
+            float p = Price[nodes[i] * G + g];
+            if (p <= 0f) return 1f;
+            return Math.Max(0.3f, Math.Min(2.5f, (float)Math.Pow(p / Goods.Value[g], Goods.Es[g])));
         }
 
         float Need(int s, int g) => Pop.Households[s] * Goods.NeedHh[g] + St.NonFarmHh[s] * Goods.NeedBurgher[g];
@@ -231,7 +268,7 @@ namespace Simulation.Settlements
             for (int s = 0; s < St.Count; s++)
                 if (St.Alive[s] && St.Clan[s] == ClanKind.None && HasMarket(s)) { nodeOf[s] = nodes.Count; nodes.Add(s); }
             int n = nodes.Count;
-            supply = new float[n * G]; demand = new float[n * G]; surplus = new float[n * G];
+            supply = new float[n * G]; demand = new float[n * G];
             if (tradeNode.Length < St.Count) tradeNode = new int[St.Capacity];
             for (int s = 0; s < St.Count; s++)
             {
@@ -241,8 +278,9 @@ namespace Simulation.Settlements
                 int node = m >= 0 && m < St.Count && nodeOf[m] >= 0 ? nodeOf[m] : -1;
                 if (node < 0)
                 {
-                    // no market within half a day: pedlars link it to the nearest market within ~3 days
-                    float bd2 = 60f * 60f;
+                    // no market within half a day: pedlars link it to the nearest market within ~5 days (they carry the
+                    // salt, iron and wool of out-of-the-way places to market and bring back what those places lack)
+                    float bd2 = 120f * 120f;
                     for (int i = 0; i < n; i++)
                     {
                         int q = nodes[i]; float dx = St.X[q] - St.X[s], dz = St.Z[q] - St.Z[s], d2 = dx * dx + dz * dz;
@@ -257,43 +295,92 @@ namespace Simulation.Settlements
                     else if (Goods.NeedHh[g] > 0f) met[s * G + g] = d > 0f ? Math.Min(1f, p / d) : 1f;   // on its own
                 }
             }
-            var have = new float[n * G];
-            for (int i = 0; i < n * G; i++) { have[i] = Math.Min(supply[i], demand[i]); surplus[i] = Math.Max(0f, supply[i] - demand[i]); }
+            // ---- what each market has on hand: this year's making plus last year's stock, and the price that would clear it
+            var have = new float[n * G]; var price = new float[n * G];
+            for (int i = 0; i < n; i++)
+                for (int g = 0; g < G; g++)
+                {
+                    int k = i * G + g;
+                    have[k] = supply[k] + Stock[nodes[i] * G + g];
+                    price[k] = Goods.ClearingPrice(g, demand[k], have[k]);
+                }
             var tradeVal = new float[n]; var exportVal = new float[n];
             foreach (var l in Roads.Values) l.YearTraffic = 0f;
 
-            // ---- long-distance trade: each market in id order buys what it lacks from the nearest spare
+            // ---- merchants: buy where it is cheap and carry it where it is dear, while the dear price still beats the
+            // cheap one plus carriage (half the goods' worth lost at the good's range, three quarters at twice it) and a tenth
             BuildGraph();
+            Array.Clear(WorldTraded, 0, G);
+            var cands = new List<(float cost, int e, float keep)>();
             for (int i = 0; i < n; i++)
             {
-                bool lacks = false;
-                for (int g = 0; g < G; g++) if (demand[i * G + g] - have[i * G + g] > 0.5f) { lacks = true; break; }
-                if (!lacks) continue;
+                bool dear = false;
+                for (int g = 0; g < G; g++) if (demand[i * G + g] > 0f && price[i * G + g] > Goods.Value[g] * 0.8f) { dear = true; break; }
+                if (!dear) continue;
                 Dijkstra(i, 3000f);
                 for (int g = 0; g < G; g++)
                 {
-                    float want = demand[i * G + g] - have[i * G + g];
-                    if (want <= 0.5f) continue;
+                    int ki = i * G + g;
+                    if (demand[ki] <= 0f) continue;
                     float range = Goods.RangeKm[g];
+                    cands.Clear();
                     foreach (int e in visitOrder)
                     {
-                        if (want <= 0.5f) break;
                         if (e == i) continue;
                         float c = dist[e];
-                        if (c > range) break;
-                        float spare = surplus[e * G + g];
-                        if (spare <= 0.5f) continue;
-                        float take = Math.Min(want / (1f - 0.5f * c / range), spare);
-                        float arrives = take * (1f - 0.5f * c / range);       // carriage eats into the value
-                        surplus[e * G + g] -= take; have[i * G + g] += arrives; want -= arrives;
-                        float v = take * Goods.Value[g];
-                        tradeVal[i] += v; tradeVal[e] += v; exportVal[e] += v;
+                        if (c > 3.6f * range) break;                      // under 8 % would arrive
+                        int ke = e * G + g;
+                        if (have[ke] <= 0.5f) continue;
+                        float keep = (float)Math.Exp(-0.693f * c / range);  // share that arrives: half at the good's range
+                        cands.Add((price[ke] / keep * Goods.Margin, e, keep));
+                    }
+                    cands.Sort((x, y) => x.cost.CompareTo(y.cost));
+                    foreach (var (_, e, keep) in cands)
+                    {
+                        int ke = e * G + g;
+                        if (price[ki] <= price[ke] / keep * Goods.Margin) break;   // no gain left (cheapest first)
+                        float q = Carry(g, demand[ki], have[ki], demand[ke], have[ke], keep);
+                        if (q <= 0.01f) continue;
+                        have[ke] -= q; have[ki] += q * keep;
+                        price[ke] = Goods.ClearingPrice(g, demand[ke], have[ke]);
+                        price[ki] = Goods.ClearingPrice(g, demand[ki], have[ki]);
+                        float v = q * price[ke];
+                        WorldTraded[g] += v;
+                        tradeVal[i] += v * Goods.Margin; tradeVal[e] += v; exportVal[e] += v;
                         for (int u = e; prev[u] >= 0; u = prev[u]) prevLink[u].YearTraffic += v;
                     }
                 }
             }
 
-            // ---- needs met, jobs, roads
+            // ---- the year's prices (half way from last year's), what people use at them, and what is left in store
+            float saltW = 0f, saltP = 0f, ironW = 0f, ironP = 0f, clothW = 0f, clothP = 0f, total = 0f;
+            var use = new float[n * G];
+            Array.Clear(WorldMade, 0, G); Array.Clear(WorldNeed, 0, G); Array.Clear(WorldUsed, 0, G);
+            for (int i = 0; i < n; i++)
+            {
+                int m = nodes[i];
+                for (int g = 0; g < G; g++)
+                {
+                    int k = i * G + g, km = m * G + g;
+                    float clear = Goods.ClearingPrice(g, demand[k], have[k]);
+                    float p = Price[km] > 0f ? 0.5f * (Price[km] + clear) : clear;
+                    Price[km] = p;
+                    // demand falls as the price rises (Ed); with less on hand than people would buy, they go short
+                    float q = Math.Min(have[k], demand[k] * (float)Math.Pow(p / Goods.Value[g], -Goods.Ed[g]));
+                    use[k] = q; OnHand[km] = have[k];
+                    WorldMade[g] += supply[k]; WorldNeed[g] += demand[k]; WorldUsed[g] += q;
+                    float cap = Math.Max(demand[k], 0.5f * supply[k]);
+                    Stock[km] = Math.Min(cap, (have[k] - q) * (1f - Goods.Decay[g]));
+                }
+                if (demand[i * G + (int)Good.Salt] > 0f) { saltW += demand[i * G]; saltP += Price[m * G] / Goods.Value[0] * demand[i * G]; }
+                int ki2 = i * G + (int)Good.Iron; if (demand[ki2] > 0f) { ironW += demand[ki2]; ironP += Price[m * G + (int)Good.Iron] / Goods.Value[(int)Good.Iron] * demand[ki2]; }
+                int kc = i * G + (int)Good.Cloth; if (demand[kc] > 0f) { clothW += demand[kc]; clothP += Price[m * G + (int)Good.Cloth] / Goods.Value[(int)Good.Cloth] * demand[kc]; }
+                total += tradeVal[i];
+            }
+            cur.SaltPrice = saltW > 0f ? saltP / saltW : 1f; cur.IronPrice = ironW > 0f ? ironP / ironW : 1f;
+            cur.ClothPrice = clothW > 0f ? clothP / clothW : 1f; cur.TradeD = total * 0.5f;
+
+            // ---- jobs, and needs met
             for (int i = 0; i < n; i++)
             {
                 int s = nodes[i];
@@ -307,10 +394,25 @@ namespace Simulation.Settlements
                 int i = tradeNode[s];
                 if (i < 0) continue;
                 for (int g = 0; g < G; g++)
-                    if (Goods.NeedHh[g] > 0f) met[s * G + g] = demand[i * G + g] > 0f ? Math.Min(1f, have[i * G + g] / demand[i * G + g]) : 1f;
+                    if (Goods.NeedHh[g] > 0f) met[s * G + g] = demand[i * G + g] > 0f ? Math.Min(1f, use[i * G + g] / demand[i * G + g]) : 1f;
             }
             RoadYear(year);
             UpdateLanes();
+        }
+
+        /// <summary>How much a merchant carries from a cheap market (de, ae) to a dear one (di, ai) when a share `keep`
+        /// arrives: enough that the dear price falls to the cheap price plus carriage and margin (bisection).</summary>
+        static float Carry(int g, float di, float ai, float de, float ae, float keep)
+        {
+            float lo = 0f, hi = 0.9f * ae;
+            float Gap(float q) => Goods.ClearingPrice(g, di, ai + q * keep) - Goods.ClearingPrice(g, de, ae - q) / keep * Goods.Margin;
+            if (Gap(hi) > 0f) return hi;
+            for (int it = 0; it < 22; it++)
+            {
+                float mid = 0.5f * (lo + hi);
+                if (Gap(mid) > 0f) lo = mid; else hi = mid;
+            }
+            return lo;
         }
 
         // ------------------------------------------------------------------ lanes
