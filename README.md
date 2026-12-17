@@ -8,6 +8,8 @@ This first milestone is **the world map**.
 
 - Design: [docs/DESIGN.md](docs/DESIGN.md)
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Build board (status of every system): [docs/agents/BOARD.md](docs/agents/BOARD.md)
+- AI agents (Claude, Codex) working here: [AGENTS.md](AGENTS.md); their shared log: [docs/agents/](docs/agents/)
 
 ## Open it
 Unity **6000.6.5f1** (URP 17.6). Open the folder in Unity Hub and press Play. On first open the project sets up URP
