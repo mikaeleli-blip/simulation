@@ -67,6 +67,16 @@ namespace Simulation.EditorTools
                     }
                 }
             }
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Map" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (AssetImporter.GetAtPath(path) is TextureImporter ti &&
+                    (ti.npotScale != TextureImporterNPOTScale.None || ti.maxTextureSize < 4096 || ti.sRGBTexture))
+                {
+                    Debug.Log("[Simulation] Re-importing " + path + " with map-icon settings.");
+                    ti.SaveAndReimport();
+                }
+            }
         }
 
         [MenuItem("Simulation/Open World Scene", priority = 0)]
@@ -150,6 +160,23 @@ namespace Simulation.EditorTools
     {
         void OnPreprocessTexture()
         {
+            if (assetPath.StartsWith("Assets/Resources/Map/"))
+            {
+                // map icon atlases: white RGB, coverage in alpha (Tools/scripts/make_icons.py)
+                var mi = (TextureImporter)assetImporter;
+                mi.textureType = TextureImporterType.Default;
+                mi.sRGBTexture = false;
+                mi.alphaSource = TextureImporterAlphaSource.FromInput;
+                mi.alphaIsTransparency = true;
+                mi.mipmapEnabled = true;
+                mi.wrapMode = TextureWrapMode.Clamp;
+                mi.filterMode = FilterMode.Trilinear;
+                mi.maxTextureSize = 4096;
+                mi.npotScale = TextureImporterNPOTScale.None;
+                mi.textureCompression = TextureImporterCompression.Uncompressed;
+                mi.isReadable = false;
+                return;
+            }
             if (!assetPath.StartsWith("Assets/Resources/World/")) return;
             var ti = (TextureImporter)assetImporter;
             string name = Path.GetFileNameWithoutExtension(assetPath).ToLowerInvariant();

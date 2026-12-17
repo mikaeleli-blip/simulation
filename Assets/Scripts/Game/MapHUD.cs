@@ -171,7 +171,7 @@ namespace Simulation.Map
         {
             var ws = WeatherSystem.Instance;
             int layerCount = WeatherSystem.OverlayNames.Length;
-            float extra = showSettings ? 130 * ui : showLayers ? (layerCount * 28 + 34) * ui : 0f;
+            float extra = showSettings ? 130 * ui : showLayers ? (layerCount * 28 + 86) * ui : 0f;
             var r = new Rect(Screen.width - 404 * ui, 6 * ui, 398 * ui, 40 * ui + extra);
             GUI.Box(r, GUIContent.none, panel); Panel(r);
             float x = r.x + 8 * ui, y = r.y + 7 * ui, bh = 26 * ui;
@@ -196,6 +196,12 @@ namespace Simulation.Map
                 }
                 GUI.enabled = true;
                 if (ws != null) ws.CloudsOn = GUI.Toggle(new Rect(x, y + 4 * ui, 300 * ui, 22 * ui), ws.CloudsOn, " Clouds and cloud shadows (C)", small);
+                var sl = SettlementLayer.Instance;
+                if (sl != null)
+                {
+                    sl.ShowIcons = GUI.Toggle(new Rect(x, y + 30 * ui, 300 * ui, 22 * ui), sl.ShowIcons, " Settlements", small);
+                    sl.ShowNames = GUI.Toggle(new Rect(x, y + 56 * ui, 300 * ui, 22 * ui), sl.ShowNames, " Settlement names (L)", small);
+                }
                 return;
             }
             if (!showSettings) return;
@@ -250,6 +256,7 @@ namespace Simulation.Map
             float lake = world.LakeDepthAt(x, z);
             float lat = world.LatitudeAt(z);
             var sb = new System.Text.StringBuilder();
+            if (SettlementLayer.Hovered is MapSettlement hs) sb.Append(SettlementLayer.Describe(hs)).Append('\n');
             sb.Append($"<b>{lat:0.0}°N</b>   {x:N0} km east, {z:N0} km north\n");
             if (hM < 0) sb.Append($"Sea, {-hM:N0} m deep\n");
             else if (lake > 0.5f) sb.Append($"Lake, surface {hM:N0} m, {lake:N0} m deep\n");
@@ -404,7 +411,8 @@ namespace Simulation.Map
                 "<b>Time</b>   Space pause · 1-5 speed (1 hour/s … 1 month/s)\n" +
                 "<b>Ruler</b>   M, then click two points: distance and travel time on foot, horse, courier, wagon, army\n" +
                 "<b>Weather layers</b>   O cycles (Shift+O back): temperature, rain vs normal, soil moisture, snow, crops, last harvest, grazing\n" +
-                "<b>Clouds</b>   C shows / hides clouds and their shadows\n\n" +
+                "<b>Clouds</b>   C shows / hides clouds and their shadows\n" +
+                "<b>Settlements</b>   icons by size and kind; L shows / hides names; hover one for details (for now a placeholder preview)\n\n" +
                 "The world is 8,192 × 4,096 km (1 km heightmap). Weather runs hour by hour: storms bring rain and snow, " +
                 "soils dry out between rains, and the grain in every field responds to drought, frost, heat and wet harvests. " +
                 "Hover anywhere to see the weather and the state of the fields.";
