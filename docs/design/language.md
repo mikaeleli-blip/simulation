@@ -366,6 +366,10 @@ decides when it is a language." On a request with `Origin = Split` or `InternalS
    distance) or 300 years after the split, whichever comes first — typically 150–300 years. The chronicle notes
    "the speech of the X is now its own tongue". Mutual intelligibility (`LanguageSimilarity`, §9) falls smoothly
    throughout, so `culture.md` assimilation sees the gradient, not the label.
+4. **Branches** (`culture.md` §3.4a, owner Dec 2026): a regional sub-culture's speech is a dialect that **stays a
+   dialect while contact holds** (no 300-year promotion; its own clock runs at ×0.5 while its contact links are
+   active, so regional dialects form a continuum that neighbours understand). It is promoted only if the branch
+   is promoted to a daughter people, or its distance passes 0.12 anyway.
 
 Shared roots remain **cognates** changed by regular rules, so related peoples' names sound related, while names
 coined after the split diverge further (each side coins from its own changed lexicon). After ~1,000–1,500 years

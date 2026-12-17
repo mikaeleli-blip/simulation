@@ -83,8 +83,13 @@ vocabulary and units they all use.
 - **Decided after the reviews (Dec 2026):** ~100–150 small peoples on day one (in ~40–60 families); **all dark
   customs allowed** — slavery, feud, castes, and the darkest (human sacrifice, head-taking, retainer burial, infant
   exposure), kept rare and tied to their causes, with a world setting to switch the darkest off; the **plague-like
-  pandemic is on** once long-distance trade exists (world setting to switch off). The other questions in
-  `review.md` §3 wait for the owner.
+  pandemic is on** once long-distance trade exists (world setting to switch off).
+- **All other questions answered (Dec 17, 2026)** — see `review.md` §3 and `currency.md` §14; most as recommended.
+  The owner's own answers: neighbouring regions of one people become **regional branches** that stay close (like
+  several duchy-peoples of one stock), and only groups that move far away and lose touch become very different
+  peoples; **gender roles per culture** (land tilts, history decides); **every kind of faith** can exist from
+  Year 1, pantheons the most common. Money: real coins with weight and purity, generated coin pictures, gold
+  coins late, no paper money, no fantasy metals as money.
 - Shared records (sketch; the docs refine): `Culture` (id, name, parents, birth year, hearth, traits, language id,
   main faith id, style seed), `Language` (id, parent, phonology, lexicon seed), `Faith` (id, parent, founder culture,
   tenets, holy sites). Each settlement/clan stores a main culture id and faith id plus at most one minority of each

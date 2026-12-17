@@ -79,7 +79,7 @@ Also read from `culture.md` (§8.1 there): parents and `FamilyId` (proto-faiths,
 
 | Facet | Options |
 |---|---|
-| **Divine nature** | Animist (spirits of places, beasts, sky), Ancestral (the lineage dead), Polytheist (a pantheon), Henotheist (one high god over lesser ones), Monotheist, Dualist (two opposed powers), Non-theist (an impersonal law or cycle) |
+| **Divine nature** | Animist (spirits of places, beasts, sky), Ancestral (the lineage dead), Polytheist (a pantheon), Henotheist (one high god over lesser ones), Monotheist, Pantheist (the world itself is divine), Dualist (two opposed powers), Non-theist (an impersonal law or cycle) |
 | **Pantheon** | 0–12 deities or spirit classes: 1–3 domains each (§2.2), form (human, beast, hybrid, element, abstract), gender, rank, temper (kind, stern, fickle, feared), relations (spouse, parent, twin, rival) |
 | **Moral concern** `Moralising` 0..1 | do the gods care about honesty, theft, oaths and charity, or only about offerings and taboos? |
 | **Cosmology** | creation motif (raised from water, shaped from a body, sung, hatched or split, climbed from below, made by a craftsman, fell from the sky, always was), world shape, end (none, renewal cycle, last battle, drying-out, drowning) |
@@ -117,7 +117,7 @@ As with Dwarf Fortress's "spheres", which list related and incompatible spheres 
 **affinities** (death + ancestors, rain + harvest) and **exclusions** (trickery never with justice in one god).
 **Pantheon structure follows society:** `Hierarchy` > 0.3 → a ranked court; < −0.3 → a company of equals or
 nameless spirits. Size by nature: animist 3–6 spirit classes; ancestral 1–3 founders + the lineage dead;
-polytheist 5–12; henotheist 1 + 2–6; monotheist 1 (+0–4 servants); dualist 2 (+0–4); non-theist 0.
+polytheist 5–12; henotheist 1 + 2–6; monotheist 1 (+0–4 servants); pantheist 0–3 personified aspects of the one world; dualist 2 (+0–4); non-theist 0.
 
 ### 2.3 Cosmology, afterlife and burial
 
@@ -168,9 +168,14 @@ renewal*; social — favour *household shrines*, *oracles*, *sacred kingship*, b
 ### 2.7 Coherence rules
 
 **Hard rules:**
-1. Year-1 folk faiths: nature ∈ {animist, ancestral, polytheist, henotheist}; clergy ∈ {none, elders, shamans,
-   hereditary}; oral; ethnic or accommodating; scope folk.
-2. Monotheist, dualist and non-theist faiths arise only by reform, prophecy or syncretism (§3.5, §3.7).
+1. Year-1 folk faiths (owner, Dec 2026: "all of them, pantheons more common"): nature drawn with weights
+   polytheist (a pantheon) 0.34, animist 0.18, ancestral 0.14, henotheist 0.14, monotheist 0.07, pantheist
+   (the world itself is divine) 0.05, dualist 0.05, non-theist 0.03 — each × the culture's pulls (`Moralising`,
+   `Piety`, `Hierarchy`, themes); clergy ∈ {none, elders, shamans, hereditary}; oral; ethnic or accommodating;
+   scope folk. A Year-1 monotheist folk faith is a people's one god of its own land and lineage, not a
+   universal creed.
+2. Every nature can also arise later by reform, prophecy or syncretism (§3.5, §3.7); universal monotheism and
+   non-theist schools still need a reform or a prophet.
 3. Written canon needs clergy in a Town and the *scribal tradition* custom (or a source faith with a canon);
    celibate orders need `Institution` ≥ 0.5; judgement afterlife needs `Moralising` ≥ 0.5; militant needs a
    proselytising or exclusive faith of a culture with `Martial` ≥ 0.3.
@@ -291,7 +296,7 @@ numbers. Before the first towns (Years 1–50) only village prophets are possibl
 
 **Nature at reform** (seeded): polytheist → henotheist 0.3 (`Moralising` ≥ 0.5); henotheist → monotheist 0.15
 (≥ 0.6); any → dualist 0.08 (war or epidemic); any → non-theist 0.12 (only in a Town; ×1.5 with scribes or
-scholars). Monotheism stays rare.
+scholars). Pantheons stay the most common kind of faith; monotheism is a real path but less common (owner, Dec 2026).
 
 **Outcome:** a new faith (`Kind = Revealed`, universal with p = 0.7), `Fervor` 0.9, entering its home settlement
 as the minority with 3–8 %. The prophet is a notable (`population.md` §13, role `Priest`); birthplace and tomb
@@ -484,7 +489,7 @@ Engine-free C# in `Assets/Scripts/Core/Religion`.
 namespace Simulation.Religion
 {
     public enum FaithKind : byte { Folk, Organised, Revealed, Sect, Syncretic }
-    public enum Nature : byte { Animist, Ancestral, Polytheist, Henotheist, Monotheist, Dualist, NonTheist }
+    public enum Nature : byte { Animist, Ancestral, Polytheist, Henotheist, Monotheist, Pantheist, Dualist, NonTheist }
     public enum Clergy : byte { None, Elders, Shamans, Hereditary, TemplePriests, Orders, Scholars }
     public enum Head : byte { None, LocalOnly, HighPriest, Council, Ruler, ProphetLine }
     public enum Outlook : byte { Ethnic, Accommodating, Proselytising, Militant }
@@ -690,7 +695,8 @@ key-numbers targets; the worked examples are hand-run illustrations, not code ou
    death; captives first), a motive for raids to take captives, outsiders' dread (relations penalty, hook for
    politics), and a legitimacy boost for priest-kings.
 2. **Miracles:** nothing supernatural happens; "the rain came after the rites" is chronicle colour only. Agreed?
-3. **Monotheism** is rare by design (needs a large, moralising faith and a reform). Keep it rare?
+3. **Monotheism — decided (owner, Dec 2026):** all kinds of faith can exist from Year 1 (monotheist, pantheist,
+   dualist, non-theist too), with pantheons the most common (§2.7).
 4. **Religious violence:** persecution and refugees on by default; holy wars only once politics exists. OK?
 5. **Prophets as characters:** a short life story in the chronicle for prophets and reformers?
 6. **Other peoples later:** may elves or dwarves share faiths with humans, or keep each people's faiths apart?

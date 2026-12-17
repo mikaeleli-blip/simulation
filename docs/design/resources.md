@@ -88,6 +88,7 @@ Rye, millet, rice and pulses are interpolated.
 | `horse` | 300 | 180 | work, pack, riding, steppe ponies; mules and donkeys folded in (draught horse 10–20 s, 13th c.) |
 | `warhorse` | 500 | 4,800 | trained destrier or courser (£10 for a high-grade riding horse; up to £80 for a warhorse, 13th c.) |
 | `sheep` | 30 | 14 | 1 s 5 d mid-14th c.; wool, milk, meat, folding manure |
+| `reindeer` | 100 | 24 | tundra and taiga herds (owner, Dec 2026): milk, meat, hides, sled and pack; grazes lichen (winter `Pasture` ×0.5 penalty instead of ×0.2), ~1.5 sheep-units; value a design estimate |
 | `goat` | 30 | 10 | milk, browse; Mediterranean, mountains, desert edges |
 | `pig` | 60 | 30 | 2–3 s in 1338; woodland pannage, scraps |
 | `poultry` | 1.5 | 1 | hens and geese (fowl 1 d, 1338); eggs folded in |
@@ -630,7 +631,7 @@ public sealed class Species                // per-people hook: breed tables may 
     public ushort BirthMonthMask; public float MilkLPerFemale, WoolKg, MeatKg, HideUnits, TallowKg;
     public float DraughtOxEq, PackKg, SnowDig, WaterDays;
     public ClimateReq KeepIn;              // review: where it can be kept (biome mask, min/max winter T, aridity):
-                                           // camels arid and dry steppe; reindeer (if added) tundra/boreal; others
+                                           // camels arid and dry steppe; reindeer tundra/boreal; others
                                            // per §2.3 notes. culture.md reads it as a feasibility gate (customs, taboos, themes)
 }
 
@@ -750,9 +751,10 @@ Nomad clan kit: the default herd for its type (§4.4), one tent per household, a
    per-culture customs (`culture.md` `FoodTaboos`), so some peoples eat horse and some never do.
 4. Add reindeer herders for the tundra, donkeys and mules as their own animals, or hopped beer as a late
    "invention"? Each is cheap to add. (`founding.md` §8.1 already places reindeer herders on the tundra; until
-   `reindeer` exists, tundra clans are hunter bands.)
+   `reindeer` exists, tundra clans are hunter bands.) → **Decided (owner, Dec 2026):** `reindeer` added now (§2
+   animals table); donkeys/mules and hopped beer later.
 5. Should silver coin be a resource (minted money) from the start, or only bullion until the economy milestone?
-   → Answered in `currency.md` (owner to confirm): coin is not a stockpile resource; metal in coin form is tracked
+   → **Decided (owner, Dec 2026)**, see `currency.md`: coin is not a stockpile resource; metal in coin form is tracked
    as money stock per settlement and market area, and `silver` stays bullion.
 
 ## 11. Sources

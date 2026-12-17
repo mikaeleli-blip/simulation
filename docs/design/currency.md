@@ -457,7 +457,7 @@ The money layer adds < 5 MB and well under 1 % CPU to the reviewed budget (`revi
 Assumptions: design numbers in §2.1, §4.1, §5.1, §5.3 (wear and loss), §7 and §9 are estimates to tune in a
 headless run once settlements and markets exist; the money stock per head is an order-of-magnitude yardstick.
 
-**Open questions for the owner** (recommended default in brackets):
+**Owner's questions — all decided as recommended (Dec 17, 2026):**
 
 1. **Depth:** real metal coins with weight, purity, debasement and exchange rates as designed, or a simpler
    abstract "money" per region? *(As designed: it is cheap and it is where identity and history come from.)*

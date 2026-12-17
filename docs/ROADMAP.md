@@ -20,7 +20,9 @@ Designed and reviewed (Dec 2026) in `docs/design/` — see `docs/design/review.m
 owner's open questions.
 - [x] Design: population, resources, villages/towns/cities, founding + nomadic clans
 - [x] Design: dynamic cultures, generated languages and names, faiths
-- [ ] Owner answers the open questions (`review.md` §3)
+- [x] Owner answers the open questions (`review.md` §3, `currency.md` §14)
+- [x] Design: money and currency (`currency.md`)
+- [ ] Generator: bake the 2 km site layers for founding and a few dozen desert oases (`founding.md`)
 - [ ] Build: settlement store and scheduler → population core → food from the crop model → villages and daughter
       villages → Year-1 start (smallest playable slice: ~3,000 villages growing, starving, splitting, spreading)
 - [ ] Build: markets and towns, herds and nomad clans, epidemics, cities

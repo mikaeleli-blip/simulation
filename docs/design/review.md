@@ -176,7 +176,10 @@ added the total is ~380–440 MB and ~1.3–2.1 cores on average (Part 2, §P2.3
 
 ---
 
-## 3. Owner's open questions (all seven documents, merged)
+## 3. Owner's questions (all seven documents, merged) — all answered, Dec 2026
+
+The owner answered every question on the build board (Dec 17, 2026): 33 as recommended, 3 with his own
+answers (4, 10, 12), 3 earlier (3, 9, 15). Decisions are applied in the documents.
 
 One deduplicated list from `population.md`, `resources.md`, `settlements.md`, `founding.md`, `culture.md`,
 `language.md`, `religion.md` and the two reviews. Grouped by topic; groups and questions run from most to least
@@ -187,72 +190,72 @@ Answered and removed: horse meat (Res Q3) is now a per-culture food taboo (`cult
 
 | # | Question | From | Recommended default |
 |---|---|---|---|
-| 1 | **Dense hearts in the Year-1 cores** (needed for "first towns after a generation or two"): keep them? | review | **Yes**, 20 % of each core's villages within 15 km. Without them the first towns come after ~150+ years |
-| 2 | **Pace of filling the world**: ~0.8–1 %/yr where land is open; ~2.7 M people and ~29 % of good land by Year 300; full only after ~600–1,000 years. That feel, or ~2× faster? | Pop Q2, Fnd Q2 | Keep the realistic pace (owner's decision). Faster: 500k start and Room⁴ roughly halve the time |
+| 1 | **Dense hearts in the Year-1 cores** (needed for "first towns after a generation or two"): keep them? | review | ✅ **Decided (owner): as recommended** — **Yes**, 20 % of each core's villages within 15 km. Without them the first towns come after ~150+ years |
+| 2 | **Pace of filling the world**: ~0.8–1 %/yr where land is open; ~2.7 M people and ~29 % of good land by Year 300; full only after ~600–1,000 years. That feel, or ~2× faster? | Pop Q2, Fnd Q2 | ✅ **Decided (owner): as recommended** — Keep the realistic pace (owner's decision). Faster: 500k start and Room⁴ roughly halve the time |
 | 3 | **Day-one diversity**: ~100–150 small peoples in ~40–60 families, or ~30–50 bigger ones (one per core and large pocket group)? | Cul Q1 | ✅ **Decided (owner): ~100–150** |
-| 4 | **Pace of cultural change**: a group cut off more than ~7 days' walk becomes its own people after ~150–400 years (typically 200–300), its speech its own language ~150–300 years later, and family likeness in names fades after ~1,000–1,500 years. Right feel? | Cul Q4, Lang Q4 | Keep (realistic; daughter peoples from ~Year 200–450 on) |
-| 5 | About half of the Year-1 places start as **Hamlets** (< 15 households). OK? | review | Yes (Domesday's average place was ~20 households) |
-| 6 | Start one continent **empty** as a frontier? | Fnd Q1 | No: every large landmass has villages |
-| 7 | **Sea colonisation** from Year 1, or only after boats/ports? | Fnd Q3 | Hook now; enable once a coastal settlement has boats or a harbour |
-| 8 | Bake a few dozen **desert oases**? | Fnd Q6 | Yes (anchors for camel clans, caravan stops and the oasis peoples of `culture.md` §2.8) |
+| 4 | **Pace of cultural change**: a group cut off more than ~7 days' walk becomes its own people after ~150–400 years (typically 200–300), its speech its own language ~150–300 years later, and family likeness in names fades after ~1,000–1,500 years. Right feel? | Cul Q4, Lang Q4 | ✅ **Decided (owner): keep the pace, but split two ways — neighbouring regions still in contact become branches of one people (close, like regional duchy-peoples of one stock); only groups that move far away and lose touch become strongly different daughter peoples. Applied in culture.md §2.5, §2.7, §3.3–3.4a and language.md §5.3** |
+| 5 | About half of the Year-1 places start as **Hamlets** (< 15 households). OK? | review | ✅ **Decided (owner): as recommended** — Yes (Domesday's average place was ~20 households) |
+| 6 | Start one continent **empty** as a frontier? | Fnd Q1 | ✅ **Decided (owner): as recommended** — No: every large landmass has villages |
+| 7 | **Sea colonisation** from Year 1, or only after boats/ports? | Fnd Q3 | ✅ **Decided (owner): as recommended** — Hook now; enable once a coastal settlement has boats or a harbour |
+| 8 | Bake a few dozen **desert oases**? | Fnd Q6 | ✅ **Decided (owner): as recommended** — Yes (anchors for camel clans, caravan stops and the oasis peoples of `culture.md` §2.8) |
 
 **B. What cultures and faiths may contain**
 
 | # | Question | From | Recommended default |
 |---|---|---|---|
 | 9 | **Dark customs and sacrifice** | Cul Q2, Rel Q1 | ✅ **Decided (owner): everything allowed**, incl. human sacrifice, head-taking, retainer burial, infant exposure (rare, tied to causes; world setting to switch the darkest off). Applied in `culture.md` pool U and `religion.md` rites |
-| 10 | **Gender roles**: weighted by the land (men-led more common under plough and herding; women-led and mother's-line peoples in ~15–25 % of cultures), or an even split for fantasy? | Cul Q3 | Land-weighted (it follows real mechanisms and still gives many women-led peoples) |
-| 11 | **Religious violence**: persecution and refugees on; holy wars only once politics exists? | Rel Q4 | Yes |
-| 12 | **Monotheism** rare by design (needs a large, moralising faith and a reform)? | Rel Q3 | Keep it rare |
-| 13 | **Miracles**: nothing supernatural happens; "the rain came after the rites" is chronicle colour only? | Rel Q2 | Agreed: no miracles (owner's "no magic") |
-| 14 | **Prophets as characters**: a short life story in the chronicle for prophets and reformers? | Rel Q5 | Yes (cheap: they are notables already) |
+| 10 | **Gender roles**: weighted by the land (men-led more common under plough and herding; women-led and mother's-line peoples in ~15–25 % of cultures), or an even split for fantasy? | Cul Q3 | ✅ **Decided (owner): per culture — the land tilts the odds, founders, history and chance decide. Applied in culture.md §9** |
+| 11 | **Religious violence**: persecution and refugees on; holy wars only once politics exists? | Rel Q4 | ✅ **Decided (owner): as recommended** — Yes |
+| 12 | **Monotheism** rare by design (needs a large, moralising faith and a reform)? | Rel Q3 | ✅ **Decided (owner): all kinds of faith from Year 1 (monotheist, pantheist, dualist, non-theist too), pantheons the most common. Applied in religion.md §2.7 and §3.5** |
+| 13 | **Miracles**: nothing supernatural happens; "the rain came after the rites" is chronicle colour only? | Rel Q2 | ✅ **Decided (owner): as recommended** — Agreed: no miracles (owner's "no magic") |
+| 14 | **Prophets as characters**: a short life story in the chronicle for prophets and reformers? | Rel Q5 | ✅ **Decided (owner): as recommended** — Yes (cheap: they are notables already) |
 
 **C. Population and health**
 
 | # | Question | From | Recommended default |
 |---|---|---|---|
 | 15 | **Plague-like pandemic** as a rare world event (~once per 400 years, 30–50 % deaths, then 150–300 years of waves)? | Pop Q1 | ✅ **Decided (owner): on** once long-distance trade exists; world option to turn it off |
-| 16 | Town at 500 people and City at 10,000: right thresholds? Let cities grow past 60–100k? | Set Q1, Pop Q4 | Yes to 500 / 10,000; let transport cost and job slots limit big cities (the death penalty caps at ×1.75) |
-| 17 | Nomads breed a little more slowly (×0.85): keep? | Pop Q3 | Keep |
+| 16 | Town at 500 people and City at 10,000: right thresholds? Let cities grow past 60–100k? | Set Q1, Pop Q4 | ✅ **Decided (owner): as recommended** — Yes to 500 / 10,000; let transport cost and job slots limit big cities (the death penalty caps at ×1.75) |
+| 17 | Nomads breed a little more slowly (×0.85): keep? | Pop Q3 | ✅ **Decided (owner): as recommended** — Keep |
 
 **D. Nomads**
 
 | # | Question | From | Recommended default |
 |---|---|---|---|
-| 18 | **Nomad share and raiding** aggressiveness | Fnd Q4 | 2–5 % of people; trade first, raids driven by herd hunger × the clan culture's `RaidPropensity` |
-| 19 | **Hunter bands** as simulated clans or background? | Fnd Q5 | Simulated (a few dozen, cheap; they already get their own cultures) |
-| 20 | **Nomad hordes** visible at continental zoom from 2,000 people? | Set Q5 | Yes |
+| 18 | **Nomad share and raiding** aggressiveness | Fnd Q4 | ✅ **Decided (owner): as recommended** — 2–5 % of people; trade first, raids driven by herd hunger × the clan culture's `RaidPropensity` |
+| 19 | **Hunter bands** as simulated clans or background? | Fnd Q5 | ✅ **Decided (owner): as recommended** — Simulated (a few dozen, cheap; they already get their own cultures) |
+| 20 | **Nomad hordes** visible at continental zoom from 2,000 people? | Set Q5 | ✅ **Decided (owner): as recommended** — Yes |
 
 **E. Settlements and the map**
 
 | # | Question | From | Recommended default |
 |---|---|---|---|
-| 21 | Lord's **charter** required for a Town? | Set Q2 | No: it only protects and boosts a market |
-| 22 | Fold daughters within 2.5 km into "outlying hamlets" (record budget)? | Set Q6 | Yes |
-| 23 | Keep **ruins** on the map for 150 years (visible below 60 km)? | Set Q3 | Yes |
-| 24 | **Culture names on the map** in spaced capitals at continental zoom; default map colour by culture or by family? | Cul Q5 | Names yes; colour by culture, with *family* as a map mode |
-| 25 | **Place names** in each place's own people's language, or optionally as one chosen culture calls them? | Lang Q2 | Own language (exonyms on the card) |
-| 26 | Names with **meanings in tooltips**, or a mode showing English meanings ("Old Spring")? | Lang Q3 | Tooltips; an English-meaning mode later |
-| 27 | **Month names** per culture, from its own farming and festival year ("sowing-month")? | Lang Q5 | Yes (cheap: 12 compounds per language, ties into the merged calendar) |
-| 28 | Culture card: **values** as plain words only, or also the slider numbers? | Cul Q6 | Words, numbers on hover |
-| 29 | Show village **field territories** at close zoom? | Set Q4 | Later, as a faint ring or field decal |
-| 30 | Plain a–z names, or a few **accented letters** (ä ö ë á)? | Lang Q1 | Plain a–z; accents as a world setting |
+| 21 | Lord's **charter** required for a Town? | Set Q2 | ✅ **Decided (owner): as recommended** — No: it only protects and boosts a market |
+| 22 | Fold daughters within 2.5 km into "outlying hamlets" (record budget)? | Set Q6 | ✅ **Decided (owner): as recommended** — Yes |
+| 23 | Keep **ruins** on the map for 150 years (visible below 60 km)? | Set Q3 | ✅ **Decided (owner): as recommended** — Yes |
+| 24 | **Culture names on the map** in spaced capitals at continental zoom; default map colour by culture or by family? | Cul Q5 | ✅ **Decided (owner): as recommended** — Names yes; colour by culture, with *family* as a map mode |
+| 25 | **Place names** in each place's own people's language, or optionally as one chosen culture calls them? | Lang Q2 | ✅ **Decided (owner): as recommended** — Own language (exonyms on the card) |
+| 26 | Names with **meanings in tooltips**, or a mode showing English meanings ("Old Spring")? | Lang Q3 | ✅ **Decided (owner): as recommended** — Tooltips; an English-meaning mode later |
+| 27 | **Month names** per culture, from its own farming and festival year ("sowing-month")? | Lang Q5 | ✅ **Decided (owner): as recommended** — Yes (cheap: 12 compounds per language, ties into the merged calendar) |
+| 28 | Culture card: **values** as plain words only, or also the slider numbers? | Cul Q6 | ✅ **Decided (owner): as recommended** — Words, numbers on hover |
+| 29 | Show village **field territories** at close zoom? | Set Q4 | ✅ **Decided (owner): as recommended** — Later, as a faint ring or field decal |
+| 30 | Plain a–z names, or a few **accented letters** (ä ö ë á)? | Lang Q1 | ✅ **Decided (owner): as recommended** — Plain a–z; accents as a world setting |
 
 **F. Resources**
 
 | # | Question | From | Recommended default |
 |---|---|---|---|
-| 31 | How many **mithril / adamantine** deposits; only some peoples can work them? | Res Q2 | 3–8 and 5–10; anyone with deep mines and master smiths, dwarves later get a skill bonus |
-| 32 | Add **reindeer**, donkeys/mules, hopped beer? | Res Q4 | Add `reindeer` now (founding places tundra herders); the others later |
-| 33 | A second, spring-sown crop field per weather cell? | Res Q1 | Not now (spring field shares the winter field's season); cheap later |
+| 31 | How many **mithril / adamantine** deposits; only some peoples can work them? | Res Q2 | ✅ **Decided (owner): as recommended** — 3–8 and 5–10; anyone with deep mines and master smiths, dwarves later get a skill bonus |
+| 32 | Add **reindeer**, donkeys/mules, hopped beer? | Res Q4 | ✅ **Decided (owner): as recommended** — Add `reindeer` now (founding places tundra herders); the others later |
+| 33 | A second, spring-sown crop field per weather cell? | Res Q1 | ✅ **Decided (owner): as recommended** — Not now (spring field shares the winter field's season); cheap later |
 | 34 | Silver **coin** as a resource from the start? | Res Q5 | Superseded by `currency.md`: coin is tracked as money stock, not a resource; money climbs from standard goods to weighed metal to coins over the centuries (its own open questions are in `currency.md` §14) |
 
 **G. Other peoples later (elves, dwarves…)**
 
 | # | Question | From | Recommended default |
 |---|---|---|---|
-| 35 | Give other peoples a **sound bias** in their languages, or keep them as random as humans? | Lang Q6 | As random as humans, with at most a mild weight on 1–2 sound flavours, so they never become one stereotype |
-| 36 | May other peoples **share faiths** with humans? | Rel Q6 | Universal faiths may cross peoples; folk faiths stay with their people |
+| 35 | Give other peoples a **sound bias** in their languages, or keep them as random as humans? | Lang Q6 | ✅ **Decided (owner): as recommended** — As random as humans, with at most a mild weight on 1–2 sound flavours, so they never become one stereotype |
+| 36 | May other peoples **share faiths** with humans? | Rel Q6 | ✅ **Decided (owner): as recommended** — Universal faiths may cross peoples; folk faiths stay with their people |
 
 ---
 

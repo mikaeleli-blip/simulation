@@ -220,7 +220,7 @@ variety is cheap; **perceived** difference comes from themes, signature customs 
 (§2.5) — Compton's "10,000 bowls of oatmeal" warning.
 
 ### 1.5 Identity, memory and style
-- **Identity:** name and demonym (from `language.md`), `LanguageId`, main `FaithId`, `FamilyId` (root ancestor),
+- **Identity:** name and demonym (from `language.md`), `LanguageId`, main `FaithId`, `FamilyId` (root ancestor), `GroupId` (the people it is a regional branch of, §3.4a),
   parents, birth year, hearth, origin kind, `People` (humans now; races later).
 - **Memory:** 12 decaying counters (half-life 80 years ≈ three generations): `Famine, Epidemic, Flood, Drought,
   HardWinter, Raided, RaidWon, Conquered, Plenty, TradeBoom, Isolation, Pioneering`. Severe events also create a
@@ -309,13 +309,17 @@ Distance between cultures:
 `D = AxisRMS + CoreDiff/14 + 0.3·[primary theme differs] + 0.15·[secondary differs]`
 (`AxisRMS` = √mean((a−b)²) over the 16 axes). A new culture is compared with the 8 nearest living cultures by
 hearth and the 8 most similar living cultures in the same biome class anywhere:
-- **unrelated**: `D ≥ 1.0`; **parent or sibling**: `D ≥ 0.55` **and** (≥ 3 core slots differ **or** the primary
-  theme differs).
+- **unrelated**: `D ≥ 1.0`; **parent or sibling** (a daughter people, §3.4): `D ≥ 0.55` **and** (≥ 3 core
+  slots differ **or** the primary theme differs).
+- **branch** (a regional sub-culture of the same people, §3.4a — owner, Dec 2026): `0.20 ≤ D < 0.55`, same
+  primary theme, and (≥ 1 core slot **or** ≥ 2 flavour customs differ). Branches are *meant* to be close: one
+  people with regional ways, like several duchy-peoples sharing one parent stock, not strangers.
 - On failure, re-roll in this order until it passes (max 6 steps): secondary theme → the two most
   weakly-constrained core slots → primary theme (not for siblings) → flavour customs.
 
 With the `rarity` factor in §2.3 this makes the fifth desert culture actively avoid the customs and themes of the
-first four, while siblings stay recognisably related.
+first four, while siblings stay recognisably related. The anti-repetition push applies to **unrelated** cultures
+and **daughter** peoples only; branches of one people are checked only for the light branch rule above.
 
 ### 2.6 History leaves marks
 Systems report events to `CultureSystem.OnEvent(settlement, kind, severity 0..1)`. Each event (a) nudges the
@@ -340,20 +344,21 @@ legend if severity ≥ 0.8. Memory then raises the weight of matching customs at
 
 ### 2.7 Year 1 seeding (replaces `founding.md` §3.4's placeholder rule)
 `CultureSeeder.SeedYear1(villages, clans)`, after placement:
-1. **Each dense core** gets a hidden **family root** (σ 0.40, environment of the core's mean). Its villages are
-   split into **2–5 sister cultures** (`k = clamp(round(villages/50), 2, 5)`; a core's ~150–200 villages give 3–4):
-   seeded k-means on position, seeds
+1. **Each dense core** gets a hidden **family root** (σ 0.40, environment of the core's mean) and is **one people
+   with 2–5 regional branches** (owner, Dec 2026: sub-cultures of one parent stock, not strangers;
+   `k = clamp(round(villages/50), 2, 5)`; a core's ~150–200 villages give 3–4): seeded k-means on position, seeds
    placed in the most-populated drainage basins (`basin` raster), so borders follow watersheds and ranges.
-   Each sister: σ 0.20 from the root + its own local environment, sibling distinctiveness check.
-2. **Scattered pockets**: within 120 km of a sister culture's villages → join it; 120–300 km of a core → a new
-   sister of that family; farther → its own family root (σ 0.40). Pockets within 150 km of each other share a
+   Each branch: σ 0.10 from the root + its own local environment, same primary theme, the **branch** check
+   (§2.5); they share one language (regional dialects) and one folk faith (local cults).
+2. **Scattered pockets**: within 120 km of a branch's villages → join it; 120–300 km of a core → a new
+   **daughter people** of that family (σ 0.20, sibling check); farther → its own family root (σ 0.40). Pockets within 150 km of each other share a
    family.
 3. **Nomad clans**: clans in the same pastoral range region share a family; each clan is its own culture (σ 0.35,
    nomad priors). Hunter bands likewise.
 4. **Back-story**: each culture gets 2–5 pre-Year-1 legends drawn from its land's hazards (crop risk → drought or
    famine, cold → hard winter, frontier → raids) and their imprint, so Year-1 traits already have reasons.
 
-Expected: ~12–16 core families × ~3.5 sisters ≈ 50, ~40–70 pocket cultures, ~12 nomad cultures → **~100–150
+Expected: ~12–16 core peoples × ~3.5 branches ≈ 50, ~40–70 pocket cultures, ~12 nomad cultures → **~100–150
 cultures in ~40–60 families**. Each family seeds one proto-language family (`language.md`) and one proto-faith
 or folk faith (`religion.md`). A family with two or more member cultures has a hidden root record (the
 proto-people, `Origin = Year1Root`) that speaks the proto-language and holds the proto-faith; a one-culture family
@@ -461,7 +466,14 @@ Each decade the culture is **re-centred**: `G += Σ pop·Dev / Σ pop` and every
    and ≥ 75% of its members' same-culture neighbours fall in the same cluster (spatially coherent). Chains of
    villages spreading far from the heartland break into regional peoples this way unless roads, cities or a state
    hold them together.
-4. At most one split per culture per decade.
+4. **Branch or daughter?** (owner, Dec 2026). An internal split (3), or a separated group still in contact with
+   the main body (its contact links carry ≥ 25 % of their normal flow, i.e. within ~10 foot-days with trade,
+   marriage or pilgrimage still going on), becomes a **branch** (§3.4a): a regional sub-culture of the same
+   people. Only a group that is far **and** cut off (contact below that for its whole `SepYears`) becomes a
+   **daughter** people (§3.4): the strongly different outcome. A branch whose contact later falls away for
+   ≥ 150 years, and whose distance from the rest of its people reaches the sibling level (`D ≥ 0.55`), is
+   promoted to a daughter people (new `GroupId`), so drift still adds up over long isolation.
+5. At most one split per culture per decade.
 
 **Calibration** (throwaway Monte Carlo of the rules above, 500–800 runs per row, two notable events per century;
 group = 1 province, 3 regions, 15 settlements unless noted):
@@ -479,6 +491,22 @@ So a group more than ~7 days' walk (~200 km on open ground, less in forest or de
 its own people in **~150–400 years, typically 200–300** — the owner's 2–5 centuries. For comparison, Icelandic
 grew apart from the other Nordic speech from the 9th-century settlement onward, with differences clearly marked
 by 1050–1350 and widening after (History of Icelandic). Language divergence is `language.md`'s clock and may lag.
+
+### 3.4a What a branch gets (regional sub-culture of the same people)
+- **Axes**: parent + the group's mean `Dev` (no extra noise); members' `Dev` re-centred.
+- **Core customs**: kept; each slot re-rolled with p = 0.05 (≈ 0–1 changes, usually law, food or festival slots).
+- **Flavour**: each kept with 0.9; 1–2 new ones from local memory and land (a local saint-like ancestor, a
+  regional dish taboo, a dance) — the visible regional colour.
+- **Themes**: primary always kept; secondary kept with 0.85.
+- **Check**: the **branch** rule (§2.5).
+- **Style**: same architecture family and banner; palette hue shifted only 5–12°; a small difference mark.
+- **Name**: `language.md` makes a regional name from the people's name plus the region's feature or founder
+  ("the hill-[people]", "[founder]'s folk"); the people keeps its shared name too.
+- **Language**: a regional **dialect** that stays a dialect while contact holds (`language.md` §5.3).
+- **Faith**: kept; a local cult or saint-like figure at most, no sect unless `religion.md` rolls one later.
+- **Ties**: branches share a `GroupId`: blending and assimilation between branches are ×2 easier, marriage
+  across them is normal, and politics may later unite them (one kingdom of several regional peoples, a hook).
+- **History**: `CultureEvent.Branch`.
 
 ### 3.4 What a daughter culture gets
 - **Axes**: parent G + the group's mean `Dev` (+ ε σ 0.05); members' `Dev` re-centred on it.
@@ -720,6 +748,7 @@ namespace Simulation.Cultures
     public sealed class Culture                          // ≈ 0.5 kB
     {
         public ushort Id, FamilyId, ParentId, ParentId2; public byte Parent2Share;    // README "parents"
+        public ushort GroupId;                          // one people: its regional branches share it (§3.4a)
         public CultureOrigin Origin; public short BirthYear, DeathYear;               // founding.md OriginYear → BirthYear
         public float HearthX, HearthZ;                                                // founding.md OriginX/Z
         public byte People; public byte Lifestyle;                                    // population.md Lifestyle
@@ -875,9 +904,12 @@ spirits are customs and faith content, not mechanics.
    castes, and the darkest customs (human sacrifice in `religion.md`, head-taking, retainer burial, infant exposure)
    can all arise, with coherence rules keeping them rare and tied to their causes. A world setting can switch the
    darkest († in pool U and human sacrifice) off.
-3. **Gender:** weighted by the land (men-led more common where plough and herding dominate; women-led and
-   mother's-line peoples in roughly 15–25% of cultures), or an even split for fantasy?
-4. **Split pace:** ~150–400 years (typically 200–300) for groups more than ~7 days' walk apart. Right feel?
+3. **Gender — decided (owner, Dec 2026):** per culture. The land tilts the odds (men-led more common where plough
+   and herding dominate; women-led and mother's-line peoples in roughly 15–25 % of cultures), but founders,
+   history and chance decide each people's `Gender`, so neighbours in the same land can differ.
+4. **Split pace — decided (owner, Dec 2026):** keep ~150–400 years, but split **two ways** (§3.3 step 4):
+   neighbouring regions still in contact become **branches** of one people (close, like regional duchy-peoples of
+   one stock); only groups that move far away and lose touch become strongly different **daughter** peoples.
 5. **Map:** show culture names in spaced capitals across their lands at continental zoom? Default map colour by
    culture or by family?
 6. **Inspector:** values as plain words only (default), or also the slider numbers?
