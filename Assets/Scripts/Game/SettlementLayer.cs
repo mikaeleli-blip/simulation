@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Simulation.Settlements;
 using UnityEngine;
 
@@ -8,8 +7,7 @@ namespace Simulation.Map
     /// <summary>
     /// Draws settlements on the map as icons and labels (settlements.md §10): which kinds show at which zoom,
     /// icon by tier and the culture's house shapes, tinted with the culture's colour, labels decluttered by
-    /// importance. Until the real simulation creates settlements, it shows a placeholder preview set
-    /// (<see cref="PreviewSettlements"/>). Hovering an icon shows the settlement in the inspector.
+    /// importance. The list comes from <see cref="SettlementSystem"/>. Hovering an icon shows the settlement in the inspector.
     /// </summary>
     public sealed class SettlementLayer : MonoBehaviour
     {
@@ -21,7 +19,6 @@ namespace Simulation.Map
         public int Count => settlements?.Count ?? 0;
 
         List<MapSettlement> settlements;
-        Task<List<MapSettlement>> loading;
         Texture2D atlas;
         GUIStyle labelStyle;
         readonly List<int> visible = new List<int>();
@@ -34,6 +31,7 @@ namespace Simulation.Map
         static readonly Color Ink = new Color(0.20f, 0.14f, 0.09f, 1f);
         static readonly Color Halo = new Color(0.99f, 0.96f, 0.87f, 0.92f);
         static readonly Color RuinFill = new Color(0.62f, 0.60f, 0.56f, 1f);
+        static readonly Color Starve = new Color(0.78f, 0.22f, 0.14f, 1f);
 
         void Awake() { Instance = this; }
         void OnDestroy() { if (Instance == this) Instance = null; Hovered = null; }
@@ -42,26 +40,14 @@ namespace Simulation.Map
         {
             atlas = Resources.Load<Texture2D>("Map/settlement_icons");
             if (atlas == null) Debug.LogWarning("[Settlements] Icon atlas Resources/Map/settlement_icons.png not found.");
-            var w = WorldData.Current;
-            if (w == null) { enabled = false; return; }
-            loading = Task.Run(() => PreviewSettlements.Generate(w));
+            if (WorldData.Current == null) enabled = false;
         }
 
-        /// <summary>Replace what the map shows (the simulation will call this).</summary>
-        public void SetSettlements(List<MapSettlement> list) { settlements = list; loading = null; }
+        /// <summary>What the map shows (the settlement system refreshes it a few times a second).</summary>
+        public void SetSettlements(List<MapSettlement> list) { settlements = list; }
 
         void Update()
         {
-            if (loading != null && loading.IsCompleted)
-            {
-                if (loading.IsFaulted) Debug.LogException(loading.Exception);
-                else
-                {
-                    settlements = loading.Result;
-                    Debug.Log($"[Settlements] Icon preview: {settlements.Count} placeholder settlements.");
-                }
-                loading = null;
-            }
             if (Input.GetKeyDown(KeyCode.L)) ShowNames = !ShowNames;
         }
 
@@ -123,12 +109,12 @@ namespace Simulation.Map
             }
         }
 
-        /// <summary>One line for the inspector.</summary>
+        /// <summary>Lines for the inspector.</summary>
         public static string Describe(in MapSettlement s)
         {
-            string what = TierWord(s);
-            string people = (s.Flags & SFlags.Ruin) != 0 ? "abandoned" : $"{s.Population:N0} people";
-            return $"<b>{s.Name}</b> — {what}, {people}" + (s.Placeholder ? "  <color=#bbaa88>(icon preview: placeholder)</color>" : "");
+            var sys = SettlementSystem.Instance;
+            if (sys != null) return sys.Describe(s);
+            return $"<b>{s.Name}</b> — {TierWord(s)}";
         }
 
         // ---------------------------------------------------------------- drawing
@@ -183,6 +169,7 @@ namespace Simulation.Map
                 var (col, row) = MapIcons.Cell(s.Icon, s.Sil);
                 bool ruin = (s.Flags & SFlags.Ruin) != 0;
                 Color fill = ruin ? RuinFill : Color.Lerp(s.Hue, new Color(0.80f, 0.70f, 0.52f), parch * 0.35f);
+                if ((s.Flags & SFlags.Starving) != 0) fill = Color.Lerp(fill, Starve, 0.65f);
                 Draw(r, 0, col, row, Halo);
                 Draw(r, 1, col, row, fill);
                 Draw(r, 2, col, row, ruin ? new Color(0.35f, 0.33f, 0.30f, 1f) : Ink);

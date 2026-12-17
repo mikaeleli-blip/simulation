@@ -143,6 +143,8 @@ namespace Simulation.Map
             if (showHelp) DrawHelp();
         }
 
+        GUIStyle centeredSmall;
+
         void DrawClock()
         {
             if (clock == null) return;
@@ -163,8 +165,10 @@ namespace Simulation.Map
             }
             GUI.Label(new Rect(r.xMax + 8 * ui, r.y + 4 * ui, 200 * ui, 24 * ui), $"<b>{c.Season}</b>", label);
             var ws = WeatherSystem.Instance;
-            if (ws != null && !string.IsNullOrEmpty(ws.Status))
-                GUI.Label(new Rect(r.x, r.yMax + 2 * ui, r.width, 22 * ui), $"<i>{ws.Status}</i>", small);
+            var ss = SettlementSystem.Instance;
+            string line = ws != null && !string.IsNullOrEmpty(ws.Status) ? $"<i>{ws.Status}</i>" : ss != null ? ss.Summary() : "";
+            if (!string.IsNullOrEmpty(line))
+                GUI.Label(new Rect(r.x - 100 * ui, r.yMax + 2 * ui, r.width + 200 * ui, 22 * ui), line, centeredSmall ??= new GUIStyle(small) { alignment = TextAnchor.UpperCenter });
         }
 
         void DrawToolbar()
@@ -412,10 +416,11 @@ namespace Simulation.Map
                 "<b>Ruler</b>   M, then click two points: distance and travel time on foot, horse, courier, wagon, army\n" +
                 "<b>Weather layers</b>   O cycles (Shift+O back): temperature, rain vs normal, soil moisture, snow, crops, last harvest, grazing\n" +
                 "<b>Clouds</b>   C shows / hides clouds and their shadows\n" +
-                "<b>Settlements</b>   icons by size and kind; L shows / hides names; hover one for details (for now a placeholder preview)\n\n" +
+                "<b>Settlements</b>   icons by size and kind, tinted by people (red = hungry); L shows / hides names; hover one for its people, food and land\n\n" +
                 "The world is 8,192 × 4,096 km (1 km heightmap). Weather runs hour by hour: storms bring rain and snow, " +
                 "soils dry out between rains, and the grain in every field responds to drought, frost, heat and wet harvests. " +
-                "Hover anywhere to see the weather and the state of the fields.";
+                "Hover anywhere to see the weather and the state of the fields. Villages farm those fields: they eat, store grain, " +
+                "grow, go hungry in bad years, clear land and send settlers to found new villages when land runs short.";
             var content = new GUIContent(t);
             float w = 640 * ui, h = small.CalcHeight(content, w - 24 * ui) + 24 * ui;
             var r = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);

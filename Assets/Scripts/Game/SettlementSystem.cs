@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Threading.Tasks;
+using Simulation.Settlements;
+using UnityEngine;
+
+namespace Simulation.Map
+{
+    /// <summary>One settlement as the map draws it.</summary>
+    public struct MapSettlement
+    {
+        public int Id;
+        public float X, Z;
+        public Tier Tier; public CampKind Camp; public SFlags Flags; public Inst Inst;
+        public int Population;
+        public string Name;
+        public Color Hue;            // people's colour (placeholder until culture.md)
+        public Silhouette Sil;
+        public MapIcon Icon;
+    }
+
+    /// <summary>
+    /// Runs the settlement simulation (<see cref="SettlementSim"/>) on the game clock, right after the weather's daily
+    /// step: Year-1 villages are placed once the weather is ready, then every day harvests, every month food and
+    /// people, every year territory, clearing and new daughter villages. Feeds the map icons and the inspector.
+    /// </summary>
+    [DefaultExecutionOrder(-400)]
+    public sealed class SettlementSystem : MonoBehaviour
+    {
+        public static SettlementSystem Instance { get; private set; }
+        public SettlementSim Sim { get; private set; }
+        public bool Ready { get; private set; }
+        public string Status { get; private set; } = "Waiting for the weather…";
+        public readonly List<MapSettlement> MapList = new List<MapSettlement>();
+
+        WorldData world;
+        GameClock clock;
+        Task<SettlementSim> init;
+        int builtVersion = -1;
+        float nextRefresh;
+        Color[] peopleColours = new Color[0];
+
+        void Awake() { Instance = this; }
+        void OnDestroy()
+        {
+            if (clock != null && clock.Clock != null) clock.Clock.HourTick -= OnHour;
+            if (Instance == this) Instance = null;
+        }
+
+        void Start()
+        {
+            world = WorldData.Current;
+            clock = GameClock.Instance;
+            if (world == null || clock == null) { Status = ""; enabled = false; }
+        }
+
+        void Update()
+        {
+            if (!Ready)
+            {
+                var ws = WeatherSystem.Instance;
+                if (init == null && ws != null && ws.Ready)
+                {
+                    Status = "Settling the world…";
+                    var w = world; var wm = ws.Model;
+                    long day = clock.Clock.Hour / 24;
+                    var inp = BuildInputs(w, wm);
+                    init = Task.Run(() =>
+                    {
+                        var t0 = DateTime.UtcNow;
+                        var sites = new SiteMap(inp);
+                        var sim = new SettlementSim(sites, wm, 20260117UL);
+                        var cores = WorldStart.Seed(sim, day);
+                        sim.Totals(out int alive, out float people);
+                        Debug.Log($"[Settlements] Year 1: {alive:N0} places, {people:N0} people in {cores.Count} core regions and scattered pockets ({(DateTime.UtcNow - t0).TotalSeconds:0.0} s)");
+                        return sim;
+                    });
+                }
+                if (init != null && init.IsCompleted)
+                {
+                    if (init.IsFaulted) { Debug.LogException(init.Exception); Status = "Settlements failed to start (see console)"; init = null; enabled = false; return; }
+                    Sim = init.Result; init = null;
+                    clock.Clock.HourTick += OnHour;
+                    Ready = true; Status = "";
+                }
+                if (!Ready) return;
+            }
+            if (Time.unscaledTime >= nextRefresh || Sim.Version != builtVersion)
+            {
+                Refresh();
+                nextRefresh = Time.unscaledTime + 0.25f;
+            }
+        }
+
+        void OnHour(long hour)
+        {
+            if (hour % 24 != 0 || Sim == null) return;
+            long day = hour / 24 - 1;
+            if (day <= Sim.Day) return;
+            Sim.StepDay(day);
+        }
+
+        static SiteInputs BuildInputs(WorldData w, Simulation.Weather.WeatherModel wm)
+        {
+            var rp = new float[w.Rivers.Length][]; var rq = new float[w.Rivers.Length][];
+            for (int i = 0; i < w.Rivers.Length; i++)
+            {
+                var r = w.Rivers[i];
+                var p = new float[r.Points.Length * 2];
+                for (int k = 0; k < r.Points.Length; k++) { p[2 * k] = r.Points[k].x; p[2 * k + 1] = r.Points[k].y; }
+                rp[i] = p; rq[i] = r.Discharge;
+            }
+            return new SiteInputs
+            {
+                WidthKm = w.Width, HeightKm = w.Height, Heights = w.Heights, HW = w.Width, HH = w.Height, MinH = w.MinH, MaxH = w.MaxH,
+                Biome = w.Biomes, BW = w.BiomeW, BH = w.BiomeH, RiverPoints = rp, RiverQ = rq, Weather = wm
+            };
+        }
+
+        // ---------------------------------------------------------------- the map's list
+
+        void Refresh()
+        {
+            var st = Sim.St; var pop = Sim.Pop;
+            if (peopleColours.Length < Sim.Peoples.Count)
+            {
+                peopleColours = new Color[Sim.Peoples.Count];
+                for (int i = 0; i < peopleColours.Length; i++) { var p = Sim.Peoples[i]; peopleColours[i] = Color.HSVToRGB(p.Hue, p.Sat, p.Val); }
+            }
+            int year = clock.Clock.Year;
+            MapList.Clear();
+            for (int s = 0; s < st.Count; s++)
+            {
+                bool ruin = !st.Alive[s];
+                if (ruin && year - st.EndedYear[s] > 150) continue;
+                var m = new MapSettlement
+                {
+                    Id = s, X = st.X[s], Z = st.Z[s], Tier = st.Tier[s], Camp = st.Camp[s], Flags = st.Flags[s], Inst = st.Inst[s],
+                    Population = ruin ? 0 : Mathf.RoundToInt(pop.Pop[s]), Name = st.Name[s],
+                    Hue = st.People[s] < peopleColours.Length ? peopleColours[st.People[s]] : Color.gray,
+                    Sil = st.People[s] < Sim.Peoples.Count ? Sim.Peoples[st.People[s]].Sil : Silhouette.Pitched
+                };
+                if (!ruin && pop.Nutrition[s] < 0.85f) m.Flags |= SFlags.Starving;
+                m.Icon = MapIcons.For(m.Tier, m.Population, m.Inst, m.Flags, m.Camp);
+                MapList.Add(m);
+            }
+            builtVersion = Sim.Version;
+            var layer = SettlementLayer.Instance;
+            if (layer != null) layer.SetSettlements(MapList);
+        }
+
+        // ---------------------------------------------------------------- text for the HUD
+
+        /// <summary>One line of world totals under the clock.</summary>
+        public string Summary()
+        {
+            if (!Ready) return Status;
+            int alive = 0, villages = 0; double people = 0;
+            var st = Sim.St;
+            for (int s = 0; s < st.Count; s++)
+            {
+                if (!st.Alive[s]) continue;
+                alive++; people += Sim.Pop.Pop[s];
+                if (st.Tier[s] == Tier.Village) villages++;
+            }
+            return $"{people:N0} people · {alive:N0} places ({villages:N0} villages, {alive - villages:N0} hamlets) · {Sim.FoundingsThisYear} new this year";
+        }
+
+        static string CauseWord(FoundingCause c) => c switch
+        {
+            FoundingCause.LandPressure => "short of land", FoundingCause.Hunger => "fleeing hunger", FoundingCause.Fission => "after a quarrel", _ => ""
+        };
+
+        static string MoveWord(MoveType m) => m switch
+        {
+            MoveType.Local => "nearby", MoveType.NextValley => "into the next valley", MoveType.FrontierLeap => "far into empty land", _ => ""
+        };
+
+        /// <summary>Several lines about one settlement for the inspector.</summary>
+        public string Describe(in MapSettlement m)
+        {
+            if (Sim == null || m.Id < 0 || m.Id >= Sim.St.Count) return $"<b>{m.Name}</b>";
+            var st = Sim.St; var pop = Sim.Pop; int s = m.Id;
+            var sb = new StringBuilder();
+            string tier = (m.Flags & SFlags.Ruin) != 0 ? "Ruin" : m.Tier == Tier.Camp ? "Founding party" : m.Tier.ToString();
+            if (!st.Alive[s])
+            {
+                sb.Append($"<b>{st.Name[s]}</b> — ruin, abandoned in Year {st.EndedYear[s]}");
+                return sb.ToString();
+            }
+            sb.Append($"<b>{st.Name[s]}</b> — {tier}, {pop.Pop[s]:N0} people in {pop.Households[s]:0} households\n");
+            int par = st.Parent[s];
+            if (par < 0) sb.Append("An old place, settled before Year 1\n");
+            else
+                sb.Append($"Founded Year {st.FoundedYear[s]} by settlers from {st.Name[par]}{(st.Alive[par] ? "" : " (now a ruin)")}, {CauseWord(st.Cause[s])}, {MoveWord(st.Move[s])}\n");
+            float needMonth = pop.NeedKgDay[s] * 30.4f;
+            float months = needMonth > 0 ? st.FoodKg[s] / needMonth : 0f;
+            float n = pop.Nutrition[s];
+            string eating = n >= 0.95f ? "well fed" : n >= 0.85f ? "tightening belts" : n >= 0.75f ? "<color=#e0a060>hungry</color>" : "<color=#e07050>famine</color>";
+            sb.Append($"Food: {months:0.0} months of grain in store, {eating}");
+            if (st.Harvests[s] > 0) sb.Append($" · last harvest {100f * st.LastYieldRatio[s]:0}% of normal");
+            sb.Append('\n');
+            string land = st.LandRatio[s] < 0.6f ? "plenty of land" : st.LandRatio[s] < 0.85f ? "land filling up" : st.LandRatio[s] < 1.0f ? "land nearly full" : "<color=#e0a060>crowded</color>";
+            sb.Append($"Fields {st.ArableHa[s]:N0} ha of {st.UsableHa[s]:N0} ha usable within {st.Radius[s]:0.0} km · {land} ({100f * st.LandRatio[s]:0}% of holdings taken)");
+            if (pop.Landless[s] >= 1f) sb.Append($" · {pop.Landless[s]:0} couples waiting for land");
+            return sb.ToString();
+        }
+    }
+}
