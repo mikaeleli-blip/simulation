@@ -4,6 +4,7 @@ namespace Simulation.Settlements
 {
     public enum FoundingCause : byte { Year1, LandPressure, Hunger, Fission, NomadsSettled, ClanEmerged, ClanSplit }
     public enum ClanKind : byte { None, Herders, HorseLords, CamelTribe, Hunters }
+    public enum Disease : byte { None, Flux, Fever, Pox, Pestilence }
     public enum MoveType : byte { None, Local, NextValley, FrontierLeap }
 
     /// <summary>
@@ -45,6 +46,10 @@ namespace Simulation.Settlements
         // nomad clans (founding.md §8, resources.md §4.4)
         public ClanKind[] Clan; public float[] HerdSU, HerdCond, HomeX, HomeZ, RangeKm; public byte[] PoorYears;
         public int[] LastRaidYear; public int[] LastRaidedBy;
+        // epidemics (population.md §8)
+        public Disease[] Dis; public byte[] DisMonths; public float[] DisDeathShare, PoxS; public short[] FeverYear, PlagueWave, FamineYear, DisEndYear;
+        // towns and cities: building projects, hubs (settlements.md §3.3, §6)
+        public byte[] Project; public float[] ProjectWd; public byte[] Guilds; public int[] HubId; public byte[] HubTowns; public float[] RegionPop;
 
         public SettlementStore(int capacity = 4096) { Allocate(capacity); }
 
@@ -72,6 +77,10 @@ namespace Simulation.Settlements
             Array.Resize(ref Clan, cap); Array.Resize(ref HerdSU, cap); Array.Resize(ref HerdCond, cap); Array.Resize(ref HomeX, cap);
             Array.Resize(ref HomeZ, cap); Array.Resize(ref RangeKm, cap); Array.Resize(ref PoorYears, cap);
             Array.Resize(ref LastRaidYear, cap); Array.Resize(ref LastRaidedBy, cap);
+            Array.Resize(ref Dis, cap); Array.Resize(ref DisMonths, cap); Array.Resize(ref DisDeathShare, cap); Array.Resize(ref PoxS, cap);
+            Array.Resize(ref FeverYear, cap); Array.Resize(ref PlagueWave, cap); Array.Resize(ref FamineYear, cap); Array.Resize(ref DisEndYear, cap);
+            Array.Resize(ref Project, cap); Array.Resize(ref ProjectWd, cap); Array.Resize(ref Guilds, cap); Array.Resize(ref HubId, cap);
+            Array.Resize(ref HubTowns, cap); Array.Resize(ref RegionPop, cap);
             Capacity = cap;
         }
 
@@ -89,6 +98,8 @@ namespace Simulation.Settlements
             MarketYears[s] = 0; MarketLowYears[s] = 0; UpStreak[s] = 0; DownStreak[s] = 0; FoodShortfall[s] = false;
             Clan[s] = ClanKind.None; HerdSU[s] = HerdCond[s] = HomeX[s] = HomeZ[s] = RangeKm[s] = 0; PoorYears[s] = 0;
             LastRaidYear[s] = 0; LastRaidedBy[s] = -1;
+            Dis[s] = Disease.None; DisMonths[s] = 0; DisDeathShare[s] = 0; PoxS[s] = 0.3f; FeverYear[s] = -100; PlagueWave[s] = 0; FamineYear[s] = -100; DisEndYear[s] = -100;
+            Project[s] = 0; ProjectWd[s] = 0; Guilds[s] = 0; HubId[s] = -1; HubTowns[s] = 0; RegionPop[s] = 0;
             return s;
         }
     }

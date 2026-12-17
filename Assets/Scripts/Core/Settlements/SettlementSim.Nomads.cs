@@ -320,7 +320,8 @@ namespace Simulation.Settlements
             {
                 float take = Math.Min(St.FoodKg[target] * 0.35f, riders * 80f);
                 St.FoodKg[target] -= take; St.FoodKg[s] += take;
-                Pop.KillShare(target, 0.02f + 0.04f * odds);
+                float dead = Pop.KillShare(target, 0.02f + 0.04f * odds);
+                if (Pop.Pop[target] >= 150f) Log(year, $"Riders of the {St.Name[s]} clan raid {St.Name[target]}, carrying off grain; {dead:0} dead", target, 5);
                 Pop.KillShare(s, 0.005f);
             }
             else
@@ -396,6 +397,7 @@ namespace Simulation.Settlements
             InitTerritory(s);
             cur.ClansSettled++;
             Version++;
+            Log(year, $"The {St.Name[s]} clan gives up the wandering life and settles down to farm", s, 5);
             return true;
         }
 

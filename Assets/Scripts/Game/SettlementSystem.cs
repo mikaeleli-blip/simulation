@@ -156,17 +156,17 @@ namespace Simulation.Map
         public string Summary()
         {
             if (!Ready) return Status;
-            int alive = 0, villages = 0, hamlets = 0, towns = 0, markets = 0, clans = 0; double people = 0;
+            int alive = 0, villages = 0, hamlets = 0, towns = 0, cities = 0, markets = 0, clans = 0; double people = 0;
             var st = Sim.St;
             for (int s = 0; s < st.Count; s++)
             {
                 if (!st.Alive[s]) continue;
                 if (st.Clan[s] != ClanKind.None) { clans++; people += Sim.Pop.Pop[s]; continue; }
                 alive++; people += Sim.Pop.Pop[s];
-                if (st.Tier[s] == Tier.Village) villages++; else if (st.Tier[s] == Tier.Hamlet) hamlets++; else if (st.Tier[s] >= Tier.Town) towns++;
+                if (st.Tier[s] == Tier.Village) villages++; else if (st.Tier[s] == Tier.Hamlet) hamlets++; else if (st.Tier[s] == Tier.Town) towns++; else if (st.Tier[s] == Tier.City) cities++;
                 if ((st.Inst[s] & Inst.Market) != 0) markets++;
             }
-            string t = towns > 0 ? $"{towns} town{(towns == 1 ? "" : "s")}, " : "";
+            string t = (cities > 0 ? $"{cities} cit{(cities == 1 ? "y" : "ies")}, " : "") + (towns > 0 ? $"{towns} town{(towns == 1 ? "" : "s")}, " : "");
             return $"{people:N0} people · {t}{villages:N0} villages, {hamlets:N0} hamlets, {clans} nomad clans · {markets} markets · {Sim.FoundingsThisYear} new villages this year";
         }
 
@@ -242,6 +242,28 @@ namespace Simulation.Map
                 sb.Append($"\nMarket for {st.Hinterland[s]:N0} people within half a day, held {st.MarketYears[s]} years · {100f * st.NonFarmHh[s] / hh:0}% of households live by crafts and trade · buys {100f * st.ImportShare[s]:0}% of its food");
                 if (st.FoodShortfall[s]) sb.Append(" · <color=#e0a060>short of grain</color>");
                 if (st.Tier[s] == Tier.Village && st.UpStreak[s] > 0) sb.Append($" · on its way to becoming a town ({st.UpStreak[s]}/5 years)");
+            }
+            if (st.Dis[s] != Disease.None)
+                sb.Append($"\n<color=#e07050>{char.ToUpperInvariant(SettlementSim.DiseaseWord(st.Dis[s])[0])}{SettlementSim.DiseaseWord(st.Dis[s]).Substring(1)} is raging here</color>");
+            var built = new List<string>();
+            if ((st.Inst[s] & Inst.Temple) != 0) built.Add("temple"); else if ((st.Inst[s] & Inst.Shrine) != 0) built.Add("shrine");
+            if ((st.Inst[s] & Inst.Palisade) != 0 && (st.Inst[s] & Inst.StoneWall) == 0) built.Add("palisade");
+            if ((st.Inst[s] & Inst.StoneWall) != 0) built.Add("stone walls");
+            if ((st.Inst[s] & Inst.Harbour) != 0) built.Add("harbour");
+            if (st.Guilds[s] > 0) built.Add(st.Guilds[s] == 1 ? "a guildhall" : $"{st.Guilds[s]} guildhalls");
+            if ((st.Inst[s] & Inst.GreatTemple) != 0) built.Add("great temple");
+            if ((st.Inst[s] & Inst.Council) != 0) built.Add("council");
+            if ((st.Inst[s] & Inst.Fair) != 0) built.Add("yearly fair");
+            if (built.Count > 0 || st.Project[s] != 0)
+            {
+                sb.Append("\nHas: " + (built.Count > 0 ? string.Join(", ", built) : "—"));
+                if (st.Project[s] != 0) sb.Append($" · building {SettlementSim.ProjectName(st.Project[s])}");
+            }
+            if (st.Tier[s] >= Tier.Town)
+            {
+                if (st.HubTowns[s] > 0) sb.Append($"\nRegional hub for {st.HubTowns[s]} town{(st.HubTowns[s] == 1 ? "" : "s")} ({st.RegionPop[s]:N0} people)");
+                else if (st.HubId[s] >= 0) sb.Append($"\nLooks to {st.Name[st.HubId[s]]} as its regional hub");
+                if (st.Tier[s] == Tier.Town && pop.Pop[s] >= 5000f) sb.Append($" · city functions {Sim.CityFunctions(s)}/6 (needs 3 and 10,000 people)");
             }
             if (st.LastRaidYear[s] > 0 && st.LastRaidedBy[s] >= 0)
                 sb.Append($"\n<color=#e0a060>Raided by the {st.Name[st.LastRaidedBy[s]]} clan in Year {st.LastRaidYear[s]}</color>");

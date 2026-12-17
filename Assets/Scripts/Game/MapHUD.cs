@@ -18,7 +18,7 @@ namespace Simulation.Map
         GUIStyle panel, label, small, title, button, buttonOn, centered;
         float ui = 1f;
 
-        bool showHelp, showSettings, showLayers;
+        bool showHelp, showSettings, showLayers, showHistory;
         bool rulerOn;
         int rulerStage;              // 0 = waiting for start, 1 = start placed, 2 = finished
         Vector2 rulerA, rulerB;      // km
@@ -42,6 +42,7 @@ namespace Simulation.Map
         void Update()
         {
             if (Input.GetKeyDown(KeyCode.F1)) showHelp = !showHelp;
+            if (Input.GetKeyDown(KeyCode.H)) showHistory = !showHistory;
             if (Input.GetKeyDown(KeyCode.M)) ToggleRuler();
             if (Input.GetKeyDown(KeyCode.Escape)) { if (rulerOn) ToggleRuler(); else showHelp = false; }
 
@@ -141,6 +142,26 @@ namespace Simulation.Map
             DrawToolbar();
             if (rulerOn) DrawRuler();
             if (showHelp) DrawHelp();
+            if (showHistory) DrawHistory();
+        }
+
+        /// <summary>The chronicle: the latest notable events of the world (H).</summary>
+        void DrawHistory()
+        {
+            var ss = SettlementSystem.Instance;
+            var list = ss != null && ss.Sim != null ? ss.Sim.Chronicle : null;
+            int n = list == null ? 0 : Mathf.Min(16, list.Count);
+            float lh = 19 * ui;
+            var r = new Rect(6 * ui, 6 * ui, 520 * ui, 34 * ui + Mathf.Max(1, n) * lh);
+            GUI.Box(r, GUIContent.none, panel); Panel(r);
+            GUI.Label(new Rect(r.x + 10 * ui, r.y + 6 * ui, r.width - 20 * ui, 22 * ui), "<b>Chronicle</b>  <i>(H to close)</i>", small);
+            if (n == 0) { GUI.Label(new Rect(r.x + 10 * ui, r.y + 28 * ui, r.width - 20 * ui, lh), "<i>Nothing worth telling yet.</i>", small); return; }
+            for (int i = 0; i < n; i++)
+            {
+                var c = list[list.Count - 1 - i];
+                string col = c.Kind == 3 ? "#e07050" : c.Kind == 2 ? "#e0a060" : c.Kind == 4 ? "#f0e0a0" : c.Kind == 5 ? "#c0b0e0" : "#d8d0c0";
+                GUI.Label(new Rect(r.x + 10 * ui, r.y + 28 * ui + i * lh, r.width - 20 * ui, lh), $"<color=#a09080>Year {c.Year}</color>  <color={col}>{c.Text}</color>", small);
+            }
         }
 
         GUIStyle centeredSmall;
@@ -176,7 +197,7 @@ namespace Simulation.Map
             var ws = WeatherSystem.Instance;
             int layerCount = WeatherSystem.OverlayNames.Length;
             float extra = showSettings ? 130 * ui : showLayers ? (layerCount * 28 + 86) * ui : 0f;
-            var r = new Rect(Screen.width - 404 * ui, 6 * ui, 398 * ui, 40 * ui + extra);
+            var r = new Rect(Screen.width - 478 * ui, 6 * ui, 472 * ui, 40 * ui + extra);
             GUI.Box(r, GUIContent.none, panel); Panel(r);
             float x = r.x + 8 * ui, y = r.y + 7 * ui, bh = 26 * ui;
             if (GUI.Button(new Rect(x, y, 66 * ui, bh), "Ruler", rulerOn ? buttonOn : button)) ToggleRuler();
@@ -186,6 +207,7 @@ namespace Simulation.Map
             if (GUI.Button(new Rect(x + 186 * ui, y, 70 * ui, bh), "Layers", showLayers ? buttonOn : button)) { showLayers = !showLayers; showSettings = false; }
             if (GUI.Button(new Rect(x + 262 * ui, y, 52 * ui, bh), "View", showSettings ? buttonOn : button)) { showSettings = !showSettings; showLayers = false; }
             if (GUI.Button(new Rect(x + 320 * ui, y, 62 * ui, bh), "Help", showHelp ? buttonOn : button)) showHelp = !showHelp;
+            if (GUI.Button(new Rect(x + 388 * ui, y, 68 * ui, bh), "History", showHistory ? buttonOn : button)) showHistory = !showHistory;
             y += 36 * ui;
             if (showLayers)
             {
@@ -416,7 +438,8 @@ namespace Simulation.Map
                 "<b>Ruler</b>   M, then click two points: distance and travel time on foot, horse, courier, wagon, army\n" +
                 "<b>Weather layers</b>   O cycles (Shift+O back): temperature, rain vs normal, soil moisture, snow, crops, last harvest, grazing\n" +
                 "<b>Clouds</b>   C shows / hides clouds and their shadows\n" +
-                "<b>Settlements</b>   icons by size and kind, tinted by people (red = hungry); L shows / hides names; hover one for its people, food and land\n\n" +
+                "<b>Settlements</b>   icons by size and kind, tinted by people (red = hungry); L shows / hides names; hover one for its people, food and land\n" +
+                "<b>History</b>   H shows the chronicle: new towns and cities, famines, epidemics, raids, the pestilence\n\n" +
                 "The world is 8,192 × 4,096 km (1 km heightmap). Weather runs hour by hour: storms bring rain and snow, " +
                 "soils dry out between rains, and the grain in every field responds to drought, frost, heat and wet harvests. " +
                 "Hover anywhere to see the weather and the state of the fields. Villages farm those fields: they eat, store grain, " +

@@ -81,7 +81,7 @@ namespace Simulation.Settlements
             // trade for its hinterland and services for its own people
             float hh = Pop.Households[s];
             float jobs = St.Tier[s] >= Tier.Village ? 0.04f * hh : 0f;
-            if (HasMarket(s)) jobs += 0.09f * Math.Max(0f, St.Hinterland[s] / 4.6f - hh) + 0.12f * hh;
+            if (HasMarket(s)) jobs += 0.09f * Math.Max(0f, St.Hinterland[s] / 4.6f - hh) + 0.12f * hh + HubJobs(s);
             St.JobSlots[s] = jobs;
             // local households take up jobs only slowly (most jobs go to newcomers, see LifeCycleMigration);
             // never more than 85 % of the place
@@ -119,13 +119,15 @@ namespace Simulation.Settlements
                 {
                     St.Tier[s] = Tier.Town; St.UpStreak[s] = 0; St.DownStreak[s] = 0; Version++; cur.NewTowns++;
                     if (FirstTownYear == 0) FirstTownYear = year;
+                    Log(year, FirstTownYear == year && cur.NewTowns == 1 && Chronicle.FindIndex(c => c.Kind == 4) < 0
+                        ? $"{St.Name[s]} becomes the world's first town ({pop:N0} people)" : $"{St.Name[s]} has grown into a market town ({pop:N0} people)", s, 4);
                 }
             }
             else if (St.Tier[s] == Tier.Town)
             {
                 bool down = pop < 350f || nonFarm < 0.15f || !HasMarket(s);
                 St.DownStreak[s] = down ? (byte)Math.Min(255, St.DownStreak[s] + 1) : (byte)0;
-                if (pop < 200f || St.DownStreak[s] >= 10) { St.Tier[s] = Tier.Village; St.DownStreak[s] = 0; St.TierYears[s] = 0; Version++; }
+                if (pop < 200f || St.DownStreak[s] >= 10) { St.Tier[s] = Tier.Village; St.DownStreak[s] = 0; St.TierYears[s] = 0; Version++; Log(year, $"{St.Name[s]} is a village again", s, 4); }
             }
         }
 
@@ -142,17 +144,24 @@ namespace Simulation.Settlements
             float cover = Pop.NeedKgDay[s] * (DaysToHarvest(s, doy) + 60) - St.FoodKg[s];
             if (cover > 0f) want += 0.25f * cover;
             if (want <= 1f) { St.FoodShortfall[s] = false; return; }
-            Index.Within(St, St.X[s], St.Z[s], MarketRangeKm, near);
+            // its own villages sell here first; a big town also draws on other markets' villages further out
+            Index.Within(St, St.X[s], St.Z[s], SupplyKm(s), near);
             float offered = 0f;
-            foreach (int j in near) if (j != s && St.MarketOf[j] == s) offered += SurplusAllowed(j, doy) * SellShare * Friction;
+            foreach (int j in near)
+            {
+                if (j == s || St.Tier[j] >= Tier.Town) continue;
+                float share = St.MarketOf[j] == s ? SellShare : SellShare * 0.5f;
+                offered += SurplusAllowed(j, doy) * share * Friction * Delivered(s, j);
+            }
             float bought = Math.Min(want, offered);
             if (bought > 0f)
             {
                 float k = bought / offered;
                 foreach (int j in near)
                 {
-                    if (j == s || St.MarketOf[j] != s) continue;
-                    float t = SurplusAllowed(j, doy) * SellShare * Friction * k;
+                    if (j == s || St.Tier[j] >= Tier.Town) continue;
+                    float share = St.MarketOf[j] == s ? SellShare : SellShare * 0.5f;
+                    float t = SurplusAllowed(j, doy) * share * Friction * k;   // leaves the village; part is lost on the road
                     St.FoodKg[j] -= t; St.SoldKgYear[j] += t;
                 }
                 St.FoodKg[s] += bought; St.ImportKgYear[s] += bought;

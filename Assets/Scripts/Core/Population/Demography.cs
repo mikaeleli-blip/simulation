@@ -406,6 +406,40 @@ namespace Simulation.Population
             return died;
         }
 
+        /// <summary>
+        /// Epidemic deaths (population.md §8): `share` of the people die this month, spread over ages by the disease's
+        /// profile: 0 flux (infants ×2, old ×1.5), 1 fever (adults ×1.5), 2 pox (under 15 ×4), 3 plague (all ages).
+        /// Returns deaths.
+        /// </summary>
+        public float DiseaseDeaths(int s, float share, int profile)
+        {
+            int o = s * B;
+            float wsum = 0, pop = 0;
+            Span<float> w = stackalloc float[B];
+            for (int b = 0; b < B; b++)
+            {
+                float k = 1f;
+                if (profile == 0) k = b == 0 ? 2f : b >= 13 ? 1.5f : 1f;
+                else if (profile == 1) k = b >= 4 && b <= 12 ? 1.5f : 1f;
+                else if (profile == 2) k = b <= 3 ? 4f : 0.3f;
+                w[b] = k; float n = F[o + b] + M[o + b]; wsum += k * n; pop += n;
+            }
+            if (wsum <= 0) return 0;
+            float scale = Math.Min(0.9f, share) * pop / wsum, died = 0;
+            for (int b = 0; b < B; b++)
+            {
+                float p = Math.Min(0.9f, w[b] * scale);
+                float df = F[o + b] * p, dm = M[o + b] * p;
+                F[o + b] -= df; M[o + b] -= dm; MF[o + b] *= 1f - p; died += df + dm;
+            }
+            DeathsYear[s] += died;
+            Derive(s);
+            return died;
+        }
+
+        /// <summary>Births in slot s over the last month (the newest band-0 people), for refilling pox susceptibles.</summary>
+        public float Infants(int s) => F[s * B] + M[s * B];
+
         /// <summary>Everyone in src moves to dst (survivors of an abandoned place).</summary>
         public void MergeInto(int src, int dst)
         {

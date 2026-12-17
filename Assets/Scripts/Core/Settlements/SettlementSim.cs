@@ -11,7 +11,8 @@ namespace Simulation.Settlements
         public int Year, Settlements, Villages, Hamlets, Ruins, Foundings, FailedFoundings, Abandoned, Leaps;
         public int AbFew, AbDecline, AbHunger, AbHazard, AbDied;   // abandonment reasons
         public int Markets, Towns, NewMarkets, NewTowns, Clans, NewClans, ClansSettled, Raids;
-        public float NomadPeople, NomadTradeKg;
+        public float NomadPeople, NomadTradeKg, EpidemicDeaths, PlagueDeaths;
+        public int Outbreaks, PlagueWaves, Cities, NewCities;
         public float UrbanPeople, LargestTown, Migrants, Refugees;
         public float People, Births, Deaths, HungerDeaths, MeanNutrition, MeanL;
     }
@@ -217,6 +218,13 @@ namespace Simulation.Settlements
 
             if (St.Tier[s] == Tier.Camp && day - St.FoundedDay[s] >= 60) { St.Tier[s] = Tier.Hamlet; St.Camp[s] = CampKind.None; Version++; }
             if (Pop.Pop[s] < 0.5f) { cur.AbDied++; Abandon(s, year); return; }
+            EpidemicMonthly(s, month, year, day);
+            BuildingMonthly(s, year);
+            if (Pop.Nutrition[s] < 0.75f && Pop.Pop[s] >= 300f && year - St.FamineYear[s] > 10)
+            {
+                St.FamineYear[s] = (short)Math.Min(short.MaxValue, year);
+                Log(year, $"Famine in {St.Name[s]}", s, 2);
+            }
             CrisisMigration(s);
         }
 
@@ -315,6 +323,8 @@ namespace Simulation.Settlements
                 if (St.TierYears[s] >= 5) { St.Tier[s] = Tier.Hamlet; St.TierYears[s] = 0; Version++; }
             }
             TownReview(s, year);
+            CityReview(s, year);
+            BuildingReview(s, year);
 
             FoundingCheck(s, year, day);
             if (St.Alive[s]) LifeCycleMigration(s);
@@ -511,6 +521,8 @@ namespace Simulation.Settlements
         void CloseYear(int year, long day)
         {
             YearMarkets();
+            YearHubs();
+            YearPestilence(year);
             var y = cur;
             y.Year = year;
             int alive = 0, villages = 0, hamlets = 0, ruins = 0; double people = 0, births = 0, deaths = 0, hunger = 0, nSum = 0, lSum = 0;
@@ -527,6 +539,7 @@ namespace Simulation.Settlements
                 alive++;
                 if (St.Tier[s] == Tier.Village) villages++; else if (St.Tier[s] == Tier.Hamlet) hamlets++;
                 if (HasMarket(s)) y.Markets++;
+                if (St.Tier[s] == Tier.City) y.Cities++;
                 if (St.Tier[s] >= Tier.Town) { y.Towns++; y.UrbanPeople += Pop.Pop[s]; y.LargestTown = Math.Max(y.LargestTown, Pop.Pop[s]); }
                 float p = Pop.Pop[s];
                 people += p; births += Pop.BirthsYear[s]; deaths += Pop.DeathsYear[s]; hunger += Pop.HungerDeathsYear[s];
