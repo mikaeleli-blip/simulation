@@ -50,8 +50,7 @@ namespace Simulation.Map
             var cam = Camera.main;
             if (cam == null) return;
             mat.SetPass(0);
-            GL.PushMatrix();
-            GL.LoadPixelMatrix();
+            GL.PushMatrix();   // OnGUI's own matrix: GUI coordinates, top-left origin (same as the icons)
             GL.Begin(GL.LINES);
             if (MapCamera.CurrentDistance < 250f) Draw(cam, laneVerts, laneCols);
             Draw(cam, verts, cols);
@@ -68,8 +67,9 @@ namespace Simulation.Map
                 if (a.z <= 0f || b.z <= 0f) continue;
                 if ((a.x < 0 && b.x < 0) || (a.y < 0 && b.y < 0) || (a.x > w && b.x > w) || (a.y > h && b.y > h)) continue;
                 GL.Color(cs[i]);
-                GL.Vertex3(a.x, a.y, 0f); GL.Vertex3(b.x, b.y, 0f);
-                if (cs[i].a >= 0.99f) { GL.Vertex3(a.x + 1f, a.y, 0f); GL.Vertex3(b.x + 1f, b.y, 0f); }   // roads drawn 2 px wide
+                float ay = h - a.y, by = h - b.y;
+                GL.Vertex3(a.x, ay, 0f); GL.Vertex3(b.x, by, 0f);
+                if (cs[i].a >= 0.99f) { GL.Vertex3(a.x + 1f, ay, 0f); GL.Vertex3(b.x + 1f, by, 0f); }   // roads drawn 2 px wide
             }
         }
 
