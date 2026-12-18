@@ -99,6 +99,10 @@ Status: **Built** done and seen in Unity · **Built · needs a look** built, not
 
 ## Recent commits
 
+- `a144da1` 2026-12-18 — LOG/NOW: fix time
+- `b8ee242` 2026-12-18 — LOG: cities for Codex; NOW cleared
+- `9dc7887` 2026-12-18 — Docs: cities build status and calibration (settlements.md), migration as built (population.md), grain reach and transit trade (trade.md), roadmap and board
+- `ebc7c5e` 2026-12-18 — Cities: regional towns and capitals (two-level central places), hub jobs for regions and territories, townsfolk services growing with size, town migration fields that grow with the town (step migration up the hierarchy), grain fetched from further when dear, transit trade, towns no longer fission; first city ~Year 300
 - `00fb988` 2026-12-18 — NOW: Claude on cities (touches SettlementSystem.cs Describe hub lines)
 - `27f98f6` 2026-12-18 — Docs: build status for culture, language, religion; board and roadmap; LOG for Codex
 - `b25fd98` 2026-12-18 — Cultures, languages and faiths (first build): Year-1 peoples with branches, generated languages and place names with meanings, folk faiths with cognate gods, drift, splits, minorities, events and legends, behaviour effects; offerings and shrine reserves
@@ -120,7 +124,3 @@ Status: **Built** done and seen in Unity · **Built · needs a look** built, not
 - `f6417d9` 2026-12-17 — Map: basic settlement icons and labels (ink style, culture-tinted), with a placeholder preview set
 - `139a537` 2026-12-17 — Owner answered all design questions; applied: regional branches vs far daughter peoples, gender per culture, all kinds of faith (pantheons most common), reindeer, money decisions
 - `23807e5` 2026-12-17 — Design (draft): currency — standard goods, weighed metal, coins, credit; issuers, generated coins, debasement, exchange
-- `56e77db` 2026-12-17 — Owner decisions: ~100-150 peoples on day one, all dark customs allowed (darkest switchable), plague on once long-distance trade exists
-- `6c76214` 2026-12-17 — Design reviewed: culture, language and religion fitted to the core design; overview, merged owner questions, roadmap
-- `a1fa42f` 2026-12-17 — Design (draft): generated languages and naming; faiths, sects, prophets, theocracy hooks
-- `d306916` 2026-12-17 — Design (draft): population, resources, settlements, founding + nomads, dynamic culture; independent review
