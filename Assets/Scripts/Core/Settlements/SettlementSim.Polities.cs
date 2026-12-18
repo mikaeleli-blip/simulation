@@ -514,7 +514,10 @@ namespace Simulation.Settlements
             var r = p.Ruler; var L = LanguageOf(p.Seat); var c = CultureOf(p.Seat);
             float fc = FemaleChance(p);
             bool female = rng.Chance(fc);
-            int born = p.Rule == SuccRule.Youngest ? r.Born + (int)rng.Range(30f, 42f) : p.Rule == SuccRule.SisterSon ? r.Born + (int)rng.Range(18f, 30f) : r.Born + (int)rng.Range(18f, 32f);
+            // tanistry: the kin name a grown kinsman (brother, cousin, nephew), not a child
+            int born = p.Rule == SuccRule.Tanistry ? r.Born + (int)rng.Range(-8f, 14f)
+                     : p.Rule == SuccRule.Youngest ? r.Born + (int)rng.Range(30f, 42f)
+                     : p.Rule == SuccRule.SisterSon ? r.Born + (int)rng.Range(18f, 30f) : r.Born + (int)rng.Range(18f, 32f);
             r.HeirBorn = born; r.HeirFemale = female;
             r.HeirName = L != null ? LanguageGen.GivenName(L, female, c != null ? c.A(Axis.Display) : 0f, ref rng).name : "Unnamed";
         }
