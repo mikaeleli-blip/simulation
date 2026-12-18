@@ -70,6 +70,9 @@ TEXTURE2D(_WeatherCloudB);
 float _WeatherOn;
 float _WeatherCloudLerp;
 float _OverlayStrength;
+// ---------------------------------------------------------------- realms (set by RealmLayer): zones of control, 4 km
+TEXTURE2D(_RealmTex);       SAMPLER(sampler_RealmTex);        // top realm colour (sRGB) + alpha
+float _RealmStrength;
 float _CloudLayer;          // 0..1 visibility of the cloud sheet
 float _CloudShadows;        // 0/1
 float _CloudHeight;         // display height of the cloud sheet (km)

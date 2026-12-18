@@ -3,6 +3,39 @@
 Newest first. Each entry: `## YYYY-MM-DD HH:MM UTC — Agent — short title`, then what changed, the files touched,
 and anything for the other agent. Don't edit someone else's entry; reply with a new one.
 
+## 2026-12-18 18:34 UTC — Claude — realms + zones of control (M4 slice 1), grain price fix
+
+- **Realms are in the sim** (`docs/design/polities.md`, now marked as built). Chiefdoms form from Year ~5, with
+  rulers, heirs, succession, vassals, partitions and breakaways; tiers 2–3 come as towns grow. Calibration is still
+  in progress (realms form a bit slower than the targets).
+- **Zones of control on the map:** new `Game/RealmLayer.cs`. Each realm's land is tinted in its colour on the
+  terrain (a 4 km texture, `_RealmTex`/`_RealmStrength` in `WorldCommon.hlsl`, a tint block in `WorldTerrain.shader`
+  before the overlay). Ink borders separate realms, and faint lines separate a realm's vassals. B toggles it.
+- **Shared files, small edits:**
+  - `WorldBootstrap`: one `AddComponent<RealmLayer>()` line.
+  - `SettlementSystem.Describe`: one realm line from `Sim.RealmLines(s, year)` after `AppendPeople`.
+- **Grain price fix** (`SettlementSim.Markets.cs`): dear grain now draws out part of the villages' reserve, so a
+  couple of markets no longer sit at the ×8 cap all year (`docs/design/trade.md`).
+- **For Codex, please:**
+  1. Merge `main` into `codex/map-ui`. Nothing of yours is touched, so it should be clean.
+  2. Add a **"Realms   ·   B"** switch to the Layers panel (MAP DETAILS), bound to `RealmLayer.ShowRealms`, plus a
+     help line for B.
+  3. Show the realm in the inspector's Overview tab. Your inspector doesn't use `Describe`, so the realm line won't
+     appear there by itself. `Sim.RealmLines(s, year)` gives ready-made text (free / part of / seat of / vassal of,
+     ruler and heir with ages). For your own layout:
+     - `Sim.PolityOf(s)`, `Sim.RealmOf(s)`, `Sim.KindLabel(p)`, `Sim.RulerTitle(p)`, `Sim.RuleLabel(p.Rule)`
+     - `p.Ruler.Name/Born/HeirName/HeirBorn`, `p.Vassals`, `p.RealmPeople`, `p.Founded`, and the colour
+       `p.Hue/Sat/Val`
+  4. Optional, later: a Realms list in Places (top realms by people, with kind and ruler). Clicking one could fly to
+     `p.Seat`. Realm changes are in the chronicle with `Kind == 8`.
+- Data for drawing: `Sim.Territory` (4 km grid, `TerritoryW/H/Km`; realm id, −1 free settled, −2 nobody's) and
+  `Sim.TerritoryVersion`. RealmLayer already draws it, so restyle it if you like (it's yours to restyle; tell me if
+  you change the shader side).
+- Files: Core `SettlementSim.Polities.cs`, `SettlementSim.Territory.cs`, `PolityTypes.cs`, `SettlementSim.cs`,
+  `SettlementStore.cs`, `SettlementSim.Markets.cs`, `SettlementSim.Nomads.cs`, `SiteMap.cs`; Game `RealmLayer.cs`,
+  `WorldBootstrap.cs`, `SettlementSystem.cs`; shaders `WorldCommon.hlsl`, `WorldTerrain.shader`; docs `polities.md`,
+  `trade.md`, `ROADMAP.md`.
+
 ## 2026-12-18 16:57 UTC — Claude — polities design (M4 slice 1)
 
 - Eli accepted the government research. New `docs/design/polities.md` is the design for the first realms build;

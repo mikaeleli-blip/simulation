@@ -192,6 +192,7 @@ namespace Simulation.Map
             var sb = new StringBuilder();
             sb.Append($"<b>{st.Name[s]}</b> — nomad clan, {pop.Pop[s]:N0} people: {ClanWord(st.Clan[s])}\n");
             AppendPeople(sb, s);
+            { string realm = Sim.RealmLines(s, clock != null && clock.Clock != null ? clock.Clock.Year : 1); if (realm.Length > 0) sb.Append(realm).Append('\n'); }
             if (st.Clan[s] != ClanKind.Hunters)
             {
                 float perHead = st.HerdSU[s] / Mathf.Max(1f, pop.Pop[s]);
@@ -263,6 +264,7 @@ namespace Simulation.Map
             if (st.Clan[s] != ClanKind.None) return DescribeClan(s);
             sb.Append($"<b>{st.Name[s]}</b> — {tier}, {pop.Pop[s]:N0} people in {pop.Households[s]:0} households\n");
             AppendPeople(sb, s);
+            { string realm = Sim.RealmLines(s, clock != null && clock.Clock != null ? clock.Clock.Year : 1); if (realm.Length > 0) sb.Append(realm).Append('\n'); }
             int par = st.Parent[s];
             if (st.Cause[s] == FoundingCause.NomadsSettled) sb.Append($"Settled by a nomad clan in Year {st.FoundedYear[s]}\n");
             else if (par < 0) sb.Append("An old place, settled before Year 1\n");

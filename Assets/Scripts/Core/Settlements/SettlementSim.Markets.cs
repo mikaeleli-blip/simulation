@@ -41,6 +41,13 @@ namespace Simulation.Settlements
         int DaysToHarvest(int s, int doy) { int d = ((St.ExpectHarvestDoy[s] - doy) % 365 + 365) % 365; return d < 10 ? 10 : d; }
 
         /// <summary>Grain a place can spare this month: above its needs to the next harvest + 60 days (population.md §6.2).</summary>
+        /// <summary>The part of a village's store between its needs to the harvest and its two-month (+ custom) margin.</summary>
+        float Margin(int s, int doy) => Math.Max(0f, St.FoodKg[s] - Pop.NeedKgDay[s] * DaysToHarvest(s, doy)) - SurplusAllowed(s, doy);
+        /// <summary>Share of that margin farmers will sell at price p: none at ×1.2, all of it by ×4.</summary>
+        static float MarginShare(float p) => Math.Max(0f, Math.Min(1f, (p - 1.2f) / 2.8f));
+        /// <summary>Wanted minus offered at price p (King's elasticities, plus margin sales when dear).</summary>
+        static float Excess(float p, float wantH, float offered, float margin) =>
+            wantH * (float)Math.Pow(p, -Goods.GrainEd) - offered * (float)Math.Pow(p, Goods.GrainEs) - margin * MarginShare(p);
         float SurplusAllowed(int s, int doy) => Math.Max(0f, St.FoodKg[s] - Pop.NeedKgDay[s] * (DaysToHarvest(s, doy) + 60 + 30f * CE(s).ReserveMonths));
 
         // ------------------------------------------------------------------ yearly: centrality, market, jobs
@@ -159,38 +166,56 @@ namespace Simulation.Settlements
             if (cover > 0f) want += 0.25f * cover;
             // its own villages sell here first; a big town also draws on other markets' villages further out
             Index.Within(St, St.X[s], St.Z[s], SupplyKm(s), near);
-            float offered = 0f, most = 0f;
+            float offered = 0f, most = 0f, margin = 0f;
             foreach (int j in near)
             {
                 if (j == s || St.Tier[j] >= Tier.Town) continue;
-                float spare = SurplusAllowed(j, doy) * Friction * Delivered(s, j) * CE(j).SellMult;
-                offered += spare * (St.MarketOf[j] == s ? SellShare : SellShare * 0.5f);
+                float sh = St.MarketOf[j] == s ? SellShare : SellShare * 0.5f;
+                float k = Friction * Delivered(s, j) * CE(j).SellMult;
+                float spare = SurplusAllowed(j, doy) * k;
+                offered += spare * sh;
                 most += spare * 0.9f;
+                margin += Margin(j, doy) * k * sh;
             }
             // the price where wanted meets offered: the villages' spare stock (above their own needs to two months past
-            // the harvest) against what the townsfolk need over the same stretch; then 40 % of the way there this month
+            // the harvest) against what the townsfolk need over the same stretch. When bread gets dear, farmers also sell
+            // part of that two-month margin (none at ×1.2, all of their share by ×4), so a thin market before the harvest
+            // climbs only as far as the real shortage, not to the ceiling. Then 40 % of the way there this month.
             float horizon = (DaysToHarvest(s, doy) + 60) / 30.4f;
             float wantH = St.NonFarmHh[s] / hh * Math.Max(0f, needMonth - other) * horizon + Math.Max(0f, cover);
             float target;
-            if (wantH <= 1f && offered <= 1f) target = 1f;
-            else if (offered <= 1f) target = Goods.GrainHi;
-            else target = Math.Max(Goods.GrainLo, Math.Min(Goods.GrainHi, (float)Math.Pow(Math.Max(wantH, 1f) / offered, 1.0 / (Goods.GrainEd + Goods.GrainEs))));
+            if (wantH <= 1f) target = offered > 1f ? Goods.GrainLo : 1f;
+            else
+            {
+                float lo = Goods.GrainLo, hi = Goods.GrainHi;
+                if (Excess(hi, wantH, offered, margin) > 0f) target = hi;
+                else if (Excess(lo, wantH, offered, margin) < 0f) target = lo;
+                else
+                {
+                    for (int it = 0; it < 24; it++) { float mid = 0.5f * (lo + hi); if (Excess(mid, wantH, offered, margin) > 0f) lo = mid; else hi = mid; }
+                    target = 0.5f * (lo + hi);
+                }
+            }
             float p0 = St.GrainPrice[s] > 0f ? St.GrainPrice[s] : 1f;
             float r = St.GrainPrice[s] = p0 + 0.4f * (target - p0);
+            float mShare = MarginShare(r);
+            if (r >= 4f) cur.DearMarketMonths++;
+            most += margin * mShare * 0.9f;
             grainIdx += r * St.NonFarmHh[s]; grainW += St.NonFarmHh[s];
             if (want <= 1f) { St.FoodShortfall[s] = false; return; }
             // at that price: townsfolk buy less when dear; farmers sell more when dear and hold back when cheap
             float demand = want * (float)Math.Pow(r, -Goods.GrainEd);
-            float supply = Math.Min(most, offered * (float)Math.Pow(r, r >= 1f ? Goods.GrainEs : 1.0));
+            float supply = Math.Min(most, offered * (float)Math.Pow(r, r >= 1f ? Goods.GrainEs : 1.0) + margin * mShare);
             float bought = Math.Min(demand, supply);
-            if (bought > 0f)
+            float pool = offered + margin * mShare;
+            if (bought > 0f && pool > 0f)
             {
-                float k = bought / offered, got = 0f;
+                float k = bought / pool, got = 0f;
                 foreach (int j in near)
                 {
                     if (j == s || St.Tier[j] >= Tier.Town) continue;
                     float share = Math.Min(0.9f, (St.MarketOf[j] == s ? SellShare : SellShare * 0.5f) * k);
-                    float t = SurplusAllowed(j, doy) * Friction * CE(j).SellMult * share;   // leaves the village; part is lost on the road
+                    float t = (SurplusAllowed(j, doy) + mShare * Margin(j, doy)) * Friction * CE(j).SellMult * share;   // leaves the village; part is lost on the road
                     St.FoodKg[j] -= t; St.SoldKgYear[j] += t;
                     got += t * Delivered(s, j);
                 }

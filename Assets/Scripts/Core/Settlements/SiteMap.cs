@@ -31,6 +31,7 @@ namespace Simulation.Settlements
         public readonly byte[] BiomeId;
         public readonly SiteFlags[] Flags;
         public readonly ushort[] Landmass;     // 0 = water
+        public readonly byte[] Cost10;         // foot travel cost × 10 (Travel.TerrainCost: 10 open flat land … 255), 0 water
         public float[] LandmassKm2;            // by landmass id
         readonly int[] wcCol, wcRow;
         readonly int weatherW;
@@ -78,7 +79,7 @@ namespace Simulation.Settlements
         {
             W = inp.BW; H = inp.BH; CellKm = inp.WidthKm / W;
             int n = W * H;
-            Score = new byte[n]; Usable = new byte[n]; BiomeId = inp.Biome; Flags = new SiteFlags[n]; Landmass = new ushort[n];
+            Score = new byte[n]; Usable = new byte[n]; BiomeId = inp.Biome; Flags = new SiteFlags[n]; Landmass = new ushort[n]; Cost10 = new byte[n];
             var wm = inp.Weather;
             weatherW = wm.GW;
             wcCol = new int[W]; wcRow = new int[H];
@@ -157,6 +158,7 @@ namespace Simulation.Settlements
                     float eL = elev[j * W + Math.Max(0, i - 1)], eR = elev[j * W + Math.Min(W - 1, i + 1)];
                     float eD = elev[Math.Max(0, j - 1) * W + i], eU = elev[Math.Min(H - 1, j + 1) * W + i];
                     float slope = (float)Math.Sqrt((eR - eL) * (eR - eL) + (eU - eD) * (eU - eD)) / (2f * CellKm * 1000f);
+                    Cost10[c] = (byte)Math.Max(10, Math.Min(255, (int)Math.Round(10f * Travel.TerrainCost((Biome)b, slope, elev[c]))));
 
                     var f = SiteFlags.None;
                     if (riverQ[c] >= 3f) f |= SiteFlags.River;

@@ -309,7 +309,9 @@ namespace Simulation.Settlements
         {
             Index.Within(St, St.X[s], St.Z[s], RideKm, near);
             int target = -1; float bestFood = 0f;
-            foreach (int j in near) if (St.FoodKg[j] > bestFood && St.Tier[j] != Tier.Camp) { bestFood = St.FoodKg[j]; target = j; }
+            bool ownTribute = St.Polity[s] >= 0 && rng.Chance(0.75f);   // a confederacy's tributaries pay instead (polities.md §8)
+            foreach (int j in near)
+                if (St.FoodKg[j] > bestFood && St.Tier[j] != Tier.Camp && !(ownTribute && St.Tributary[j] && St.Polity[j] == St.Polity[s])) { bestFood = St.FoodKg[j]; target = j; }
             if (target < 0) return;
             float riders = Pop.MenOfFightingAge(s) * (St.Clan[s] == ClanKind.HorseLords ? 1.2f : 1f);
             float defenders = Pop.MenOfFightingAge(target) * (St.Tier[target] >= Tier.Town ? 1.5f : 1f);
@@ -326,6 +328,7 @@ namespace Simulation.Settlements
                 Pop.KillShare(s, 0.005f);
                 CultureEvent(target, MemoryKind.Raided, Math.Min(1f, 0.5f + 0.1f * dead / Math.Max(1f, Pop.Pop[target]) * 20f), year);
                 CultureEvent(s, MemoryKind.RaidWon, 0.5f, year);
+                St.RaidScore[s] += 1f;
             }
             else
             {
@@ -341,6 +344,7 @@ namespace Simulation.Settlements
             var kind = St.Clan[s];
             float pop = Pop.Pop[s];
             var rng = new Rng(Seed, Stream.Hazard, s, year);
+            St.RaidScore[s] *= 0.9f;
             float perHead = kind == ClanKind.Hunters ? 30f : St.HerdSU[s] / Math.Max(1f, pop);
             St.PoorYears[s] = perHead < 25f || Pop.Nutrition[s] < 0.8f ? (byte)Math.Min(255, St.PoorYears[s] + 1) : (byte)0;
             SizeRange(s);
