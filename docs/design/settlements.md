@@ -1,5 +1,43 @@
 # Settlements: hamlets, villages, towns and cities
 
+> **Build status: cities (Dec 18, 2026).**
+>
+> **Code:** `Core/Settlements/SettlementSim.Cities.cs` (central places, hub jobs, grain reach, city review) and
+> `SettlementSim.Markets.cs` (jobs, town migration). The migration changes are listed in `population.md` §9, the
+> grain reach and transit trade in `trade.md`.
+>
+> **Built:**
+> - **Central places in two levels (§2.2).** Every market looks to the biggest town within 80 km as its regional town.
+>   Every regional town looks to the biggest regional town within 250 km as its capital. A region counts everyone
+>   linked to its markets.
+> - **Hub jobs.** A regional town gets 5 % of its region's households as jobs. A capital gets the same for the other
+>   regions of its territory. A fair or a harbour adds 30 %.
+> - **Townsfolk services** grow with size, the urban economic base: 25 % of a town's non-farm households at 2,000
+>   people, 50 % at 11,000.
+> - **Town ⇄ City (§6.1)** as designed: 10,000 people and 3 of 6 functions for 5 reviews.
+> - The map's hover text shows "Capital of a territory of N people", "Regional town for N" and "Looks to X as its
+>   regional town".
+>
+> **Headless calibration (400 years, one seed):**
+>
+> | Year | People | Towns | Urban share | Biggest town | Cities |
+> |---|---|---|---|---|---|
+> | 50 | 320k | 6 | 1.3 % | ~970 | 0 |
+> | 150 | 661k | 20 | 6.1 % | 3,900 | 0 |
+> | 250 | 1.10M | 80 | 10.5 % | 7,600 | 0 |
+> | 300 | 1.37M | 127 | 13 % | 10,150 | 0 |
+> | 400 | 1.83M | 233 | 16 % | 11,700 | 3 |
+>
+> - **First city in Year 304**, the second in Year 335 and the third in Year 376 (each waits out 5 reviews at 10,000).
+>   Each is the capital of its own territory of 70–85k people, more than 250 km from the next.
+> - The pestilence waves knock the biggest towns back by 10–15 % each time.
+> - **Against the targets:** the first city and the mature urban share (12–18 %) are on target. Two things are off:
+>   - The urban share runs ahead early: 13 % at Year 300 against ~5–8 %.
+>   - Cities stay small: ~1.8 % of people at Year 400 against 3–6 % at maturity.
+> - **Why cities stay small:** no polity yet (§5.5 capital seat), and grain moves only from villages to markets. Rulers'
+>   seats and merchant grain shipping by water should let the top cities pull ahead.
+
+
 Part of the people/resources/settlements design set. Read `README.md` in this folder first: it fixes the shared
 facts, vocabulary and units. This document owns **what each settlement tier is, how settlements are built
 (households, land, institutions), how they run through the year, how they grow, change tier and die, the

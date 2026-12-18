@@ -30,7 +30,9 @@ owner's open questions.
       headless: 18 markets in Year 1, first town Year 50, 6 towns by Year 80)
 - [x] Build: nomad clans first cut (herders, horse lords, camel tribes, hunter bands; seasonal moves on the real
       pasture and snow, herd condition, grain trade and raids, splitting, settling down, new clans)
-- [ ] Build: village livestock as herds, epidemics, cities
+- [x] Build: epidemics and the pestilence; cities — central places (regional towns and capitals), town migration
+      fields, grain reach, first city ~Year 300 (Dec 2026, build status at the top of `settlements.md`)
+- [ ] Build: village livestock as herds
 - [x] Build: cultures (Year-1 peoples, drift/split, minorities), languages and names, folk faiths — first build Dec 2026
       (build status at the top of `culture.md`, `language.md`, `religion.md`); hybrids, prophets and spread still to come
 - [x] Map: settlement icons and labels, live from the simulation; inspector shows people, food and land

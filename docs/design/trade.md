@@ -118,8 +118,17 @@ With prices (Dec 17, 2026), Year 150, 682k people (unchanged), 114 markets, 20 t
   towns far from where they are made.
 - Trade handled ~1.2 M d in Year 150; 260 paths, 71 tracks, 29 roads, 94 water lanes.
 
+## Since then (cities, Dec 18, 2026)
+
+- **Grain reach.** A town buys grain from as far as the price pays for the cartage: 10 + (1 − 1/price) / 0.33 % km
+  (×1.5 → ~110 km, ×2 → ~160 km, at most 200 km overland, twice that for a port or river town, at most 300). Its own
+  reach as it grows is 17.5 km + pop/200. So dear bread draws grain from further, and the price settles where the
+  cartage of the last load meets it (von Thünen). `SupplyKm` in `SettlementSim.Cities.cs`.
+- **Transit trade.** Every market a trade route passes through is credited half the value moved, for its carters, inns
+  and dealers. These become trade jobs like the rest.
+
 ## Next
 
-Grain carried between markets (by water first), money and the price level (`currency.md`), craft recipes in towns
-(wool → cloth, ore → iron), transit trade at hubs, fairs drawing traders from further, starmetal falls, and travel
-times on the ruler using roads.
+Grain carried market to market by merchants (stocks, by water first), money and the price level (`currency.md`), craft
+recipes in towns (wool → cloth, ore → iron), fairs drawing traders from further, starmetal falls, and travel times on
+the ruler using roads.

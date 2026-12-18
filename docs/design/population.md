@@ -562,6 +562,20 @@ cut a region by ~45 % within 30 years and held it near flat for the next century
 
 This document moves people; `founding.md` decides when a new place is made.
 
+> **As built (Dec 18, 2026, cities).** The life-cycle rule below runs with these changes, made so that towns can grow
+> into cities (`SettlementSim.Markets.cs` `LifeCycleMigration`):
+> - Push is 1 + crowding + hunger (leaving home for service is normal), and a town with jobs waiting has no crowding push.
+> - Towns are weighed apart from the 50 km neighbour list: every town is a candidate within 3 × D. Pull is
+>   ×(pop/1,000)^0.75 (1 at 1,000 people, 3.4 at 5,000, 6 at 11,000+). Reach D is 2 days × √(pop/1,000), up to
+>   6 days. Attract is 2 × openings/households + 0.2, since unfilled jobs mean good wages.
+> - The young of a town with work waiting mostly stay: StayWeight is 0.5 + the town's own pull × attract.
+> - Townsfolk move only up the hierarchy, to bigger towns or to villages with land to spare (Ravenstein's step
+>   migration).
+> - Elsewhere: a town no longer fissions like a big village, and sends no land-pressure founding parties while it has
+>   jobs waiting (`SettlementSim.cs`). Above 2,000 people a town's local outbreaks (not the pestilence) kill
+>   ×(2,000/pop)^0.3 of the usual share, since the common diseases are endemic there and are in the urban penalty
+>   (`SettlementSim.Disease.cs`).
+
 **Life-cycle migration (yearly, Month 10, after harvest, the hiring season):**
 
 ```text
