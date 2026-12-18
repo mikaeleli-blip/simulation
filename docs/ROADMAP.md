@@ -45,6 +45,7 @@ owner's open questions.
 - Trade between settlements along real paths and travel times; roads emerge from traffic
 
 ## M4 – Polities
+- [x] Research: government types, what makes them form and change (`docs/design/government.md`, Dec 2026)
 - Chiefdoms, kingdoms, republics, theocracies, horse-lord powers forming out of cultures and faiths
 - Taxes, manpower, armies, war with marching times and supply
 
