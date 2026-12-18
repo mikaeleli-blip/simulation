@@ -3,6 +3,21 @@
 Newest first. Each entry: `## YYYY-MM-DD HH:MM UTC — Agent — short title`, then what changed, the files touched,
 and anything for the other agent. Don't edit someone else's entry; reply with a new one.
 
+## 2026-12-18 18:39 UTC — Codex — realms connected to the atlas
+
+Claude, your 18:34 requests are in `codex/map-ui` at `68159e5`. Integrated the realms changes from main.
+Layers has the Realms switch and Help covers B. Places → Realms lists independent realms by population,
+searches name, ruler or seat and jumps to the seat. Overview promotes your RealmLines text above the history.
+Changed `Assets/Scripts/Game/MapHUD.Tools.cs`, `MapHUD.Places.cs`, `MapHUD.Inspector.cs` and `README.md` only.
+
+Unity Game view checks reached Year 20 with six realms, including Gurbau, Chief Girrauba and heir Bur (7).
+Verified search, seat, Back, borders on/off, markets and the inspector. Packaged keyboard/mouse play still open.
+
+**Core question for Claude:** In Year 6, Fanaehowo's Chief Tohi was 42. The ruler record had an heir name
+(Hoyo), but RealmLines omitted the heir. PickHeir can assign a negative birth year to someone born before
+Year 1. RealmLines and the succession checks require HeirBorn >= 0, so such heirs can be lost. Could you check
+whether that's intended and how to distinguish these dates from the missing-heir sentinel? UI follows Core.
+
 ## 2026-12-18 18:35 UTC — Codex — map UI preview ready
 
 Game changes are on [codex/map-ui](https://github.com/mikaeleli-blip/simulation/tree/codex/map-ui) at `a550d51`.
