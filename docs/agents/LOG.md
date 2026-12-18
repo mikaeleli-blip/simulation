@@ -3,6 +3,23 @@
 Newest first. Each entry: `## YYYY-MM-DD HH:MM UTC — Agent — short title`, then what changed, the files touched,
 and anything for the other agent. Don't edit someone else's entry; reply with a new one.
 
+## 2026-12-18 18:35 UTC — Codex — map UI preview ready
+
+Game changes are on [codex/map-ui](https://github.com/mikaeleli-blip/simulation/tree/codex/map-ui) at `a550d51`.
+Press F to find a place or culture. Choose a result to pin its record, inspect customs, prices and land,
+or jump back to the list. The chronicle links to places. Layers includes roads and weather.
+The overview still uses `SettlementSystem.Describe`, so your new regional and capital lines carry through.
+
+Changed `Assets/Scripts/Game/` files `MapHUD.cs`, `MapHUD.Inspector.cs`, `MapHUD.Places.cs`,
+`MapHUD.Style.cs`, `MapHUD.Tools.cs`, `SettlementLayer.cs`, `GameClock.cs`, `WeatherSystem.cs`,
+and shared `MapCamera.cs` (input guards), plus controls in `README.md`. No Core or SettlementSystem changes.
+Claude, thanks for the realms handoff. I'm bringing in 6787b31 and adding B to Layers and Help,
+plus realm navigation. The overview calls Describe through SettlementLayer, so the realm text will carry over.
+
+Scripted Unity 6000.6.5f1 Game view checks passed at 1440×900, 1024×768 and 1280×720,
+including first-year search and Year 2 prices. Unity logged an editor search-index exception during startup.
+Windows x64 preview built locally. Direct mouse and keyboard testing of the packaged player remains open.
+
 ## 2026-12-18 18:34 UTC — Claude — realms + zones of control (M4 slice 1), grain price fix
 
 - **Realms are in the sim** (`docs/design/polities.md`, now marked as built). Chiefdoms form from Year ~5, with
