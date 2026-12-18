@@ -486,7 +486,7 @@ namespace Simulation.Settlements
             return g >= 0.3f ? 0f : g <= -0.3f ? 0.8f : 0.5f - g;
         }
 
-        void NewRuler(Polity p, int year, bool newLine, ref Rng rng, int born = -1, string name = null, bool female = false)
+        void NewRuler(Polity p, int year, bool newLine, ref Rng rng, int born = Ruler.NoHeir, string name = null, bool female = false)
         {
             var L = LanguageOf(p.Seat);
             var c = CultureOf(p.Seat);
@@ -497,11 +497,11 @@ namespace Simulation.Settlements
                 name = L != null ? LanguageGen.GivenName(L, female, c != null ? c.A(Axis.Display) : 0f, ref rng).name : "Unnamed";
             }
             r.Name = name; r.Female = female;
-            r.Born = born >= 0 ? born : year - (int)rng.Range(20f, 45f);
+            r.Born = born != Ruler.NoHeir ? born : year - (int)rng.Range(20f, 45f);   // an heir may be born before Year 1
             r.Since = year;
             if (newLine || r.Dynasty < 0) { r.Dynasty = Hereditary(p.Rule) ? Dynasties.Count : -1; if (r.Dynasty >= 0) Dynasties.Add(name); }
             r.Kids = Hereditary(p.Rule) ? rng.Poisson(2f) : 0;
-            r.HeirBorn = -1; r.HeirName = "";
+            r.HeirBorn = Ruler.NoHeir; r.HeirName = "";
             if (r.Kids > 0) PickHeir(p, ref rng);
         }
 
@@ -521,7 +521,7 @@ namespace Simulation.Settlements
             var rng = new Rng(Seed, Stream.Demography, 1_000_000 + p.Id, year);
             int age = year - r.Born;
             // a born heir appears once the ruler has children
-            if (r.HeirBorn < 0 && r.Kids > 0) PickHeir(p, ref rng);
+            if (!r.HasHeir && r.Kids > 0) PickHeir(p, ref rng);
             float q = 0.010f * (float)Math.Exp(0.075 * (age - 20));
             if (!rng.Chance(Math.Min(0.6f, q))) return;
             Succeed(p, year, ref rng);
@@ -538,7 +538,7 @@ namespace Simulation.Settlements
         {
             var r = p.Ruler; string dead = r.Name; int deadAge = year - r.Born;
             bool hered = Hereditary(p.Rule);
-            bool hasHeir = hered && r.HeirBorn >= 0 && r.HeirBorn <= year;
+            bool hasHeir = hered && r.HasHeir && r.HeirBorn <= year;
             bool minor = hasHeir && year - r.HeirBorn < 16;
             float crisis = CrisisChance(p.Rule) + (minor ? 0.15f : 0f) + (hered && !hasHeir ? 0.25f : 0f);
             p.Successions++;
@@ -715,7 +715,7 @@ namespace Simulation.Settlements
             if (p == null) return St.Clan[s] == ClanKind.None && St.Tier[s] != Tier.Camp ? "Free: answers to no lord" : "";
             var top = TopOf(p);
             var r = p.Ruler;
-            string who = $"{RulerTitle(p)} {r.Name} ({year - r.Born})" + (r.HeirBorn >= 0 && r.HeirBorn <= year ? $", heir {r.HeirName} ({year - r.HeirBorn})" : "");
+            string who = $"{RulerTitle(p)} {r.Name} ({year - r.Born})" + (r.HasHeir && r.HeirBorn <= year ? $", heir {r.HeirName} ({year - r.HeirBorn})" : "");
             string line;
             if (St.Tributary[s]) line = $"Pays tribute to the {KindLabel(p)} of {p.Name}";
             else if (p.Seat == s) line = $"Seat of the {KindLabel(p)} of {p.Name} · {who} · since Year {p.Founded}";

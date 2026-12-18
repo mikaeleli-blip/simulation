@@ -12,7 +12,9 @@ namespace Simulation.Settlements
     public sealed class Ruler
     {
         public string Name = ""; public bool Female; public int Born, Since, Dynasty = -1, Kids;
-        public string HeirName = ""; public bool HeirFemale; public int HeirBorn = -1;    // HeirBorn −1: no heir
+        public string HeirName = ""; public bool HeirFemale; public int HeirBorn = NoHeir;  // can be before Year 1 (negative)
+        public const int NoHeir = int.MinValue;
+        public bool HasHeir => HeirBorn != NoHeir;
     }
 
     /// <summary>
