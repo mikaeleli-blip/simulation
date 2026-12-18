@@ -19,7 +19,15 @@ namespace Simulation.Settlements
         // identity and place
         public float[] X, Z;
         public int[] Cell, WCell;                // 2 km site cell, 16 km weather cell
-        public ushort[] People;                  // placeholder people (culture.md comes later)
+        public ushort[] Culture;                 // main culture (culture.md §1.1); ushort.MaxValue before Year-1 seeding
+        public ushort[] MinorCulture;            // one minority culture (ushort.MaxValue none) and its share
+        public float[] MinorShare;
+        public byte[] MinorYears;                // years the minority has held more than half
+        public ushort[] Faith;                   // main faith (religion.md): the culture's folk faith for now
+        public ushort[] SepYears;                // years far from the culture's heartland (culture.md §3.2)
+        public byte[][] NamePh;                  // the name as sounds in its language (language.md: names follow sound changes later)
+        public string[] NameGloss;               // what the name means
+        public float[] TempleKg;                 // grain the shrine keeps back from offerings for hungry years (religion.md §4.3)
         public int[] Parent;                     // −1 for Year-1 places
         public int[] FoundedYear;
         public FoundingCause[] Cause; public MoveType[] Move;
@@ -58,7 +66,7 @@ namespace Simulation.Settlements
         void Allocate(int cap)
         {
             Array.Resize(ref X, cap); Array.Resize(ref Z, cap); Array.Resize(ref Cell, cap); Array.Resize(ref WCell, cap);
-            Array.Resize(ref People, cap); Array.Resize(ref Parent, cap); Array.Resize(ref FoundedYear, cap);
+            Array.Resize(ref Culture, cap); Array.Resize(ref MinorCulture, cap); Array.Resize(ref MinorShare, cap); Array.Resize(ref MinorYears, cap); Array.Resize(ref Faith, cap); Array.Resize(ref SepYears, cap); Array.Resize(ref NamePh, cap); Array.Resize(ref NameGloss, cap); Array.Resize(ref TempleKg, cap); Array.Resize(ref Parent, cap); Array.Resize(ref FoundedYear, cap);
             Array.Resize(ref Cause, cap); Array.Resize(ref Move, cap); Array.Resize(ref Name, cap);
             Array.Resize(ref Alive, cap); Array.Resize(ref Tier, cap); Array.Resize(ref Camp, cap); Array.Resize(ref Flags, cap);
             Array.Resize(ref Inst, cap); Array.Resize(ref EndedYear, cap);
@@ -93,7 +101,8 @@ namespace Simulation.Settlements
             int s = Count++;
             X[s] = x; Z[s] = z; Parent[s] = -1; Alive[s] = true; Tier[s] = Settlements.Tier.Hamlet; Camp[s] = CampKind.None;
             Flags[s] = SFlags.None; Inst[s] = Settlements.Inst.None; EndedYear[s] = 0; Soil[s] = 1f; Ration[s] = 1f;
-            ReviewDoy[s] = -1; LastYieldRatio[s] = 1f; OwnFoodShare[s] = 1f; Name[s] = "";
+            ReviewDoy[s] = -1; LastYieldRatio[s] = 1f; OwnFoodShare[s] = 1f; Name[s] = ""; NamePh[s] = null; NameGloss[s] = "";
+            Culture[s] = ushort.MaxValue; MinorCulture[s] = ushort.MaxValue; MinorShare[s] = 0f; MinorYears[s] = 0; Faith[s] = ushort.MaxValue; SepYears[s] = 0; TempleKg[s] = 0f;
             HungerBits[s] = 0; LowFoodYears[s] = 0; TierYears[s] = 0; Harvests[s] = 0; Peak[s] = 0;
             MarketOf[s] = -1; Centrality[s] = Hinterland[s] = JobSlots[s] = NonFarmHh[s] = Openings[s] = JobOpenings[s] = ImportShare[s] = 0; GrainPrice[s] = 1f; DearYear[s] = 0;
             ImportKgYear[s] = SoldKgYear[s] = EatenKgYear[s] = MigrantsInYear[s] = 0;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Simulation.Cultures;
 using Simulation.Population;
 using Simulation.Weather;
 
@@ -16,6 +17,7 @@ namespace Simulation.Settlements
         public float UrbanPeople, LargestTown, Migrants, Refugees;
         public float People, Births, Deaths, HungerDeaths, MeanNutrition, MeanL;
         public float GrainPrice, SaltPrice, IronPrice, ClothPrice, TradeD;   // prices: × usual, weighted by buyers; trade in d
+        public int Cultures, Families, Languages, Faiths, NewCultures;     // living peoples (branches count), families, tongues, faiths
     }
 
     /// <summary>
@@ -33,7 +35,6 @@ namespace Simulation.Settlements
         public readonly Demography Pop = new Demography();
         public readonly SettlementIndex Index;
         public readonly LandClaims Claims;
-        public readonly List<PeopleStub> Peoples = new List<PeopleStub>();
         public readonly List<YearStats> History = new List<YearStats>();
         public readonly ulong Seed;
         public readonly float[] T30;            // 30-day mean temperature per weather cell
@@ -74,7 +75,7 @@ namespace Simulation.Settlements
             Pop.EnsureCapacity(St.Count);
             Pop.Clear(s);
             int c = Sites.Cell(x, z), wc = Sites.WeatherCellOf(c);
-            St.Cell[s] = c; St.WCell[s] = wc; St.People[s] = (ushort)people; St.Parent[s] = parent;
+            St.Cell[s] = c; St.WCell[s] = wc; St.Culture[s] = (ushort)people; St.Parent[s] = parent;
             St.FoundedYear[s] = year; St.FoundedDay[s] = day; St.LastReviewDay[s] = day;
             St.Cause[s] = cause; St.Move[s] = move;
             var regime = Weather.Crops.Regime[wc];
@@ -82,12 +83,16 @@ namespace Simulation.Settlements
             St.WetPaddy[s] = St.Rot[s] == Rotation.Annual && (Sites.BiomeId[c] == (byte)Biome.Wetland || Sites.BiomeId[c] == (byte)Biome.SubtropicalForest || Weather.PAnn[wc] > 1500f);
             St.HarvestSeenYear[s] = Weather.Crops.LastHarvestYear[wc];
             St.ExpectHarvestDoy[s] = (short)(Weather.Crops.Harvests[wc] > 0 ? Weather.Crops.LastHarvestDay[wc] : Farming.DefaultHarvestDoy(regime));
-            var rng = new Rng(Seed, Stream.Names, s, 0);
-            St.Name[s] = PlaceNames.Make(Peoples.Count > people ? Peoples[people].SoundSet : 0, ref rng);
             Claims.Claim(c, s);
             Index.Add(s, x, z);
             Pop.Sanitation[s] = (Sites.Flags[c] & SiteFlags.Fresh) != 0 ? 0.15f : 0f;
             InitAccess(s);
+            // its people, faith and name (Year-1 places are named after the peoples are seeded)
+            if (CulturesReady)
+            {
+                if (parent >= 0) InheritCulture(s, parent, year);
+                else { EnsureCultureArrays(); EnvOf(s, envS, s * EnvN); St.Faith[s] = (ushort)Math.Max(0, CultureList[Math.Min(people, CultureList.Count - 1)].FaithId); NamePlace(s, -1); }
+            }
             Version++;
             return s;
         }
@@ -156,11 +161,15 @@ namespace Simulation.Settlements
             grain -= St.SeedKg[s];
             // offerings to the shrine (a folk faith's ~5 %; religion.md's tithe comes later) and oats for the plough
             // oxen (one ox per 9 ha of arable, 1.5 kg a working day: ~25 kg per arable ha)
-            grain *= 0.95f;
+            var faith = FaithOfPlace(s);
+            float offering = grain * (faith != null ? faith.Offering : 0.05f);
+            grain -= offering;
+            St.TempleKg[s] += offering * (faith != null ? faith.Charity : 0.3f);   // kept back for hungry years
             grain = Math.Max(0f, grain - St.ArableHa[s] * 25f);
             St.FoodKg[s] += grain;
             St.LastHarvestKg[s] = grain;
             St.LastYieldRatio[s] = y / Math.Max(0.05f, crops.NormalYield[wc]);
+            if (St.LastYieldRatio[s] < 0.5f && St.Harvests[s] > 0) CultureEvent(s, MemoryKind.Drought, St.LastYieldRatio[s] < 0.3f ? 0.85f : 0.5f, year);
             float annual = AnnualNeed(s);
             float own = annual > 0 ? (grain + OtherFoodMonth(s, year) * 12f) / annual : 1f;
             St.OwnFoodShare[s] = own;
@@ -183,6 +192,12 @@ namespace Simulation.Settlements
 
             float ration = RationFor(s, needDay, other, dth);
             if (ration < 0.85f) { KinAid(s, needDay * dth * (1f - ration)); ration = RationFor(s, needDay, other, dth); }
+            if (ration < 0.8f && St.TempleKg[s] > 1f)
+            {
+                // the shrine opens its store (religion.md §4.3 charity)
+                float give = Math.Min(St.TempleKg[s], needDay * dth * (0.85f - ration));
+                St.TempleKg[s] -= give; St.FoodKg[s] += give; ration = RationFor(s, needDay, other, dth);
+            }
             if (ration < 0.70f) { float r = St.SeedKg[s] * 0.5f; St.SeedKg[s] -= r; St.FoodKg[s] += r; ration = RationFor(s, needDay, other, dth); }
             if (ration < 0.55f) { St.FoodKg[s] += St.SeedKg[s]; St.SeedKg[s] = 0; ration = RationFor(s, needDay, other, dth); }
             St.Ration[s] = ration;
@@ -229,6 +244,7 @@ namespace Simulation.Settlements
             {
                 St.FamineYear[s] = (short)Math.Min(short.MaxValue, year);
                 Log(year, $"Famine in {St.Name[s]}", s, 2);
+                CultureEvent(s, MemoryKind.Famine, Pop.Nutrition[s] < 0.65f ? 0.9f : 0.6f, year);
             }
             CrisisMigration(s);
         }
@@ -249,7 +265,7 @@ namespace Simulation.Settlements
             if (dx * dx + dz * dz > AidRangeKm * AidRangeKm) return;
             float surplus = St.FoodKg[p] - AnnualNeed(p);
             if (surplus <= 0) return;
-            float give = Math.Min(wanted, 0.2f * surplus);
+            float give = Math.Min(wanted, CE(p).KinAidShare * surplus);
             St.FoodKg[p] -= give; St.FoodKg[s] += give;
         }
 
@@ -277,7 +293,7 @@ namespace Simulation.Settlements
             float target = Math.Min(farmers * Farming.ArablePerHousehold, St.UsableHa[s] * Farming.MaxArableShare);
             if (St.ArableHa[s] < target)
             {
-                float add = Math.Min(target - St.ArableHa[s], farmers * Sites.ClearRate(c));
+                float add = Math.Min(target - St.ArableHa[s], farmers * Sites.ClearRate(c) * CE(s).ClearingMult);
                 St.Soil[s] = (St.Soil[s] * St.ArableHa[s] + 1.15f * add) / Math.Max(0.01f, St.ArableHa[s] + add);
                 St.ArableHa[s] += add;
             }
@@ -333,6 +349,7 @@ namespace Simulation.Settlements
 
             FoundingCheck(s, year, day);
             if (St.Alive[s]) LifeCycleMigration(s);
+            if (St.Alive[s]) CultureYear(s, year);
         }
 
         /// <summary>
@@ -412,9 +429,11 @@ namespace Simulation.Settlements
             var rng = new Rng(Seed, Stream.Founding, s, year);
             float pLand = 0f;
             if (L >= 0.7f && Pop.Landless[s] >= 3f) pLand = L >= 1f ? 0.5f : 0.35f * (L - 0.7f) / 0.3f;
+            var ce = CE(s);
+            pLand *= ce.FoundingEager;
             int bad = (St.HungerBits[s] & 1) + ((St.HungerBits[s] >> 1) & 1) + ((St.HungerBits[s] >> 2) & 1);
             float pHunger = bad >= 2 && hh >= 8f ? 0.25f : 0f;
-            float pFission = 0.002f * (float)Math.Pow(hh / 20f, 1.5f);
+            float pFission = 0.002f * (float)Math.Pow(hh / 20f, 1.5f) * ce.FoundingEager * ce.FissionMult;
             float roll = rng.Float();
             FoundingCause cause;
             if (roll < pLand) cause = FoundingCause.LandPressure;
@@ -428,7 +447,8 @@ namespace Simulation.Settlements
 
             // destination: local 70 %, next valley 25 %, frontier leap 5 %
             float m = rng.Float();
-            var move = m < 0.70f ? MoveType.Local : m < 0.95f ? MoveType.NextValley : MoveType.FrontierLeap;
+            float leap = 0.05f * ce.LeapMult;
+            var move = m < 0.70f ? MoveType.Local : m < 1f - leap ? MoveType.NextValley : MoveType.FrontierLeap;
             if (!PickSite(s, move, party, ref rng, out float tx, out float tz, out float dist))
             {
                 if (move == MoveType.FrontierLeap || !rng.Chance(0.2f)) return;
@@ -497,7 +517,7 @@ namespace Simulation.Settlements
         {
             var rng = new Rng(Seed, Stream.Founding, mother, year * 7919L + 1);
             x += rng.Range(-0.7f, 0.7f); z += rng.Range(-0.7f, 0.7f);
-            int d = Create(x, z, St.People[mother], mother, year, day, cause, move);
+            int d = Create(x, z, St.Culture[mother], mother, year, day, cause, move);
             St.Tier[d] = Tier.Camp; St.Camp[d] = CampKind.FoundingParty;
             float people = Pop.ExtractParty(mother, d, party);
             // what they take: ~6 months of food and seed for ~2 ha a household; the mother keeps half a year for herself
@@ -518,7 +538,7 @@ namespace Simulation.Settlements
             InitTerritory(d);
             UpdateCapacity(mother);
             cur.Foundings++;
-            if (move == MoveType.FrontierLeap) cur.Leaps++;
+            if (move == MoveType.FrontierLeap) { cur.Leaps++; CultureEvent(d, MemoryKind.Pioneering, 0.5f, year); }
         }
 
         // ================================================================ statistics
@@ -528,6 +548,7 @@ namespace Simulation.Settlements
             YearMarkets();
             YearHubs();
             TradeYear(year);
+            CulturesYear(year);
             for (int s = 0; s < St.Count; s++)
                 if (St.Alive[s] && St.Clan[s] == ClanKind.None)   // straw, dung and peat stand in for firewood; homespun flax for wool
                     Pop.Fuel[s] = 0.6f * Math.Max(0.6f, Met(s, Economy.Good.Timber)) + 0.4f * Math.Max(0.5f, Met(s, Economy.Good.Cloth));
@@ -559,6 +580,11 @@ namespace Simulation.Settlements
             y.People = (float)people; y.Births = (float)births; y.Deaths = (float)deaths; y.HungerDeaths = (float)hunger;
             y.MeanNutrition = people > 0 ? (float)(nSum / people) : 0f; y.MeanL = people > 0 ? (float)(lSum / people) : 0f;
             y.GrainPrice = grainW > 0f ? grainIdx / grainW : 1f; grainIdx = grainW = 0f;
+            {
+                var fams = new HashSet<int>(); var langs = new HashSet<int>(); var fts = new HashSet<int>();
+                foreach (var cu in CultureList) if (!cu.Hidden && !cu.Dead) { y.Cultures++; fams.Add(cu.FamilyId); langs.Add(cu.LanguageId); fts.Add(cu.FaithId); if (cu.BirthYear == year && cu.Origin != Cultures.CultureOrigin.Year1 && cu.Origin != Cultures.CultureOrigin.Year1Root) y.NewCultures++; }
+                y.Families = fams.Count; y.Languages = langs.Count; y.Faiths = fts.Count;
+            }
             History.Add(y);
             YearClans(year, day, (float)people);
             AliveCount = alive; TotalPeople = (float)people;

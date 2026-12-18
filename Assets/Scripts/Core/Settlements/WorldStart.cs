@@ -116,13 +116,8 @@ namespace Simulation.Settlements
                 if (Accept(k)) used.Add(k);
             }
 
-            // ---- peoples (placeholder for culture.md): one per core
-            for (int ci = 0; ci < cores.Count; ci++)
-            {
-                var c = cores[ci];
-                var p = PlaceNames.NewPeople(sim.Peoples, c.X, c.Z, c.Regime, (Biome)sites.BiomeId[c.Best], ref rng);
-                c.People = p.Id; cores[ci] = c;
-            }
+            // ---- placement groups: each core is one group (its people and branches come from SettlementSim.SeedCultures)
+            for (int ci = 0; ci < cores.Count; ci++) { var c = cores[ci]; c.People = ci; cores[ci] = c; }
 
             // ---- villages in cores
             int inCores = (int)(villages * 0.8f);
@@ -150,10 +145,8 @@ namespace Simulation.Settlements
                 if (ok) foreach (var o in pockets) if ((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < 40f * 40f) { ok = false; break; }
                 if (!ok) continue;
                 pockets.Add((x, z));
-                // a pocket near a core belongs to that core's people, a far one is its own
-                int people = -1; float bd = 250f * 250f;
-                foreach (var o in cores) { float d2 = (o.X - x) * (o.X - x) + (o.Z - z) * (o.Z - z); if (d2 < bd) { bd = d2; people = o.People; } }
-                if (people < 0) people = PlaceNames.NewPeople(sim.Peoples, x, z, wm.Crops.Regime[sites.WeatherCellOf(c)], (Biome)sites.BiomeId[c], ref rng).Id;
+                // each pocket is a group of its own; SeedCultures decides whether it joins a nearby people or is one
+                int people = cores.Count + pockets.Count - 1;
                 int n = Math.Min(pocketVillages, 3 + rng.Int(8));
                 pocketVillages -= Scatter(sim, x, z, 12f, 40f, n, 6f, people, day, ref rng);
             }
@@ -162,6 +155,7 @@ namespace Simulation.Settlements
             for (int s = 0; s < sim.St.Count; s++) sim.InitTerritory(s);
             // and a dozen nomad clans in the empty grasslands, deserts and northern forests
             sim.SeedClans(day);
+            sim.SeedCultures(cores, day);
             sim.UpdateLanes();
             return cores;
         }

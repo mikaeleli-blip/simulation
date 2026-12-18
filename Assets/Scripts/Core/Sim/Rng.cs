@@ -3,7 +3,7 @@ using System;
 namespace Simulation
 {
     /// <summary>Named random streams, so results never depend on update order or threads (founding.md §10.3).</summary>
-    public enum Stream : uint { Start = 1, Demography = 2, Founding = 3, Hazard = 4, Names = 5, Harvest = 6 }
+    public enum Stream : uint { Start = 1, Demography = 2, Founding = 3, Hazard = 4, Names = 5, Harvest = 6, Culture = 7, CultureDrift = 8, Language = 9, Faith = 10 }
 
     /// <summary>
     /// Counter-based random numbers: a stream is a SplitMix64 hash of (world seed, stream, id, counter), so the same

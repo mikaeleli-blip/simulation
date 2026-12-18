@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Simulation.Cultures;
 
 namespace Simulation.Settlements
 {
@@ -91,6 +92,7 @@ namespace Simulation.Settlements
             St.DisDeathShare[s] = 1f - (float)Math.Pow(1f - Math.Min(0.8f, total), 1f / months);
             if (d == Disease.Pestilence) St.PlagueWave[s] = (short)PlagueWaveNo;
             cur.Outbreaks++;
+            if (total >= 0.05f || d == Disease.Pestilence) CultureEvent(s, MemoryKind.Epidemic, Math.Min(1f, 0.3f + 4f * total), year);
             if (St.Tier[s] >= Tier.Town && d != Disease.Pestilence && total >= 0.02f) Log(year, $"{Cap(DiseaseWord(d))} breaks out in {St.Name[s]}", s, 2);
         }
 

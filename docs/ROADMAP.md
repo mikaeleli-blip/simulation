@@ -31,7 +31,8 @@ owner's open questions.
 - [x] Build: nomad clans first cut (herders, horse lords, camel tribes, hunter bands; seasonal moves on the real
       pasture and snow, herd condition, grain trade and raids, splitting, settling down, new clans)
 - [ ] Build: village livestock as herds, epidemics, cities
-- [ ] Build: cultures (Year-1 peoples, drift/split/blend), languages and names, folk faiths
+- [x] Build: cultures (Year-1 peoples, drift/split, minorities), languages and names, folk faiths — first build Dec 2026
+      (build status at the top of `culture.md`, `language.md`, `religion.md`); hybrids, prophets and spread still to come
 - [x] Map: settlement icons and labels, live from the simulation; inspector shows people, food and land
 - [ ] Map: culture / faith map layers, culture card in the inspector
 

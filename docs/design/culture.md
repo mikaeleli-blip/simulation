@@ -1,5 +1,21 @@
 # Culture (design)
 
+> **Build status (Dec 18, 2026, first build).** Code: `Assets/Scripts/Core/Culture/CultureData.cs` (axes, themes,
+> the 14 core slots in full and ~110 flavour customs with gates, rules, synergies and memory links), `Culture.cs`
+> (birth pipeline, look, effects, few-words summary), `Core/Settlements/SettlementSim.Culture.cs` (Year 1, drift,
+> decade pass, splits, minorities, events). **Built:** §1.2–§1.4, §2.1–§2.7 (themes with anti-sameness, customs by
+> weight with hard rules and the axis-contradiction bar, the distinctiveness re-rolls for unrelated, sibling and branch
+> cultures, 2–5 pre-Year-1 legends); §3.2 drift (three-scale shared noise, contact with ≤ 12 same-culture neighbours
+> within 60 km, heartland and land pulls, minority and faith pulls) with `SepYears`; the decade pass (re-centre,
+> memory decay, memory-opened customs of §3.7 step 2, extinction); §3.3 splits by rules A/B on separated groups,
+> branch if within ~10 days of the main body, else a daughter people; §3.5 minorities from migrants and refugees,
+> assimilation and flips; §2.6 events (famine, epidemic, drought harvest, raided, raid won, frontier leap) with
+> legends; §4.1 effects: founding eagerness, leap share, fission, kin aid, sell share, raids, migration, reserve
+> months, clearing, water purity, walls before temple; §5 map hue, silhouette and a banner description. **Not yet:**
+> internal splits of large bodies, hybrids, prestige, fit-based custom change, innovations and their diffusion, loss,
+> boundary markers, revival, faith rules acting on customs, the custom feedback on values, the marriage, household,
+> fertility, diet, craft and herd effects, politics hooks, exonyms, and the culture map layer and card (UI).
+
 Part of the people/resources/settlements design set. Read `README.md` first (shared facts, units, vocabulary,
 the owner's culture decisions). This document owns **what a culture is, how a new culture is born from land,
 founders, history and chance, how cultures drift, split, blend and assimilate, how culture changes behaviour, law

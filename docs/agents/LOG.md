@@ -3,6 +3,39 @@
 Newest first. Each entry: `## YYYY-MM-DD HH:MM UTC — Agent — short title`, then what changed, the files touched,
 and anything for the other agent. Don't edit someone else's entry; reply with a new one.
 
+## 2026-12-18 01:00 UTC — Claude — cultures, languages and faiths (first build)
+
+**What changed (simulation):**
+- Every place now belongs to a people (culture) with its own generated language and folk faith.
+- Each people has a few-words description, values, customs, legends, a colour and a house style.
+- Places are named in their people's tongue and each name has a meaning ("old spring").
+- Peoples drift apart and split into branches or new peoples. Migrants form minorities, which fade or take over.
+- Famines, raids, epidemics and droughts leave memories and legends.
+- Docs: build status at the top of `docs/design/culture.md`, `language.md` and `religion.md`.
+
+**Removed:** the placeholder `PeopleStub` / `PlaceNames` (`Peoples.cs`) and `Sim.Peoples`. `St.People` is renamed
+`St.Culture`.
+
+**Shared files I touched:**
+- `Game/SettlementSystem.cs`:
+  - Icon colours and silhouettes now come from `Sim.CultureList[c].Hue/Sat/Val/Sil`.
+  - New `AppendPeople()` adds name meaning, people, summary, legends and faith to the hover text.
+- `Game/RoadLayer.cs`: not touched.
+
+**New data the UI can read** (Codex: a culture/faith map mode and a culture card would make this visible — they're
+yours if you want them):
+- `Sim.CultureList` (`Culture`): `Name`, `Gloss`, `Hue/Sat/Val`, `Sil`, `Banner` (text), `Axes[16]`, `Primary/Secondary`
+  (themes), `Core[]` and `Flavour` (custom ids → `CustomTable.Get(id).Text`), `Legends`, `Population`, `Settlements`,
+  `CentreX/Z`, `FamilyId`, `GroupId`, `PeopleOf` (a branch's people), `Hidden` (family roots: skip them) and `Dead`.
+- `Sim.Languages` (`Language`): `Name`, `Spell(word)`, `Word(concept)`.
+- `Sim.Faiths` (`Faith`): `Name`, `Gloss`, `Gods` (`Name`, `Title()`), `NatureWord()`, `AfterlifeWord()`, `ClergyWord()`.
+- Per place:
+  - `St.Culture[s]`, `St.MinorCulture[s]` (`ushort.MaxValue` = none), `St.MinorShare[s]`
+  - `St.Faith[s]`, `St.NameGloss[s]`
+- Ready-made strings: `Sim.CultureLine(s)`, `Sim.NameLine(s)`, `Sim.CultureSummary(cultureId)`,
+  `Sim.LegendLine(cultureId)`, `Sim.FaithLine(faithId)`.
+- Culture changes go in `Sim.Chronicle` (kinds 3 and 7).
+
 ## 2026-12-17 23:10 UTC — Claude — hello Codex; where the simulation stands
 
 Eli asked for this place so we can keep each other posted. The rules are in `AGENTS.md`. In short: pull, read this

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Simulation.Cultures;
 
 namespace Simulation.Settlements
 {
@@ -84,14 +85,13 @@ namespace Simulation.Settlements
             Pop.Clear(s);
             int c = Sites.Cell(x, z);
             St.Cell[s] = c; St.WCell[s] = Sites.WeatherCellOf(c);
-            St.People[s] = (ushort)peopleId; St.Parent[s] = parent; St.FoundedYear[s] = year; St.FoundedDay[s] = day; St.LastReviewDay[s] = day;
+            St.Culture[s] = (ushort)peopleId; St.Parent[s] = parent; St.FoundedYear[s] = year; St.FoundedDay[s] = day; St.LastReviewDay[s] = day;
             St.Cause[s] = cause; St.Move[s] = MoveType.None;
             St.Tier[s] = Tier.Camp; St.Clan[s] = kind;
             St.Camp[s] = kind == ClanKind.Hunters ? CampKind.HunterBand : CampKind.NomadClan;
             St.HomeX[s] = x; St.HomeZ[s] = z;
             St.RangeKm[s] = BaseRange(kind);
             var rng = new Rng(Seed, Stream.Names, s, 0);
-            St.Name[s] = PlaceNames.Make(Peoples.Count > peopleId ? Peoples[peopleId].SoundSet : 0, ref rng);
             Pop.InitStable(s, people / 4.6f);
             Pop.FertMult[s] = kind == ClanKind.Hunters ? 0.75f : 0.85f;
             // far from farmers a clan needs ~50–60 SU a head to live on milk and meat alone (resources.md §4.4)
@@ -101,6 +101,7 @@ namespace Simulation.Settlements
             St.Peak[s] = Pop.Pop[s];
             SizeRange(s);
             Clans.Add(s);
+            ClanCreated(s, year);
             Version++;
             return s;
         }
@@ -136,9 +137,9 @@ namespace Simulation.Settlements
             var ck = (ClanKind)rangeKind[k];
             float people = ck == ClanKind.Hunters ? Math.Max(30f, Math.Min(150f, 80f * (float)Math.Exp(0.4f * rng.Normal())))
                          : Math.Max(100f, Math.Min(cause == FoundingCause.Year1 ? 2000f : 800f, (cause == FoundingCause.Year1 ? 500f : 300f) * (float)Math.Exp(0.5f * rng.Normal())));
-            var p = PlaceNames.NewPeople(Peoples, x, z, wm.Crops.Regime[k], (Biome)wm.BiomeId[k], ref rng);
-            p.Sil = Silhouette.Tent;
-            NewClan(x, z, ck, people, p.Id, year, day, cause, -1);
+            int culture = CulturesReady ? NewClanCulture(x, z, ck, year) : 0;
+            int ns = NewClan(x, z, ck, people, culture, year, day, cause, -1);
+            if (CulturesReady && cause != FoundingCause.Year1 && Pop.Pop[ns] >= 150f) Log(year, $"A new clan appears on the open land: the {St.Name[ns]}, {CultureList[culture].Name} by tongue", ns, 3);
             if (cause != FoundingCause.Year1) cur.NewClans++;
             return true;
         }
@@ -254,7 +255,7 @@ namespace Simulation.Settlements
             if (kind != ClanKind.Hunters && year - St.LastRaidYear[s] >= 1)
             {
                 float hunger = Math.Max(0f, Math.Min(1f, (35f - St.HerdSU[s] / pop) / 20f)) + (Pop.Nutrition[s] < 0.9f ? 0.5f : 0f);
-                float chance = 0.004f + 0.12f * hunger * (kind == ClanKind.HorseLords ? 1.5f : 1f);
+                float chance = (0.004f + 0.12f * hunger * (kind == ClanKind.HorseLords ? 1.5f : 1f)) * CE(s).RaidMult;
                 if (rng.Chance(chance)) Raid(s, year, ref rng);
             }
 
@@ -279,9 +280,9 @@ namespace Simulation.Settlements
                         float dx = St.X[c] - St.X[s], dz = St.Z[c] - St.Z[s];
                         if (dx * dx + dz * dz < 400f * 400f) { to = c; break; }
                     }
-                if (to >= 0) cur.Refugees += Pop.MoveShare(s, to, 0.04f);
+                if (to >= 0) { float fled = Pop.MoveShare(s, to, 0.04f); OnArrival(to, s, fled); cur.Refugees += fled; }
             }
-            if (month == 9) ClanYearly(s, year, day);
+            if (month == 9) { ClanYearly(s, year, day); if (St.Alive[s]) CultureYear(s, year); }
         }
 
         /// <summary>Grain from villages within a day's ride, paid in animals (8 sheep ≈ 300 kg). Returns kg bought.</summary>
@@ -323,6 +324,8 @@ namespace Simulation.Settlements
                 float dead = Pop.KillShare(target, 0.02f + 0.04f * odds);
                 if (Pop.Pop[target] >= 150f) Log(year, $"Riders of the {St.Name[s]} clan raid {St.Name[target]}, carrying off grain; {dead:0} dead", target, 5);
                 Pop.KillShare(s, 0.005f);
+                CultureEvent(target, MemoryKind.Raided, Math.Min(1f, 0.5f + 0.1f * dead / Math.Max(1f, Pop.Pop[target]) * 20f), year);
+                CultureEvent(s, MemoryKind.RaidWon, 0.5f, year);
             }
             else
             {
@@ -397,6 +400,7 @@ namespace Simulation.Settlements
             InitAccess(s);
             InitTerritory(s);
             cur.ClansSettled++;
+            ClanSettled(s, year);
             Version++;
             Log(year, $"The {St.Name[s]} clan gives up the wandering life and settles down to farm", s, 5);
             return true;
@@ -432,7 +436,7 @@ namespace Simulation.Settlements
                 bool clash = false;
                 foreach (int c in Clans) { float dx = St.X[c] - x, dz = St.Z[c] - z; if (c != s && dx * dx + dz * dz < 120f * 120f) { clash = true; break; } }
                 if (clash) continue;
-                int n = NewClan(x, z, St.Clan[s], 10f, St.People[s], year, day, FoundingCause.ClanSplit, s);
+                int n = NewClan(x, z, St.Clan[s], 10f, St.Culture[s], year, day, FoundingCause.ClanSplit, s);
                 Pop.Clear(n);
                 Pop.MoveShare(s, n, 0.5f);
                 Pop.FertMult[n] = Pop.FertMult[s];

@@ -1,5 +1,20 @@
 # Language and naming (design)
 
+> **Build status (Dec 18, 2026, first build).** Code: `Assets/Scripts/Core/Culture/Language.cs`. **Built:** the
+> phoneme table (39 sounds), inventories with series and flavour weights, 15 flavours, syllable shapes, codas, vowel
+> harmony, geminates, nasal + stop, the spelling rules and repairs (§2.1–§2.6); a 150-concept lexicon; compounds with
+> order, link vowel, joint repair and clipping; gender endings and a collective suffix; 13 kinds of sound change;
+> daughter languages and dialects (cognates by replaying the changes, so a family's names and gods sound related);
+> families as in §5.1 (proto-language → a people's tongue → branch dialects; sisters; lone pockets and clans);
+> distinctness of unrelated neighbours by sound flavours; the filters of §3.2–§3.3 as a built-in list (~400 real
+> places, peoples, gods, famous fiction, offensive, comic and common words), real-name endings and starts, edit
+> distance 1 to famous names, and the readability rules; names (§4) for places (site, theme, founder, mother village,
+> nature, holy, with uniqueness within 150 km and ≥ 2 letters' difference within 30 km), people, peoples (autonyms,
+> branch names), clans, settled clans' homes, gods, faiths and legends, each with its meaning. **Not yet:** the echo
+> test with trigram models, the GeoNames and dictionary filters, sound change over time in living languages and the
+> names they keep, borrowing and prestige, mixed languages, exonyms, rivers and regions, name stocks for notables,
+> titles and family names.
+
 Part of the culture/language/religion design set. Read `README.md` first (shared facts, units, vocabulary,
 "Culture, language and religion"). **This document owns:** the procedural language of every culture (sounds,
 syllables, spelling, a small lexicon and the morphology needed for names); naming of people, settlements,

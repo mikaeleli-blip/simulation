@@ -123,10 +123,10 @@ namespace Simulation.Map
         void Refresh()
         {
             var st = Sim.St; var pop = Sim.Pop;
-            if (peopleColours.Length < Sim.Peoples.Count)
+            if (peopleColours.Length != Sim.CultureList.Count)
             {
-                peopleColours = new Color[Sim.Peoples.Count];
-                for (int i = 0; i < peopleColours.Length; i++) { var p = Sim.Peoples[i]; peopleColours[i] = Color.HSVToRGB(p.Hue, p.Sat, p.Val); }
+                peopleColours = new Color[Sim.CultureList.Count];
+                for (int i = 0; i < peopleColours.Length; i++) { var c = Sim.CultureList[i]; peopleColours[i] = Color.HSVToRGB(c.Hue, c.Sat, c.Val); }
             }
             int year = clock.Clock.Year;
             MapList.Clear();
@@ -138,8 +138,8 @@ namespace Simulation.Map
                 {
                     Id = s, X = st.X[s], Z = st.Z[s], Tier = st.Tier[s], Camp = st.Camp[s], Flags = st.Flags[s], Inst = st.Inst[s],
                     Population = ruin ? 0 : Mathf.RoundToInt(pop.Pop[s]), Name = st.Name[s],
-                    Hue = st.People[s] < peopleColours.Length ? peopleColours[st.People[s]] : Color.gray,
-                    Sil = st.People[s] < Sim.Peoples.Count ? Sim.Peoples[st.People[s]].Sil : Silhouette.Pitched
+                    Hue = st.Culture[s] < peopleColours.Length ? peopleColours[st.Culture[s]] : Color.gray,
+                    Sil = st.Culture[s] < Sim.CultureList.Count ? Sim.CultureList[st.Culture[s]].Sil : Silhouette.Pitched
                 };
                 if (!ruin && pop.Nutrition[s] < 0.85f) m.Flags |= SFlags.Starving;
                 m.Icon = MapIcons.For(m.Tier, m.Population, m.Inst, m.Flags, m.Camp);
@@ -191,6 +191,7 @@ namespace Simulation.Map
             var st = Sim.St; var pop = Sim.Pop;
             var sb = new StringBuilder();
             sb.Append($"<b>{st.Name[s]}</b> — nomad clan, {pop.Pop[s]:N0} people: {ClanWord(st.Clan[s])}\n");
+            AppendPeople(sb, s);
             if (st.Clan[s] != ClanKind.Hunters)
             {
                 float perHead = st.HerdSU[s] / Mathf.Max(1f, pop.Pop[s]);
@@ -205,6 +206,20 @@ namespace Simulation.Map
             sb.Append(n >= 0.95f ? " · well fed" : n >= 0.85f ? " · lean" : " · <color=#e07050>hungry</color>");
             if (st.LastRaidYear[s] > 0) sb.Append($"\nLast raided the farmers in Year {st.LastRaidYear[s]}");
             return sb.ToString();
+        }
+
+        /// <summary>The name's meaning, the people, a few words about them, their faith (culture.md §7, language.md §7, religion.md §6).</summary>
+        void AppendPeople(StringBuilder sb, int s)
+        {
+            if (!Sim.CulturesReady) return;
+            string meaning = Sim.NameLine(s);
+            if (meaning.Length > 0) sb.Append("<i>").Append(meaning).Append("</i>\n");
+            sb.Append(Sim.CultureLine(s)).Append('\n');
+            int c = Sim.St.Culture[s];
+            sb.Append("<i>").Append(Sim.CultureSummary(c)).Append("</i>\n");
+            string legends = Sim.LegendLine(c);
+            if (legends.Length > 0) sb.Append(legends).Append('\n');
+            sb.Append(Sim.FaithLine(Sim.St.Faith[s])).Append('\n');
         }
 
         /// <summary>Several lines about one settlement for the inspector.</summary>
@@ -247,6 +262,7 @@ namespace Simulation.Map
             }
             if (st.Clan[s] != ClanKind.None) return DescribeClan(s);
             sb.Append($"<b>{st.Name[s]}</b> — {tier}, {pop.Pop[s]:N0} people in {pop.Households[s]:0} households\n");
+            AppendPeople(sb, s);
             int par = st.Parent[s];
             if (st.Cause[s] == FoundingCause.NomadsSettled) sb.Append($"Settled by a nomad clan in Year {st.FoundedYear[s]}\n");
             else if (par < 0) sb.Append("An old place, settled before Year 1\n");

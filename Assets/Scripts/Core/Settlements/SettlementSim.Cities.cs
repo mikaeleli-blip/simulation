@@ -37,7 +37,9 @@ namespace Simulation.Settlements
             if (town && !Has(s, Inst.Fair) && St.MarketYears[s] >= 20 && St.HubTowns[s] >= 1) { St.Inst[s] |= Inst.Fair; Log(year, $"{St.Name[s]} holds its first yearly fair", s, 1); Version++; }
             if (St.Project[s] != 0 || Pop.Nutrition[s] < 0.9f) return;
             byte next = 0;
-            if (!Has(s, Inst.Temple) && hh >= 15f && Has(s, Inst.Shrine)) next = 1;
+            bool wallsFirst = CE(s).PalisadeFirst && !Has(s, Inst.Palisade) && pop >= 150f;
+            if (!wallsFirst && !Has(s, Inst.Temple) && hh >= 15f && Has(s, Inst.Shrine)) next = 1;
+            else if (wallsFirst) next = 2;
             else if (!Has(s, Inst.Palisade) && (town || (pop >= 150f && year - St.LastRaidYear[s] < 20 && St.LastRaidYear[s] > 0))) next = 2;
             else if (town && !Has(s, Inst.Harbour) && (f & (SiteFlags.SeaNear | SiteFlags.Navigable)) != 0) next = 3;
             else if (town && pop >= 2000f && St.NonFarmHh[s] >= 150f && St.Guilds[s] < (pop >= 5000f ? 2 : 1)) next = 4;

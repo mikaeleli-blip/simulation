@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Simulation.Cultures;
 using Simulation.Economy;
 
 namespace Simulation.Settlements
@@ -40,7 +41,7 @@ namespace Simulation.Settlements
         int DaysToHarvest(int s, int doy) { int d = ((St.ExpectHarvestDoy[s] - doy) % 365 + 365) % 365; return d < 10 ? 10 : d; }
 
         /// <summary>Grain a place can spare this month: above its needs to the next harvest + 60 days (population.md §6.2).</summary>
-        float SurplusAllowed(int s, int doy) => Math.Max(0f, St.FoodKg[s] - Pop.NeedKgDay[s] * (DaysToHarvest(s, doy) + 60));
+        float SurplusAllowed(int s, int doy) => Math.Max(0f, St.FoodKg[s] - Pop.NeedKgDay[s] * (DaysToHarvest(s, doy) + 60 + 30f * CE(s).ReserveMonths));
 
         // ------------------------------------------------------------------ yearly: centrality, market, jobs
 
@@ -156,7 +157,7 @@ namespace Simulation.Settlements
             foreach (int j in near)
             {
                 if (j == s || St.Tier[j] >= Tier.Town) continue;
-                float spare = SurplusAllowed(j, doy) * Friction * Delivered(s, j);
+                float spare = SurplusAllowed(j, doy) * Friction * Delivered(s, j) * CE(j).SellMult;
                 offered += spare * (St.MarketOf[j] == s ? SellShare : SellShare * 0.5f);
                 most += spare * 0.9f;
             }
@@ -183,7 +184,7 @@ namespace Simulation.Settlements
                 {
                     if (j == s || St.Tier[j] >= Tier.Town) continue;
                     float share = Math.Min(0.9f, (St.MarketOf[j] == s ? SellShare : SellShare * 0.5f) * k);
-                    float t = SurplusAllowed(j, doy) * Friction * share;   // leaves the village; part is lost on the road
+                    float t = SurplusAllowed(j, doy) * Friction * CE(j).SellMult * share;   // leaves the village; part is lost on the road
                     St.FoodKg[j] -= t; St.SoldKgYear[j] += t;
                     got += t * Delivered(s, j);
                 }
@@ -210,7 +211,7 @@ namespace Simulation.Settlements
             float L = St.LandRatio[s];
             // leaving home for service and apprenticeship is a normal stage of life (push ≥ 1 toward town jobs);
             // crowding and hunger push harder (population.md §9)
-            float push = 1f + 1.5f * Math.Max(0f, Math.Min(1f, (L - 0.7f) / 0.6f)) + (Pop.Nutrition[s] < 0.9f ? 1f : 0f);
+            float push = (1f + 1.5f * Math.Max(0f, Math.Min(1f, (L - 0.7f) / 0.6f)) + (Pop.Nutrition[s] < 0.9f ? 1f : 0f)) * CE(s).MigrationMult;
             float outN = Pop.MigrantsAtPushOne(s) * push;
             if (outN < 0.05f) return;
             Index.Within(St, St.X[s], St.Z[s], 50f, near);
@@ -239,6 +240,7 @@ namespace Simulation.Settlements
                 if (flow < 0.05f) continue;
                 bool urban = St.Tier[j] >= Tier.Town || HasMarket(j);
                 float moved = Pop.MoveMigrants(s, j, flow, urban ? 0.55f : 0.5f);
+                OnArrival(j, s, moved);
                 St.Openings[j] = Math.Max(0f, St.Openings[j] - moved / 2.2f);
                 if (urban)
                 {
@@ -265,7 +267,9 @@ namespace Simulation.Settlements
                 if (w > bw) { bw = w; best = j; }
             }
             if (best < 0) return;
-            cur.Refugees += Pop.MoveShare(s, best, r);
+            float fled = Pop.MoveShare(s, best, r);
+            OnArrival(best, s, fled);
+            cur.Refugees += fled;
         }
 
         // ------------------------------------------------------------------ yearly world pass

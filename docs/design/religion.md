@@ -1,5 +1,17 @@
 # Religion (design)
 
+> **Build status (Dec 18, 2026, first build).** Code: `Assets/Scripts/Core/Culture/Faith.cs`. **Built:** a proto-faith
+> per family and folk faiths for every people (§3.1: gods kept with p = 0.6 under cognate names, re-weighted to the
+> people's land and themes); natures with the Year-1 weights of §2.7, pantheon sizes, the 41 domains weighted by
+> themes, land, way of life, values and memory, with affinities and clashes; gods with gender, rank, temper, form and
+> names; moralising 0.15–0.45; afterlife fitted to the burial custom; creation motif; clergy; rites; sacred places;
+> favour rules on the people's own burial, festivals and taboos; uniqueness among 4 candidates against other
+> families' faiths within 2,500 km and one echo bundle. Effects: offerings of 2–7 % of the net harvest (replacing the
+> flat 5 %), of which the shrine keeps 10–60 % as a reserve released when rations fall below 0.8 (§4.3 charity), and
+> a small pull of adherents' values. A daughter people gets a local variant with p = 0.5. **Not yet:** temples and
+> priesthoods as institutions, big gods, prophets, spread and conversion, syncretism, sects, holy sites and pilgrimage,
+> conflict, the merged calendar and holy days, tithes, require and ban rules, and minority faiths apart from cultures.
+
 Part of the culture/language/religion design set. Read `README.md` first. **This document owns:** what a faith
 is and how it is generated; its lifecycle (folk faiths from Year 1, temples and priesthoods, prophets, spread and
 conversion, syncretism, sects and schisms, decline, holy sites and pilgrimage, conflict and tolerance); and its
