@@ -218,6 +218,14 @@ Shader "Simulation/WorldTerrain"
                 float3 paper = SAMPLE_TEXTURE2D(_WorldParchment, sampler_WorldParchment, uv).rgb;
                 col = lerp(col, paper, _ParchmentBlend);
 
+                // ---- realms: each realm's zone of control tinted in its colour (RealmLayer)
+                if (_RealmStrength > 0.001)
+                {
+                    float4 rv = SAMPLE_TEXTURE2D(_RealmTex, sampler_RealmTex, uv);
+                    float rrelief = lerp(0.8 + 0.3 * ndl, 1.0, _ParchmentBlend);
+                    col = lerp(col, SRGB(rv.rgb) * rrelief, rv.a * _RealmStrength * (1.0 - waterMask));
+                }
+
                 // ---- map overlay (temperature, rain, crops …): flat colours, lightly shaded by the relief
                 if (_OverlayStrength > 0.001 && _WeatherOn > 0.5)
                 {

@@ -60,6 +60,8 @@ namespace Simulation.Settlements
         public Disease[] Dis; public byte[] DisMonths; public float[] DisDeathShare, PoxS; public short[] FeverYear, PlagueWave, FamineYear, DisEndYear;
         // towns and cities: building projects, hubs (settlements.md §3.3, §6)
         public byte[] Project; public float[] ProjectWd; public byte[] Guilds; public int[] HubId; public byte[] HubTowns; public float[] RegionPop;
+        // realms (polities.md): the lowest realm a place belongs to (−1 free), tributary of horse lords, raids won (decaying)
+        public int[] Polity; public bool[] Tributary; public float[] RaidScore;
 
         public SettlementStore(int capacity = 4096) { Allocate(capacity); }
 
@@ -91,6 +93,7 @@ namespace Simulation.Settlements
             Array.Resize(ref FeverYear, cap); Array.Resize(ref PlagueWave, cap); Array.Resize(ref FamineYear, cap); Array.Resize(ref DisEndYear, cap);
             Array.Resize(ref Project, cap); Array.Resize(ref ProjectWd, cap); Array.Resize(ref Guilds, cap); Array.Resize(ref HubId, cap);
             Array.Resize(ref HubTowns, cap); Array.Resize(ref RegionPop, cap);
+            Array.Resize(ref Polity, cap); Array.Resize(ref Tributary, cap); Array.Resize(ref RaidScore, cap);
             Capacity = cap;
         }
 
@@ -111,6 +114,7 @@ namespace Simulation.Settlements
             LastRaidYear[s] = 0; LastRaidedBy[s] = -1;
             Dis[s] = Disease.None; DisMonths[s] = 0; DisDeathShare[s] = 0; PoxS[s] = 0.3f; FeverYear[s] = -100; PlagueWave[s] = 0; FamineYear[s] = -100; DisEndYear[s] = -100;
             Project[s] = 0; ProjectWd[s] = 0; Guilds[s] = 0; HubId[s] = -1; HubTowns[s] = 0; RegionPop[s] = 0;
+            Polity[s] = -1; Tributary[s] = false; RaidScore[s] = 0f;
             return s;
         }
     }

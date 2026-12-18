@@ -43,7 +43,11 @@ store above their own needs to two months past the next harvest — of which the
 markets' villages that a big town also draws on), less what is lost on the road. Demand is what the market's
 non-farming households need over the same stretch, plus a top-up when the place's own store is short. The price
 clears the two with Gregory King's elasticities (demand 0.3, farmers' sales 0.1): price ∝ (wanted ÷ offered)^2.5, so a
-tenth short is ~+30 %, a third short ~×2.7, half short ~×5.7; bounds ×0.5–×8 of the usual 0.3 d a kg. The price moves
+tenth short is ~+30 %, a third short ~×2.7, half short ~×5.7; bounds ×0.5–×8 of the usual 0.3 d a kg. **Dear grain
+draws out the reserve:** villages keep two months past harvest back, but from ×1.2 upward they part with some of the
+grain between their own need to harvest and that reserve (none at ×1.2, all of it by ×4), and the price is solved
+(bisection) with that margin on the supply side. Without it a market whose villages held only their reserve before
+harvest saw no grain offered and sat at the ×8 cap; now ×4+ months come only in real bad years. The price moves
 40 % of the way to that level each month, so it climbs through a hungry spring and falls after a good harvest. At the
 price, townsfolk buy less (×price^−0.3) and farmers sell a little more of their store (×price^0.1; below the usual
 price they hold back, ×price). What is bought is what the townsfolk eat: dear bread means hunger in town even where

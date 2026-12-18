@@ -17,6 +17,9 @@ namespace Simulation.Settlements
         public float UrbanPeople, LargestTown, Migrants, Refugees;
         public float People, Births, Deaths, HungerDeaths, MeanNutrition, MeanL;
         public float GrainPrice, SaltPrice, IronPrice, ClothPrice, TradeD;   // prices: × usual, weighted by buyers; trade in d
+        public int DearMarketMonths;                                        // market-months with grain at ×4 or more
+        public int Realms, TopRealms, Kingdoms, Republics, TempleCities, Confederacies, HorseLordRealms, Leagues;   // polities.md
+        public float RealmPeople;                                           // people in a realm (any tier)
         public int Cultures, Families, Languages, Faiths, NewCultures;     // living peoples (branches count), families, tongues, faiths
     }
 
@@ -551,6 +554,7 @@ namespace Simulation.Settlements
             YearHubs();
             TradeYear(year);
             CulturesYear(year);
+            PolitiesYear(year);
             for (int s = 0; s < St.Count; s++)
                 if (St.Alive[s] && St.Clan[s] == ClanKind.None)   // straw, dung and peat stand in for firewood; homespun flax for wool
                     Pop.Fuel[s] = 0.6f * Math.Max(0.6f, Met(s, Economy.Good.Timber)) + 0.4f * Math.Max(0.5f, Met(s, Economy.Good.Cloth));
@@ -586,6 +590,22 @@ namespace Simulation.Settlements
                 var fams = new HashSet<int>(); var langs = new HashSet<int>(); var fts = new HashSet<int>();
                 foreach (var cu in CultureList) if (!cu.Hidden && !cu.Dead) { y.Cultures++; fams.Add(cu.FamilyId); langs.Add(cu.LanguageId); fts.Add(cu.FaithId); if (cu.BirthYear == year && cu.Origin != Cultures.CultureOrigin.Year1 && cu.Origin != Cultures.CultureOrigin.Year1Root) y.NewCultures++; }
                 y.Families = fams.Count; y.Languages = langs.Count; y.Faiths = fts.Count;
+            }
+            foreach (var p in Polities)
+            {
+                if (!p.Alive) continue;
+                y.Realms++; y.RealmPeople += p.People;
+                if (p.Liege >= 0) continue;
+                y.TopRealms++;
+                switch (p.Kind)
+                {
+                    case GovKind.WarKing: case GovKind.Feudal: if (p.Tier >= 3) y.Kingdoms++; break;
+                    case GovKind.Commune: case GovKind.Oligarchy: y.Republics++; break;
+                    case GovKind.TempleCity: y.TempleCities++; break;
+                    case GovKind.ClanConfederacy: y.Confederacies++; break;
+                    case GovKind.HorseLords: y.HorseLordRealms++; break;
+                    case GovKind.CityLeague: y.Leagues++; break;
+                }
             }
             History.Add(y);
             YearClans(year, day, (float)people);

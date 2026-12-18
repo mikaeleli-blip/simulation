@@ -1,9 +1,14 @@
 # Polities: design for the first build (M4, slice 1)
 
-> **Status (Dec 18, 2026): design, not yet built.** Builds on the research in `government.md`. Covers how realms
-> form, which form they take, their rulers and succession, vassals, splits and joins. War, armies and taxes come in
-> slice 2 (`ROADMAP.md` M4). The names in this document are design labels; in the game every realm, office and ruler
-> is named in its people's generated language, and the type label is plain English ("chiefdom", "kingdom").
+> **Status (Dec 18, 2026): first build in the game.** Tiers 1–3, the 11 kinds, rulers, heirs and succession, vassals,
+> loyalty, partitions, breakaways, leagues, horse-lord confederacies and tributaries are in
+> (`Core/Settlements/SettlementSim.Polities.cs`, `PolityTypes.cs`). Zones of control are drawn on the map (§9, `Territory`). Builds on
+> the research in `government.md`. War, armies and taxes come in slice 2 (`ROADMAP.md` M4). The names in this document
+> are design labels; in the game every realm, office and ruler is named in its people's generated language, and the
+> type label is plain English ("chiefdom", "kingdom").
+>
+> **Changed while building:** a chiefdom can also form away from any market (§3), and the culture leaning for chiefdoms
+> is on the same 0.5–1 scale as the other forms. Without these only 1–5 % of people were in a realm by Year 60.
 
 ## 0. Decisions (Eli, Dec 18, 2026)
 - **Rulers are named people:**
@@ -55,6 +60,10 @@
 
 **Once a year, for a tenth of the candidates in turn** (a decade covers them all):
 - **Tier 1:** a market whose place isn't in a realm. Members are its market area (`MarketOf`).
+- **Tier 1, away from markets:** a village of 150+ people outside any market area that is the biggest within a day's
+  walk. Members are the free places outside market areas within a day and a half (33 km); they need at least
+  **1,000 people**. Its `old` term is 0.5 (no market years to count). The world is sparse (the median such village has
+  about 500 people within a day's walk), so a chief's reach is wider than a market's.
 - **Tier 2:** a regional town (`HubId < 0`). Members are its region's places and tier-1 realms.
 - **Tier 3:** a capital (`CapitalOf < 0`). Members are its territory's regional realms.
 
@@ -191,11 +200,21 @@ lowest lord.
 - **Hover text** (shared `SettlementSystem.Describe`, one or two lines):
   - "Part of the chiefdom of Vobor · chief Hama (51), since Year 74 · heir: Sara (19)"
   - on a seat: "Seat of the kingdom of Tupaweb · 6 vassals · 48,000 people"
-- **For the UI** (read-only, rebuilt yearly):
-  - `Sim.Polities` (list of `Polity`) and `St.Polity[s]` (realm id, −1 = free)
-  - `Sim.RealmOf(s)` (top realm), `Sim.Rulers`
-  - a `PolityVersion` counter to redraw borders when it changes
-  - Borders and a realms layer are Codex's (requested in the LOG).
+- **For the UI** (read-only; the sim steps on the main thread):
+  - `Sim.Polities` (list of `Polity`), `St.Polity[s]` (the lowest realm a place belongs to, −1 = free),
+    `St.Tributary[s]`
+  - `Sim.PolityOf(s)`, `Sim.RealmOf(s)` (top realm), `Sim.TopOf(p)`, `Sim.KindLabel(p)`, `Sim.RulerTitle(p)`,
+    `Sim.RuleLabel(rule)`, `Sim.RealmLines(s, year)` (ready-made text), `p.Ruler` (name, born, heir), `p.Vassals`,
+    `p.RealmPeople`, `p.Hue/Sat/Val` (the realm's colour)
+  - `PolityVersion` changes whenever realms change
+- **Zones of control** (`SettlementSim.Territory.cs`): `Sim.Territory` is a 4 km grid (`TerritoryW` × `TerritoryH`,
+  `TerritoryKm`) of the realm that holds each cell (−1 settled free land, −2 nobody's). It is rebuilt when realms change
+  and every 10 years, by a cost-weighted spread from every place: hamlets reach 6 km, villages 9, towns 16, cities 24
+  (+3 for a market, ×1.3 inside a realm), measured in walking cost over the terrain, so mountains and water hold borders.
+  Horse-lord clans in a realm claim open grass and steppe up to 70 km. `TerritoryVersion` counts rebuilds.
+- **On the map** (`Game/RealmLayer.cs`): each realm's land is tinted in its colour (a vassal's a shade darker), with ink
+  borders between realms and faint ones between a realm's vassals. B toggles it (`RealmLayer.ShowRealms`).
+  Free and wild land stay untinted.
 
 ## 10. Data
 ```csharp

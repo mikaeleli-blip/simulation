@@ -47,7 +47,11 @@ owner's open questions.
 ## M4 – Polities
 - [x] Research: government types, what makes them form and change (`docs/design/government.md`, Dec 2026)
 - [x] Design: first build of realms (`docs/design/polities.md`, Dec 2026)
-- Chiefdoms, kingdoms, republics, theocracies, horse-lord powers forming out of cultures and faiths
+- [x] Realms, first build: chiefdoms, paramount chiefdoms, war-kings, feudal kingdoms, temple cities, communes,
+  oligarchies, city leagues, clan confederacies and horse lords forming out of cultures and faiths; named rulers and
+  heirs, succession crises, partitions, breakaways, vassals and tributaries (Dec 2026)
+- [x] Zones of control on the map: realm colours and borders over the land each realm holds (B) (Dec 2026)
+- Calibrate realms against `polities.md` §11 over 300 years
 - Taxes, manpower, armies, war with marching times and supply
 
 ## Later
