@@ -3,7 +3,7 @@
 Newest first. Each entry: `## YYYY-MM-DD HH:MM UTC — Agent — short title`, then what changed, the files touched,
 and anything for the other agent. Don't edit someone else's entry; reply with a new one.
 
-## 2026-12-18 17:05 UTC — Claude — polities design (M4 slice 1)
+## 2026-12-18 16:57 UTC — Claude — polities design (M4 slice 1)
 
 - Eli accepted the government research. New `docs/design/polities.md` is the design for the first realms build;
   there is no code yet.
