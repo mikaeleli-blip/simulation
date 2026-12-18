@@ -25,7 +25,7 @@ namespace Simulation.Map
             var ws = WeatherSystem.Instance;
             int count = WeatherSystem.OverlayNames.Length;
             float w = r.width - 20;
-            scroll = GUI.BeginScrollView(r, scroll, new Rect(0, 0, w, 408));
+            scroll = GUI.BeginScrollView(r, scroll, new Rect(0, 0, w, 448));
             Label(new Rect(0,0,w,23), "WEATHER    /    O TO CYCLE", caption, Gold);
             GUI.enabled = ws != null && ws.Ready;
             for (int i = 0; i < count; i++)
@@ -47,7 +47,8 @@ namespace Simulation.Map
                 GUI.enabled = true;
             }
             RoadLayer.ShowRoads = Switch(new Rect(0,316,w,40), "Roads and village lanes", RoadLayer.ShowRoads);
-            if (ws != null) ws.CloudsOn = Switch(new Rect(0,356,w,40), "Clouds and shadows   ·   C", ws.CloudsOn);
+            RealmLayer.ShowRealms = Switch(new Rect(0,356,w,40), "Realms   ·   B", RealmLayer.ShowRealms);
+            if (ws != null) ws.CloudsOn = Switch(new Rect(0,396,w,40), "Clouds and shadows   ·   C", ws.CloudsOn);
             GUI.EndScrollView();
         }
 
@@ -132,11 +133,11 @@ namespace Simulation.Map
         {
             ScrollText(r,
                 "<b>Explore</b>\nClick an icon for its people and food, or click land for climate, crops and resources. Select Centre on map to return to the pin.\n\n" +
-                "<b>F</b>     Find places by name, size or need. Enter jumps to the first result. Escape leaves search, then closes the panel.\n\n" +
+                "<b>F</b>     Find a place or culture. Choose Realms to visit a ruler’s seat. Enter jumps to the first result. Escape leaves search, then closes the panel.\n\n" +
                 "<b>Move</b>     WASD, arrows or right-drag. Hold Shift for faster keys.\n<b>Zoom</b>     Wheel towards the pointer, or + / -\n<b>Rotate</b>     Q / E or middle-drag\n<b>R</b>     North up     ·     <b>Home</b>     Whole world\n\n" +
                 "<b>Time</b>     Space pauses and resumes.\n1   One hour per second\n2   Six hours per second\n3   One day per second\n4   One week per second\n5   One month per second\n\n" +
                 "<b>Prices</b>     Inspect a market or village. Grain is priced in pennies (d) per kg. Goods are priced per household’s yearly supply. Orange means dear, green means cheap. The multiplier compares with usual prices.\n\n" +
-                "<b>H</b>     Visit towns, famines, costly bread, outbreaks, raids and roads in the chronicle\n<b>M</b>     Measure between two points\n<b>P</b>     Cycle terrain and parchment views\n<b>O</b>     Cycle weather, Shift + O goes back\n<b>C</b>     Toggle clouds and shadows\n<b>L</b>     Toggle settlement names\n<b>F1</b>     Toggle help    ·    <b>Esc</b>     Close panel");
+                "<b>H</b>     Visit towns, famines, costly bread, outbreaks, raids and roads in the chronicle\n<b>M</b>     Measure between two points\n<b>P</b>     Cycle terrain and parchment views\n<b>O</b>     Cycle weather, Shift + O goes back\n<b>C</b>     Toggle clouds and shadows\n<b>B</b>     Toggle realm colours and borders\n<b>L</b>     Toggle settlement names\n<b>F1</b>     Toggle help    ·    <b>Esc</b>     Close panel");
         }
 
         void Measure()

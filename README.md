@@ -21,9 +21,10 @@ which takes a few minutes once.
 The world starts paused. Select **Places** or press **F** to find an inhabited area even at world zoom.
 Search by place or culture, choose a filter such as **Markets** or **Capitals**, then select a result or press Enter to visit the first match.
 Use **Overview** for population, grain stocks and the full settlement record, **People** for customs and faith, **Prices** for the local market and **Land** for weather and resources.
+Choose **Realms** to search by realm, ruler or seat and visit the seat of an independent realm. The overview includes allegiance and succession when applicable.
 **Back to places** returns to the list. The population strip also opens Places.
 
-Click an icon to pin its community, including food supply, trade and shortages. Switch to **Land & weather**
+Click an icon to pin its community, including food supply, trade and shortages. Switch to **Land**
 for the local terrain, crops and conditions. Click anywhere else on the ground to inspect that location directly.
 The panel keeps updating as time passes. **Centre on map** returns to your selection after you pan away.
 Use **History** to visit the location of an event. **Layers** controls overlays, labels, clouds and roads.
@@ -41,6 +42,7 @@ Use **History** to visit the location of an event. **Layers** controls overlays,
 | Ruler | M, then click two points: distance and terrain-based travel times (excludes road bonuses) |
 | Weather layers | O (Shift+O back): temperature, rain vs normal, soil, snow, crops, last harvest, grazing |
 | Clouds | C |
+| Realm colours and borders | B or Layers → Realms |
 | Places | F opens settlement search, Enter visits the first match |
 | Inspect | Left-click a settlement or the ground to pin details |
 | History | H opens the chronicle, click an event to visit its location |

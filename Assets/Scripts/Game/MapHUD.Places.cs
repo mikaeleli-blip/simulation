@@ -9,7 +9,10 @@ namespace Simulation.Map
     {
         const string SearchName = "Place search";
         readonly List<MapSettlement> results = new List<MapSettlement>();
-        static readonly string[] Filters = { "All", "Markets", "Hungry", "Clans", "Ruins", "Towns", "Cities", "Capitals" };
+        static readonly string[] Filters = { "All", "Markets", "Hungry", "Clans", "Ruins", "Towns", "Cities", "Capitals", "Realms" };
+        const int RealmFilter = 8;
+        bool ShowingRealms => filter == RealmFilter;
+        readonly Dictionary<int, Polity> seats = new Dictionary<int, Polity>();
         int filter;
         string query = "";
         bool resultsDirty = true;
@@ -24,6 +27,7 @@ namespace Simulation.Map
         void FindPlaces()
         {
             results.Clear();
+            seats.Clear();
             var ss = SettlementSystem.Instance;
             if (ss == null || !ss.Ready) return;
             string term = query.Trim();
@@ -38,10 +42,24 @@ namespace Simulation.Map
                 if (filter == 5 && s.Tier != Tier.Town) continue;
                 if (filter == 6 && s.Tier != Tier.City) continue;
                 if (filter == 7 && !ss.Sim.IsCapital(s.Id)) continue;
+                if (ShowingRealms)
+                {
+                    var realm = ss.Sim.PolityOf(s.Id);
+                    if (realm == null || !realm.Alive || realm.Liege >= 0 || realm.Seat != s.Id) continue;
+                    if (term.Length > 0 && !Matches(realm.Name) && !Matches(realm.Ruler.Name) && !Matches(s.Name)) continue;
+                    seats.Add(s.Id, realm);
+                    results.Add(s);
+                    continue;
+                }
                 if (term.Length > 0 && !Matches(s.Name) && !Matches(ss.Sim.CultureOf(s.Id)?.Name)) continue;
                 results.Add(s);
             }
-            results.Sort((a, b) => a.Population == b.Population ? a.Id.CompareTo(b.Id) : b.Population.CompareTo(a.Population));
+            int People(MapSettlement place) => ShowingRealms ? seats[place.Id].RealmPeople : place.Population;
+            results.Sort((a, b) =>
+            {
+                int order = People(b).CompareTo(People(a));
+                return order != 0 ? order : a.Id.CompareTo(b.Id);
+            });
             nextResults = Time.unscaledTime + 2;
             resultsDirty = false;
         }
@@ -67,7 +85,7 @@ namespace Simulation.Map
             string next = GUI.TextField(text, query, 48, field);
             if (focusSearch && e.type == EventType.Repaint) { GUI.FocusControl(SearchName); focusSearch = false; }
             Typing = GUI.GetNameOfFocusedControl() == SearchName;
-            if (!Typing && query.Length == 0) Label(new Rect(text.x + 10, text.y, text.width - 10, text.height), "Search by place or culture", body, Mist);
+            if (!Typing && query.Length == 0) Label(new Rect(text.x + 10, text.y, text.width - 10, text.height), ShowingRealms ? "Search realm, ruler or seat" : "Search by place or culture", body, Mist);
             if (query.Length > 0)
             {
                 var clear = new Rect(search.xMax - 34, search.y, 34, 38);
@@ -75,22 +93,24 @@ namespace Simulation.Map
                 if (Hit(clear)) { next = ""; focusSearch = true; }
             }
             if (query != next) { query = next; resultsDirty = true; scroll = Vector2.zero; }
-            float w = (r.width + 4) / 4;
+            float w = (r.width + 4) / 3;
             for (int i = 0; i < Filters.Length; i++)
-                if (Button(new Rect(r.x + i % 4 * w, r.y + 48 + (i / 4) * 36, w - 4, 32), Filters[i], i == filter))
+                if (Button(new Rect(r.x + i % 3 * w, r.y + 48 + (i / 3) * 36, w - 4, 32), Filters[i], i == filter))
                 {
                     filter = i; resultsDirty = true; scroll = Vector2.zero;
                 }
             if (resultsDirty || (e.type == EventType.Repaint && Time.unscaledTime >= nextResults && !Input.GetMouseButton(0))) FindPlaces();
-            Label(new Rect(r.x, r.y + 122, r.width, 24), $"{results.Count:N0} places   /   By population", sub, Mist);
-            Rect list = new Rect(r.x, r.y + 152, r.width, r.height - 152);
+            string unit = ShowingRealms ? "realm" : "place";
+            if (results.Count != 1) unit += "s";
+            Label(new Rect(r.x, r.y + 158, r.width, 24), $"{results.Count:N0} {unit}   /   By population", sub, Mist);
+            Rect list = new Rect(r.x, r.y + 188, r.width, r.height - 188);
             if (results.Count == 0)
             {
-                Label(new Rect(list.x, list.y + 14, list.width, 48), query.Length == 0 ? "No places in this group yet." : "No matches. Try another name or filter.", paragraph, Mist);
+                Label(new Rect(list.x, list.y + 14, list.width, 48), query.Length > 0 ? "No matches. Try another name or filter." : ShowingRealms ? "No realms yet. As time passes, settlements may unite under a ruler." : "No places in this group yet.", paragraph, Mist);
                 return;
             }
             // Only draw visible results. Keep IDs, never mutable indices into MapList.
-            const float row = 56;
+            float row = ShowingRealms ? 74 : 56;
             float width = list.width - 19;
             scroll = GUI.BeginScrollView(list, scroll, new Rect(0, 0, width, results.Count * row));
             int first = Mathf.Max(0, (int)(scroll.y / row));
@@ -101,10 +121,23 @@ namespace Simulation.Map
                 Rect b = new Rect(0, i * row, width, row - 2);
                 bool hungry = (s.Flags & SFlags.Starving) != 0;
                 if (Hot(b)) Fill(b, Highlight, 4);
-                Fill(new Rect(0, b.y + 12, 3, 29), hungry ? Warning : Color.Lerp(s.Hue, Paper, 0.35f));
-                Label(new Rect(12, b.y + 5, width - 110, 23), s.Name, strong, Paper);
-                Label(new Rect(12, b.y + 27, width - 90, 21), Role(s) + (hungry ? "   ·   Hungry" : ""), sub, hungry ? Warning : Mist);
-                Label(new Rect(width - 94, b.y, 92, b.height), s.Population.ToString("N0"), center, Gold);
+                if (ShowingRealms)
+                {
+                    var realm = seats[s.Id];
+                    var colour = Color.HSVToRGB(realm.Hue, realm.Sat, realm.Val);
+                    Fill(new Rect(0, b.y + 9, 4, 52), colour);
+                    Label(new Rect(12, b.y + 4, width - 110, 22), realm.Name, strong, Paper);
+                    Label(new Rect(width - 94, b.y + 4, 92, 22), realm.RealmPeople.ToString("N0"), center, Gold);
+                    Label(new Rect(12, b.y + 25, width - 16, 21), ss.Sim.KindLabel(realm) + "   ·   " + ss.Sim.RulerTitle(realm) + " " + realm.Ruler.Name, sub, Mist);
+                    Label(new Rect(12, b.y + 45, width - 16, 21), "Visit seat   /   " + s.Name, sub, Paper);
+                }
+                else
+                {
+                    Fill(new Rect(0, b.y + 12, 3, 29), hungry ? Warning : Color.Lerp(s.Hue, Paper, 0.35f));
+                    Label(new Rect(12, b.y + 5, width - 110, 23), s.Name, strong, Paper);
+                    Label(new Rect(12, b.y + 27, width - 90, 21), Role(s) + (hungry ? "   ·   Hungry" : ""), sub, hungry ? Warning : Mist);
+                    Label(new Rect(width - 94, b.y, 92, b.height), s.Population.ToString("N0"), center, Gold);
+                }
                 Fill(new Rect(0, b.yMax, width, 1), Rule);
                 if (Hit(b)) chosen = i;
             }

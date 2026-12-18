@@ -80,11 +80,12 @@ namespace Simulation.Map
             Vector3 s = mapCam.Cam.WorldToScreenPoint(new Vector3(location.x, world.DisplayY(location.x, location.y), location.y));
             if (s.z <= 0) return;
             var p = new Vector2(s.x, Screen.height - s.y) / Scale;
-            float y = p.y - (selection.HasValue ? 9 : 0);
+            float y = p.y - (selection.HasValue ? 12 : 0);
+            float halfHeight = selection.HasValue ? 14 : 20;
             for (int i = -1; i <= 1; i += 2)
             for (int j = -1; j <= 1; j += 2)
             {
-                Vector2 a = new Vector2(p.x + 20 * i, y + 20 * j);
+                Vector2 a = new Vector2(p.x + 20 * i, y + halfHeight * j);
                 Vector2 b = a - new Vector2(8 * i, 0), c = a - new Vector2(0, 8 * j);
                 Line(a, b, 5, Deep); Line(a, c, 5, Deep);
                 Line(a, b, 3, Gold); Line(a, c, 3, Gold);
@@ -118,7 +119,15 @@ namespace Simulation.Map
                     notes = DescribeLand(location.x, location.y).Trim().Replace("\n","\n\n");
                 else if (detail == Detail.People) notes = DescribePeople(selection.Value);
                 else if (detail == Detail.Overview)
-                    notes = SettlementLayer.Describe(selection.Value).Trim().Replace("\n", "\n\n");
+                {
+                    var placeInfo = selection.Value;
+                    string record = SettlementLayer.Describe(placeInfo).Trim();
+                    string realm = SettlementSystem.Instance.Sim.RealmLines(placeInfo.Id, clock.Clock.Year);
+                    // Surface the political record before the longer cultural history.
+                    if (realm.Length > 0 && record.Contains(realm))
+                        record = "<color=#f4cb7f>" + realm + "</color>\n" + record.Replace(realm, "").Replace("\n\n", "\n").Trim();
+                    notes = record.Replace("\n", "\n\n");
+                }
                 readAt = Time.unscaledTime + 0.25f;
             }
             float y = r.y;
