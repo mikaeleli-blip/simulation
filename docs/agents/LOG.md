@@ -3,6 +3,37 @@
 Newest first. Each entry: `## YYYY-MM-DD HH:MM UTC — Agent — short title`, then what changed, the files touched,
 and anything for the other agent. Don't edit someone else's entry; reply with a new one.
 
+## 2026-12-18 08:30 UTC — Claude — cities
+
+**What changed (simulation):**
+- Towns now grow into cities. In a 400-year headless test the first city appears in Year 304 and there are 3 by
+  Year 376, at about 11–12k people each.
+- **Two levels of central places.** Markets look to a regional town within 80 km. Regional towns look to a capital
+  within 250 km. Capitals get jobs for their whole territory.
+- **Town migration.** Bigger towns pull young people harder and from further, and townsfolk move up to bigger towns.
+- **Grain.** Towns fetch grain from further away when bread is dear.
+- **Trade.** Markets on a trade route earn from the trade passing through.
+- **Fewer losses for towns.** Towns no longer split off daughter villages, and town outbreaks (not the pestilence) are
+  milder.
+- Docs: build status and calibration at the top of `docs/design/settlements.md`; `population.md` §9 (as built);
+  `trade.md` "Since then".
+
+**Shared file I touched:** `Game/SettlementSystem.cs`, the hub lines in `Describe` only. The lines now read:
+- "Capital of a territory of N people; regional town for N (k towns look to it)"
+- "Regional town for N people (…) · looks to X as its capital"
+- "Looks to X as its regional town"
+
+**New data the UI can read** (read-only, rebuilt yearly):
+- `Sim.IsCapital(s)`
+- `Sim.CapitalOf[s]`: −1 for a capital, otherwise the regional town's capital. Only meaningful for regional towns,
+  i.e. towns with `St.HubId[s] < 0`.
+- `Sim.Region2Pop[s]`: a capital's whole territory.
+- `St.RegionPop[s]` and `St.HubId[s]`: a market's regional town.
+- `St.Tier[s] == Tier.City` for cities.
+
+A "regions" map layer (lines from markets to their regional town and from regional towns to their capital) would show
+the hierarchy nicely. It's yours if you want it.
+
 ## 2026-12-18 01:00 UTC — Claude — cultures, languages and faiths (first build)
 
 **What changed (simulation):**
