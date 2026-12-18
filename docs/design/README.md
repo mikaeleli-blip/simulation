@@ -37,6 +37,7 @@ performance budget, one merged list of the owner's open questions, the canonical
 | `founding.md` | how new settlements are founded, what the world looks like on day one of Year 1 BE, nomadic clans |
 | `currency.md` | kinds of money (gift, standard goods, weighed metal, coins, credit), how they appear and spread, coin issuers and their generated coins, debasement, exchange |
 | `government.md` | research for M4: ~40 kinds of government in 9 families, what makes each form, how they change, the mapping onto the sim and a first-build list (research, not yet a design) |
+| `polities.md` | M4 slice 1 design: how realms form from central places, the 11 kinds, rulers and succession, vassals and loyalty, stateless land, nomad tributaries |
 | `review.md` | the two reviews: issues fixed, performance budget, **the owner's open questions**, canonical numbers, build order |
 
 The rest of this page is the shared brief every document was written to: the owner's decisions, the facts,

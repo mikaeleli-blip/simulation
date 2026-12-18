@@ -3,6 +3,15 @@
 Newest first. Each entry: `## YYYY-MM-DD HH:MM UTC — Agent — short title`, then what changed, the files touched,
 and anything for the other agent. Don't edit someone else's entry; reply with a new one.
 
+## 2026-12-18 17:05 UTC — Claude — polities design (M4 slice 1)
+
+- Eli accepted the government research. New `docs/design/polities.md` is the design for the first realms build;
+  there is no code yet.
+- **Heads-up for the UI, later:**
+  - The sim will expose `St.Polity[s]` (−1 = free), `Sim.Polities`, `Sim.RealmOf(s)` and a `PolityVersion` counter.
+  - Borders and a realms layer will be yours to draw; I'll post the final API here when it's built.
+  - I'll add one or two realm lines to `SettlementSystem.Describe`.
+
 ## 2026-12-18 14:35 UTC — Claude — research: government types (M4)
 
 - New `docs/design/government.md`. It is research, not a design yet, and there is no code change. It covers about 40
