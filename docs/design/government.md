@@ -1,6 +1,6 @@
 # Government types: research for the polities milestone (M4)
 
-> **Status (Dec 18, 2026): research, not yet a design.** This is the groundwork for M4. It covers which kinds of
+> **Status (Dec 18, 2026): research. The design that follows from it is `polities.md`.** This is the groundwork for M4. It covers which kinds of
 > government should be able to form, what makes each one form, how they change into each other, and how that maps
 > onto what the simulation already tracks. It ends with a recommended build order and open questions for Eli.
 >
@@ -337,19 +337,15 @@ horse-lord confederacy.
 and holy orders that can't be played. Tribal rulers can switch to feudal or clan once they have enough authority.
 Our design goes further: forms come from culture and situation, and drift on their own.
 
-## 7. Open questions for Eli
+## 7. Decided (Eli, Dec 18, 2026)
 
-1. **Rulers as named people.** One ruler and heir per polity, plus a few great lords, enough for succession, dynasties
-   and civil wars. Recommended, cheap.
-2. **Stateless regions.** Keep rough hills, marshes and deep forest stateless for centuries (recommended), or let
-   every place be absorbed in time?
-3. **How deep can vassalage go?** King → great lord → lord (3 tiers, recommended) or unlimited.
-4. **Dark forms.** Soldier-slave regimes and slave-raiding states follow the "all dark customs allowed" decision.
-   Keep them, behind the same world setting as the darkest customs?
-5. **Women rulers and women's councils.** Per culture's `Gender` (as decided for gender roles), including councils of
-   elder women choosing chiefs (Haudenosaunee-style) where `Gender` is low.
-6. **First build scope.** The 11 kinds above, or fewer to start (e.g. chiefdom, kingdom, theocracy, republic, horse-lord
-   confederacy).
+All six recommendations were accepted. The design for the first build is in `polities.md`.
+1. Rulers are named people: one ruler and one heir per realm, plus a few great lords.
+2. Rough hills, marshes and deep forest can stay stateless for centuries.
+3. At most 3 tiers of vassals: king → great lord → lord.
+4. Soldier-slave regimes and slave-raiding states are allowed, behind the same world setting as the darkest customs.
+5. Women rulers and women's councils follow each culture's `Gender` axis.
+6. The first build is the 11 kinds in §6 plus stateless hill land.
 
 ---
 
