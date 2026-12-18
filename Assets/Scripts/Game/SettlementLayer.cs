@@ -23,6 +23,16 @@ namespace Simulation.Map
         GUIStyle labelStyle;
         readonly List<int> visible = new List<int>();
         readonly List<Rect> iconRects = new List<Rect>();
+        // MapList may have been repopulated since the last repaint. Match what the user saw.
+        readonly List<MapSettlement> painted = new List<MapSettlement>();
+        public MapSettlement? Pick(Vector2 guiPoint)
+        {
+            if (ShowIcons)
+                for (int i = painted.Count - 1; i >= 0; --i)
+                    if (iconRects[i].Contains(guiPoint)) return painted[i];
+            return null;
+        }
+
         readonly List<Rect> placedLabels = new List<Rect>();
         readonly List<int> labelOrder = new List<int>();
         Vector2[] screen = new Vector2[0];
@@ -48,7 +58,7 @@ namespace Simulation.Map
 
         void Update()
         {
-            if (Input.GetKeyDown(KeyCode.L)) ShowNames = !ShowNames;
+            if (!MapHUD.Typing && Input.GetKeyDown(KeyCode.L)) ShowNames = !ShowNames;
         }
 
         // ---------------------------------------------------------------- what shows at this zoom
@@ -91,7 +101,7 @@ namespace Simulation.Map
         static float Priority(in MapSettlement s) =>
             (s.Flags & SFlags.Ruin) != 0 ? 0f : (int)s.Tier * 1e6f + (s.Tier == Tier.Camp ? 2e6f : 0f) + s.Population;
 
-        static string TierWord(in MapSettlement s)
+        public static string TierWord(in MapSettlement s)
         {
             if ((s.Flags & SFlags.Ruin) != 0) return "Ruin";
             switch (s.Tier)
@@ -121,7 +131,7 @@ namespace Simulation.Map
 
         void OnGUI()
         {
-            if (settlements == null || atlas == null || !ShowIcons) { Hovered = null; return; }
+            if (settlements == null || atlas == null || !ShowIcons) { painted.Clear(); Hovered = null; return; }
             GUI.depth = 10;                        // behind the HUD panels
             var e = Event.current;
             if (e.type != EventType.Repaint) return;
@@ -157,7 +167,7 @@ namespace Simulation.Map
             Hovered = null;
             Vector2 mouse = e.mousePosition;
             bool overHud = MapHUD.PointerOverHud(new Vector2(mouse.x, Screen.height - mouse.y));
-            iconRects.Clear();
+            iconRects.Clear(); painted.Clear();
             var old = GUI.color;
             foreach (int i in visible)
             {
@@ -165,7 +175,7 @@ namespace Simulation.Map
                 float size = sizes[i];
                 // the icon's ground line is ~86 % down its cell
                 var r = new Rect(screen[i].x - size * 0.5f, screen[i].y - size * 0.86f, size, size);
-                iconRects.Add(r);
+                iconRects.Add(r); painted.Add(s);
                 var (col, row) = MapIcons.Cell(s.Icon, s.Sil);
                 bool ruin = (s.Flags & SFlags.Ruin) != 0;
                 Color fill = ruin ? RuinFill : Color.Lerp(s.Hue, new Color(0.80f, 0.70f, 0.52f), parch * 0.35f);

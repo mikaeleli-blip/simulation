@@ -20,9 +20,12 @@ namespace Simulation.Map
 
         void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Space)) Clock.TogglePause();
-            for (int s = 1; s <= 5; s++)
-                if (Input.GetKeyDown(KeyCode.Alpha0 + s) || Input.GetKeyDown(KeyCode.Keypad0 + s)) Clock.SetSpeed(s);
+            if (!MapHUD.Typing)
+            {
+                if (Input.GetKeyDown(KeyCode.Space)) Clock.TogglePause();
+                for (int s = 1; s <= 5; s++)
+                    if (Input.GetKeyDown(KeyCode.Alpha0 + s) || Input.GetKeyDown(KeyCode.Keypad0 + s)) Clock.SetSpeed(s);
+            }
             Clock.Advance(Time.unscaledDeltaTime);
             Shader.SetGlobalFloat("_DayOfYear", Clock.DayOfYearSmooth);
         }

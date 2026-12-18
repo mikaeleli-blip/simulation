@@ -60,6 +60,11 @@ namespace Simulation.Map
         void Update()
         {
             if (world == null) { world = WorldData.Current; if (world == null) return; }
+            if (MapHUD.Typing)
+            {
+                dragging = rotating = false;
+                return;
+            }
             float dt = Time.unscaledDeltaTime;
             bool overUI = MapHUD.PointerOverHud(Input.mousePosition);
 
@@ -113,7 +118,7 @@ namespace Simulation.Map
                     Focus += new Vector2(dragAnchor.x - p.x, dragAnchor.z - p.z);
                 }
             }
-            if (Input.GetMouseButtonDown(2)) { rotating = true; rotateStartX = Input.mousePosition.x; rotateStartYaw = Yaw; }
+            if (!overUI && Input.GetMouseButtonDown(2)) { rotating = true; rotateStartX = Input.mousePosition.x; rotateStartYaw = Yaw; }
             if (Input.GetMouseButtonUp(2)) rotating = false;
             if (rotating) Yaw = rotateStartYaw + (Input.mousePosition.x - rotateStartX) * 0.25f;
 

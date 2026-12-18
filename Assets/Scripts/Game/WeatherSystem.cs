@@ -215,13 +215,13 @@ namespace Simulation.Map
                 if (!Ready) return;
             }
 
-            if (Input.GetKeyDown(KeyCode.O))
+            if (!MapHUD.Typing && Input.GetKeyDown(KeyCode.O))
             {
                 int dir = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? -1 : 1;
                 int count = Enum.GetValues(typeof(WeatherOverlay)).Length;
                 SetOverlay((WeatherOverlay)(((int)Overlay + dir + count) % count));
             }
-            if (Input.GetKeyDown(KeyCode.C)) CloudsOn = !CloudsOn;
+            if (!MapHUD.Typing && Input.GetKeyDown(KeyCode.C)) CloudsOn = !CloudsOn;
 
             // clouds: two rasters a short time apart, blended in the shader
             var c = clock.Clock;

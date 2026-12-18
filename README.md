@@ -16,6 +16,18 @@ Unity **6000.6.5f1** (URP 17.6). Open the folder in Unity Hub and press Play. On
 and creates `Assets/Scenes/World.unity`; the game boots from code. The first import compresses the 8K map textures,
 which takes a few minutes once.
 
+## Exploring the map
+
+The world starts paused. Select **Places** or press **F** to find an inhabited area even at world zoom.
+Search by name, choose a filter, then select a result or press Enter in the search field to visit the first match.
+**Back to places** returns to the list. The population strip also opens Places.
+
+Click an icon to pin its community, including food supply, trade and shortages. Switch to **Land & weather**
+for the local terrain, crops and conditions. Click anywhere else on the ground to inspect that location directly.
+The panel keeps updating as time passes. **Centre on map** returns to your selection after you pan away.
+Use **History** to visit the location of an event. **Layers** controls overlays, labels, clouds and roads.
+**View** controls terrain relief, mountain shadows and the terrain/parchment transition.
+
 ## Controls
 | | |
 |---|---|
@@ -25,9 +37,14 @@ which takes a few minutes once.
 | Whole world | Home |
 | Map mode | P: Auto (parchment when zoomed out) / Terrain / Parchment |
 | Time | Space pause, 1–5 speed (1 hour/s … 1 month/s) |
-| Ruler | M, then click two points: distance and travel times |
+| Ruler | M, then click two points: distance and terrain-based travel times (excludes road bonuses) |
 | Weather layers | O (Shift+O back): temperature, rain vs normal, soil, snow, crops, last harvest, grazing |
 | Clouds | C |
+| Places | F opens settlement search, Enter visits the first match |
+| Inspect | Left-click a settlement or the ground to pin details |
+| History | H opens the chronicle, click an event to visit its location |
+| Settlement labels | L |
+| Close | Esc leaves search, then closes the current panel or ruler |
 | Help | F1 |
 
 ## Layout
