@@ -104,51 +104,107 @@ namespace Simulation.Settlements
         }
 
         readonly System.Collections.Generic.List<int> townList = new System.Collections.Generic.List<int>();
+        readonly System.Collections.Generic.List<int> regionals = new System.Collections.Generic.List<int>();
+        /// <summary>Level 2 of the central places: the regional town a regional town looks to (−1: it is a capital),
+        /// and a capital's whole territory (its own region plus the regions that look to it).</summary>
+        public int[] CapitalOf = new int[0];
+        public float[] Region2Pop = new float[0];
+        float[] marketPeople = new float[0];
+
+        const float RegionKm = 80f, CapitalKm = 250f;
 
         /// <summary>
-        /// Yearly world pass: every market place (village or town) looks to the biggest town within 120 km as its
-        /// regional hub; a hub's region is its own hinterland plus the hinterlands of the markets that look to it.
+        /// Central places in two levels (settlements.md §2.2, §6.1; Christaller's K = 3 steps): every market place looks
+        /// to the biggest town within 80 km (~3 days) as its regional town, and every regional town to the biggest
+        /// regional town within 250 km as its capital — one per 130–250 km, as the design's city spacing. A region
+        /// counts everyone linked to its markets (attending them, or reached by their pedlars).
         /// </summary>
         void YearHubs()
         {
-            townList.Clear();
+            if (CapitalOf.Length < St.Capacity) { Array.Resize(ref CapitalOf, St.Capacity); Array.Resize(ref Region2Pop, St.Capacity); Array.Resize(ref marketPeople, St.Capacity); }
+            townList.Clear(); regionals.Clear();
             for (int s = 0; s < St.Count; s++)
             {
-                St.HubTowns[s] = 0; St.RegionPop[s] = 0f; St.HubId[s] = -1;
-                if (St.Alive[s] && St.Tier[s] >= Tier.Town) townList.Add(s);
+                St.HubTowns[s] = 0; St.RegionPop[s] = 0f; St.HubId[s] = -1; CapitalOf[s] = -1; Region2Pop[s] = 0f; marketPeople[s] = 0f;
+                if (!St.Alive[s] || St.Tier[s] < Tier.Town) continue;
+                townList.Add(s);
             }
+            // everyone linked to a market
+            for (int s = 0; s < St.Count; s++)
+            {
+                if (!St.Alive[s] || St.Clan[s] != ClanKind.None) continue;
+                int m = MarketFor(s);
+                if (m >= 0) marketPeople[m] += Pop.Pop[s];
+            }
+            // level 1: markets → regional town
             for (int s = 0; s < St.Count; s++)
             {
                 if (!St.Alive[s] || !HasMarket(s)) continue;
                 int best = -1; float bp = St.Tier[s] >= Tier.Town ? Pop.Pop[s] : 0f;
                 foreach (int t in townList)
                 {
-                    if (t == s || Pop.Pop[t] <= bp || Dist(s, t) > 120f) continue;
+                    if (t == s || Pop.Pop[t] <= bp) continue;
+                    float dx = St.X[t] - St.X[s], dz = St.Z[t] - St.Z[s];
+                    if (dx * dx + dz * dz > RegionKm * RegionKm) continue;
                     bp = Pop.Pop[t]; best = t;
                 }
                 St.HubId[s] = best;
-                if (best < 0) { St.RegionPop[s] += St.Hinterland[s]; continue; }
-                St.RegionPop[best] += St.Hinterland[s];
-                if (St.Tier[s] >= Tier.Town) St.HubTowns[best] = (byte)Math.Min(255, St.HubTowns[best] + 1);
+                int h = best >= 0 ? best : s;
+                St.RegionPop[h] += Math.Max(marketPeople[s], St.Hinterland[s]);
+                if (best >= 0 && St.Tier[s] >= Tier.Town) St.HubTowns[best] = (byte)Math.Min(255, St.HubTowns[best] + 1);
+            }
+            // level 2: regional towns → capital
+            foreach (int t in townList) if (St.HubId[t] < 0) regionals.Add(t);
+            foreach (int r in regionals)
+            {
+                int best = -1; float bp = Pop.Pop[r];
+                foreach (int o in regionals)
+                {
+                    if (o == r || Pop.Pop[o] <= bp) continue;
+                    float dx = St.X[o] - St.X[r], dz = St.Z[o] - St.Z[r];
+                    if (dx * dx + dz * dz > CapitalKm * CapitalKm) continue;
+                    bp = Pop.Pop[o]; best = o;
+                }
+                CapitalOf[r] = best;
+            }
+            foreach (int r in regionals)
+            {
+                int c = CapitalOf[r] >= 0 ? CapitalOf[r] : r;
+                Region2Pop[c] += St.RegionPop[r];
+                if (CapitalOf[r] >= 0) St.HubTowns[c] = (byte)Math.Min(255, St.HubTowns[c] + 1);
             }
         }
 
-        /// <summary>Extra jobs at a hub: regional trade for the towns that look to it (more with a harbour or a fair).</summary>
+        /// <summary>Jobs at a central place for the places that look to it: regional crafts and trade for its region
+        /// (5 % of the region's households), and for a capital the same for the other regions of its territory (their
+        /// higher-order trade, crafts, law and services); a harbour or a fair adds 30 %.</summary>
         float HubJobs(int s)
         {
             if (St.Tier[s] < Tier.Town || St.HubId[s] >= 0) return 0f;
-            float region = Math.Max(0f, St.RegionPop[s] - St.Hinterland[s]) / 4.6f;
             float longTrade = Has(s, Inst.Harbour) || Has(s, Inst.Fair) ? 1.3f : 1f;
-            return 0.05f * region * longTrade;
+            float own = Math.Max(St.Hinterland[s], s < marketPeople.Length ? marketPeople[s] : 0f);
+            float jobs = 0.05f * Math.Max(0f, St.RegionPop[s] - own) / 4.6f;
+            if (s < CapitalOf.Length && CapitalOf[s] < 0) jobs += 0.05f * Math.Max(0f, Region2Pop[s] - St.RegionPop[s]) / 4.6f;
+            return jobs * longTrade;
         }
 
-        /// <summary>How far a market place buys grain: 15 km, more for big towns, twice as far by water (settlements.md §6.2).</summary>
+        public bool IsCapital(int s) => s < CapitalOf.Length && St.Tier[s] >= Tier.Town && St.HubId[s] < 0 && CapitalOf[s] < 0 && Region2Pop[s] > St.RegionPop[s] + 1f;
+
+        /// <summary>
+        /// How far a market place buys grain (settlements.md §6.2): 15 km for a village market; for a town, what its
+        /// cornmongers reach as it grows (20 km at 500 people, 30 at 2,000, 70 at 10,000) or, when bread is dear, as far
+        /// as the price pays for the cartage (von Thünen): at ~0.33 % of the load per km, grain at 1.5× is worth fetching
+        /// from ~110 km, at 2× from ~160 km (at most 200). Twice as far for a port or river town (at most 300).
+        /// </summary>
         float SupplyKm(int s)
         {
             float pop = Pop.Pop[s];
-            if (pop < 2000f) return MarketRangeKm;
-            float r = Math.Min(80f, 15f + pop / 250f);
-            if ((Sites.Flags[St.Cell[s]] & (SiteFlags.SeaNear | SiteFlags.Navigable)) != 0) r = Math.Min(150f, r * 2f);
+            if (St.Tier[s] < Tier.Town) return MarketRangeKm;
+            float r = Math.Max(MarketRangeKm, 17.5f + pop / 200f);
+            float p = St.GrainPrice[s];
+            if (p > 1.05f) r = Math.Max(r, 10f + (1f - 1f / p) / 0.0033f);
+            r = Math.Min(200f, r);
+            if ((Sites.Flags[St.Cell[s]] & (SiteFlags.SeaNear | SiteFlags.Navigable)) != 0) r = Math.Min(300f, r * 2f);
             return r;
         }
 

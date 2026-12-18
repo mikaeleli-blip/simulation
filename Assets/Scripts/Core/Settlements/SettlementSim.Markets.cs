@@ -85,6 +85,10 @@ namespace Simulation.Settlements
             float hh = Pop.Households[s];
             float jobs = St.Tier[s] >= Tier.Village ? 0.04f * hh : 0f;
             if (HasMarket(s)) jobs += 0.09f * Math.Max(0f, St.Hinterland[s] / 4.6f - hh) + 0.12f * hh + HubJobs(s) + (s < TradeJobsOf.Length ? TradeJobsOf[s] : 0f);
+            // townsfolk need bakers, brewers, builders, carters and servants of their own (settlements.md §3.1); the bigger
+            // the town, the more of its work serves its own people (the urban economic base: a quarter at 2,000 people,
+            // half at 11,000+)
+            if (St.Tier[s] >= Tier.Town) jobs += ServiceShare(s) * St.NonFarmHh[s];
             St.JobSlots[s] = jobs;
             // local households take up jobs only slowly (most jobs go to newcomers, see LifeCycleMigration);
             // never more than 85 % of the place
@@ -94,6 +98,8 @@ namespace Simulation.Settlements
             else nf = Math.Max(target, nf - (1f + 0.1f * nf));
             St.NonFarmHh[s] = Math.Max(0f, Math.Min(nf, hh));
         }
+
+        float ServiceShare(int s) => Math.Max(0.25f, Math.Min(0.5f, 0.25f + 0.1f * (float)Math.Log(Math.Max(1f, Pop.Pop[s]) / 2000f, 2)));
 
         /// <summary>Capacity, land ratio and openings after the territory and jobs are known.</summary>
         void UpdateCapacity(int s)
@@ -211,32 +217,60 @@ namespace Simulation.Settlements
             float L = St.LandRatio[s];
             // leaving home for service and apprenticeship is a normal stage of life (push ≥ 1 toward town jobs);
             // crowding and hunger push harder (population.md §9)
-            float push = (1f + 1.5f * Math.Max(0f, Math.Min(1f, (L - 0.7f) / 0.6f)) + (Pop.Nutrition[s] < 0.9f ? 1f : 0f)) * CE(s).MigrationMult;
+            // (a town's crowding is a want of work: none while it has jobs waiting)
+            float crowd = St.Tier[s] >= Tier.Town && St.JobOpenings[s] >= 1f ? 0f : 1.5f * Math.Max(0f, Math.Min(1f, (L - 0.7f) / 0.6f));
+            float push = (1f + crowd + (Pop.Nutrition[s] < 0.9f ? 1f : 0f)) * CE(s).MigrationMult;
             float outN = Pop.MigrantsAtPushOne(s) * push;
             if (outN < 0.05f) return;
             Index.Within(St, St.X[s], St.Z[s], 50f, near);
-            Span<float> w = stackalloc float[Math.Min(near.Count, 256)];
-            int n = Math.Min(near.Count, 256);
+            int n = Math.Min(near.Count, 256), nt = townList.Count;
+            // townsfolk move only up the hierarchy, to bigger towns (Ravenstein's step migration toward the great
+            // centres of commerce), or to a village with land to spare
+            bool fromTown = St.Tier[s] >= Tier.Town;
+            if (wMig.Length < n + nt) wMig = new float[n + nt + 64];
             float sum = 0f;
             for (int k = 0; k < n; k++)
             {
-                int j = near[k]; w[k] = 0f;
-                if (j == s || St.Tier[j] == Tier.Camp || St.Openings[j] <= 0.2f) continue;
-                bool urban = St.Tier[j] >= Tier.Town || HasMarket(j);
-                // towns pull with jobs; a village pulls only if it has clearly more land per household than home
+                int j = near[k]; wMig[k] = 0f;
+                // towns are weighed below, with migration fields that grow with the town
+                if (j == s || St.Tier[j] == Tier.Camp || St.Tier[j] >= Tier.Town || St.Openings[j] <= 0.2f) continue;
+                bool urban = HasMarket(j);
+                if (urban && fromTown) continue;
+                // a market village pulls with its jobs; a village pulls only if it has clearly more land per household than home
                 float attract = urban ? St.JobOpenings[j] / Math.Max(1f, Pop.Households[j]) + 0.2f
                                       : 0.5f * Math.Max(0f, L - St.LandRatio[j] - 0.2f);
                 if (attract <= 0f) continue;
                 float days = Dist(s, j) / WalkKmPerDay;
-                w[k] = attract * (float)Math.Exp(-days / (urban ? 2f : 1f));
-                sum += w[k];
+                wMig[k] = attract * (float)Math.Exp(-days / (urban ? 2f : 1f));
+                sum += wMig[k];
+            }
+            // towns pull with the work waiting there (unfilled jobs mean good wages: twice the village rate) and harder and
+            // from further the bigger they are (a gravity model: more and more varied work, and word of it travels):
+            // pull ×(pop/1,000)^0.75 (×1 at 1,000 people, ×3.4 at 5,000, ×6 at 11,000+) and reach D = 2 days ×√(pop/1,000),
+            // up to 6 days at 9,000+ (a city's migration field reaches 100–250 km: population.md §9 "nearest City ≤ 10
+            // days", settlements.md §6.3)
+            for (int k = 0; k < nt; k++)
+            {
+                int j = townList[k]; wMig[n + k] = 0f;
+                if (j == s || !St.Alive[j] || St.Tier[j] < Tier.Town || St.Openings[j] <= 0.2f) continue;
+                if (fromTown && Pop.Pop[j] <= Pop.Pop[s]) continue;
+                float size = TownPull(j);
+                float D = 2f * Math.Max(1f, Math.Min(3f, (float)Math.Sqrt(Pop.Pop[j] / 1000f)));
+                float days = Dist(s, j) / WalkKmPerDay;
+                if (days > 3f * D) continue;
+                wMig[n + k] = size * (2f * St.JobOpenings[j] / Math.Max(1f, Pop.Households[j]) + 0.2f) * (float)Math.Exp(-days / D);
+                sum += wMig[n + k];
             }
             if (sum <= 0f) return;
-            for (int k = 0; k < n; k++)
+            // StayWeight 0.5; the young of a town with work waiting mostly take it at home
+            float stay = 0.5f;
+            if (St.Tier[s] >= Tier.Town) stay += TownPull(s) * (2f * St.JobOpenings[s] / Math.Max(1f, Pop.Households[s]) + 0.2f);
+            for (int k = 0; k < n + nt; k++)
             {
-                if (w[k] <= 0f) continue;
-                int j = near[k];
-                float flow = Math.Min(outN * w[k] / (sum + 0.5f), St.Openings[j] * 2.2f);
+                float wk = wMig[k];
+                if (wk <= 0f) continue;
+                int j = k < n ? near[k] : townList[k - n];
+                float flow = Math.Min(outN * wk / (sum + stay), St.Openings[j] * 2.2f);
                 if (flow < 0.05f) continue;
                 bool urban = St.Tier[j] >= Tier.Town || HasMarket(j);
                 float moved = Pop.MoveMigrants(s, j, flow, urban ? 0.55f : 0.5f);
@@ -251,6 +285,8 @@ namespace Simulation.Settlements
                 cur.Migrants += moved;
             }
         }
+        float[] wMig = new float[512];
+        float TownPull(int j) => Math.Max(1f, Math.Min(6f, (float)Math.Pow(Math.Max(1f, Pop.Pop[j]) / 1000f, 0.75)));
 
         /// <summary>Monthly crisis flight (population.md §9): 0.5–3 % a month leave a hungry place for a fed one nearby.</summary>
         void CrisisMigration(int s)

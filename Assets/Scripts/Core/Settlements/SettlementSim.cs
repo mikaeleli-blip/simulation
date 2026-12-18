@@ -434,6 +434,8 @@ namespace Simulation.Settlements
             int bad = (St.HungerBits[s] & 1) + ((St.HungerBits[s] >> 1) & 1) + ((St.HungerBits[s] >> 2) & 1);
             float pHunger = bad >= 2 && hh >= 8f ? 0.25f : 0f;
             float pFission = 0.002f * (float)Math.Pow(hh / 20f, 1.5f) * ce.FoundingEager * ce.FissionMult;
+            // a town does not split like a big village, and while it has work waiting its landless take that instead
+            if (St.Tier[s] >= Tier.Town) { pFission = 0f; if (St.JobOpenings[s] >= 1f) pLand = 0f; }
             float roll = rng.Float();
             FoundingCause cause;
             if (roll < pLand) cause = FoundingCause.LandPressure;

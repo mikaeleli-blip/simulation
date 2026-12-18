@@ -347,7 +347,11 @@ namespace Simulation.Settlements
                         float v = q * price[ke];
                         WorldTraded[g] += v;
                         tradeVal[i] += v * Goods.Margin; tradeVal[e] += v; exportVal[e] += v;
-                        for (int u = e; prev[u] >= 0; u = prev[u]) prevLink[u].YearTraffic += v;
+                        for (int u = e; prev[u] >= 0; u = prev[u])
+                        {
+                            prevLink[u].YearTraffic += v;
+                            if (prev[u] != i) tradeVal[prev[u]] += 0.5f * v;      // transit: carters, inns and dealers on the way
+                        }
                     }
                 }
             }

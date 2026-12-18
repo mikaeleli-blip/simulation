@@ -88,6 +88,9 @@ namespace Simulation.Settlements
                 case Disease.Pox: months = 4 + rng.Int(5); total = 0.04f * sev * Math.Min(1.5f, St.PoxS[s] / 0.3f); break;
                 default: months = 6 + rng.Int(4); total = plagueShare * Math.Max(0.7f, Math.Min(1.3f, sev)); break;
             }
+            // above ~2,000 people the common diseases are endemic childhood illnesses (in the urban penalty, population.md
+            // §5.4), so a town's outbreaks kill a smaller share: ×(2,000/pop)^0.3, 0.69 at 7,000, 0.5 at 20,000
+            if (d != Disease.Pestilence && Pop.Pop[s] > 2000f) total *= (float)Math.Pow(2000f / Pop.Pop[s], 0.3);
             St.Dis[s] = d; St.DisMonths[s] = (byte)months;
             St.DisDeathShare[s] = 1f - (float)Math.Pow(1f - Math.Min(0.8f, total), 1f / months);
             if (d == Disease.Pestilence) St.PlagueWave[s] = (short)PlagueWaveNo;

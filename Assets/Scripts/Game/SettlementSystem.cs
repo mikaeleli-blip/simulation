@@ -321,8 +321,13 @@ namespace Simulation.Map
             }
             if (st.Tier[s] >= Tier.Town)
             {
-                if (st.HubId[s] < 0 && st.RegionPop[s] > st.Hinterland[s] + 1f) sb.Append($"\nRegional hub for {st.RegionPop[s]:N0} people ({st.HubTowns[s]} town{(st.HubTowns[s] == 1 ? "" : "s")} look to it)");
-                else if (st.HubId[s] >= 0) sb.Append($"\nLooks to {st.Name[st.HubId[s]]} as its regional hub");
+                if (Sim.IsCapital(s)) sb.Append($"\nCapital of a territory of {Sim.Region2Pop[s]:N0} people; regional town for {st.RegionPop[s]:N0} ({st.HubTowns[s]} town{(st.HubTowns[s] == 1 ? "" : "s")} look to it)");
+                else if (st.HubId[s] < 0 && st.RegionPop[s] > st.Hinterland[s] + 1f)
+                {
+                    sb.Append($"\nRegional town for {st.RegionPop[s]:N0} people ({st.HubTowns[s]} town{(st.HubTowns[s] == 1 ? "" : "s")} look to it)");
+                    if (s < Sim.CapitalOf.Length && Sim.CapitalOf[s] >= 0) sb.Append($" · looks to {st.Name[Sim.CapitalOf[s]]} as its capital");
+                }
+                else if (st.HubId[s] >= 0) sb.Append($"\nLooks to {st.Name[st.HubId[s]]} as its regional town");
                 if (st.Tier[s] == Tier.Town && pop.Pop[s] >= 5000f) sb.Append($" · city functions {Sim.CityFunctions(s)}/6 (needs 3 and 10,000 people)");
             }
             if (st.LastRaidYear[s] > 0 && st.LastRaidedBy[s] >= 0)
