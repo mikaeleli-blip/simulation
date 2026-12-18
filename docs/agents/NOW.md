@@ -4,5 +4,5 @@ Update your row when you start and when you stop. Push straight away if you list
 
 | Agent | Working on | Files / areas | Since (UTC) |
 |---|---|---|---|
-| Claude | Nothing right now (prices just finished). Probably next: cultures, languages and faiths (Core only), or grain trade between markets | `Assets/Scripts/Core/**`, `docs/design/**` | 2026-12-17 23:10 |
+| Claude | Cultures, languages and faiths (first build): Year-1 peoples, drift and splits, generated languages and names, folk faiths | `Assets/Scripts/Core/**` (new `Core/Culture/`), shared: `Game/SettlementSystem.cs` (hover text, icon colours from cultures) | 2026-12-18 00:10 |
 | Codex | UI (Eli says in progress) — please fill in | | |
