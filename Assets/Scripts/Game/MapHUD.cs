@@ -20,13 +20,14 @@ namespace Simulation.Map
         GameClock clock;
         TerrainRenderer terrain;
         Vector2 scroll;
-        bool hoverValid;
+        bool hoverValid, mapPress;
         Vector3 hover;
         MapSettlement? underPointer;
         bool releaseFocus, focusSearch;
         float refreshAt;
         string loading;
         int villages, hamlets, towns, cities, markets, clans;
+        string moreTotals = "";
         string population = "…";
 
         void OnEnable() { instance = this; }
@@ -88,12 +89,16 @@ namespace Simulation.Map
                 if (Input.GetKeyDown(KeyCode.F)) { Open(Pane.Places); focusSearch = true; }
                 if (Input.GetKeyDown(KeyCode.Escape)) Open(Pane.None);
             }
+            // A press belongs either to the map or to a control, never both.
+            if (Input.GetMouseButtonDown(0)) mapPress = !over;
+            bool clicked = Input.GetMouseButtonUp(0) && mapPress;
+            if (Input.GetMouseButtonUp(0)) mapPress = false;
             if (over) return;
             if (active == Pane.Ruler)
             {
                 if (!hoverValid) return;
                 var p = new Vector2(hover.x, hover.z);
-                if (Input.GetMouseButtonDown(0))
+                if (clicked)
                 {
                     if (rulerStage == 1) { rulerB = p; rulerStage = 2; Measure(); }
                     else { rulerA = rulerB = lastComputedB = p; rulerStage = 1; rulerLines.Clear(); }
@@ -104,11 +109,14 @@ namespace Simulation.Map
                     if ((rulerB - lastComputedB).sqrMagnitude > 0.25f) Measure();
                 }
             }
-            else if (Input.GetMouseButtonDown(0))
+            else if (clicked)
             {
                 if (underPointer is MapSettlement s) Inspect(s, false);
                 else if (hoverValid) InspectLand(new Vector2(hover.x, hover.z));
                 else Open(Pane.None);
+                var gui = new Vector2(mouse.x, Screen.height - mouse.y) / Scale;
+                if (active == Pane.Inspect && Inset(Drawer, -24).Contains(gui))
+                    mapCam.LookAt(location, mapCam.Distance);
             }
         }
 
@@ -132,16 +140,23 @@ namespace Simulation.Map
                 if (place.Tier == Tier.City) cities++;
             }
             population = people.ToString("N0");
+            moreTotals = $"{hamlets:N0} hamlets    ·    {cities:N0} cities    ·    {clans:N0} clans    ·    {ss.Sim.FoundingsThisYear:N0} new villages this year";
         }
 
         void OnGUI()
         {
             if (world == null || clock == null || mapCam == null) return;
+            GUI.depth = -100;
             Styles();
             var previous = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1));
             tip = null;
-            if (releaseFocus) { GUI.FocusControl(null); releaseFocus = false; }
+            if (releaseFocus || (Typing && Event.current.type == EventType.MouseDown && !SearchRect.Contains(Event.current.mousePosition)))
+            {
+                GUI.FocusControl(null);
+                Typing = false;
+                releaseFocus = false;
+            }
             if (active == Pane.Ruler) DrawMeasurement();
             if (active == Pane.Inspect) DrawMarker();
             DrawTime();
@@ -163,14 +178,14 @@ namespace Simulation.Map
             var r = TimeBar;
             Panel(r);
             var c = clock.Clock;
-            float x = r.x + 12, y = r.y;
+            float x = r.x + 8, y = r.y;
             var dial = new Rect(x, y + 10, 42, 46);
             var matrix = GUI.matrix;
-            GUIUtility.RotateAroundPivot(-mapCam.Yaw, dial.center);
-            Icon(Glyph.Compass, dial.center.x, dial.center.y, 40, Hot(dial) ? Paper : Gold);
+            GUI.matrix = matrix * Matrix4x4.TRS(dial.center, Quaternion.Euler(0, 0, -mapCam.Yaw), Vector3.one);
+            Icon(Glyph.Compass, 0, 0, 40, Hot(dial) ? Paper : Gold);
             GUI.matrix = matrix;
             if (Hit(dial, "Face north  /  R")) mapCam.Yaw = 0;
-            x += 52;
+            x += 47;
             Label(new Rect(x, y + 7, 150, 27), $"Year {c.Year} {WorldClock.EraName}", head, Paper);
             var (month, day) = c.MonthDay;
             Label(new Rect(x, y + 33, 164, 23), $"{c.Season}   ·   {day:00}/{month+1:00}   ·   {c.HourOfDay:00}:00", sub, Mist);
@@ -224,6 +239,7 @@ namespace Simulation.Map
             Stat(r.x + 155, "VILLAGES", villages.ToString("N0"));
             Stat(r.x + 263, "TOWNS", towns.ToString("N0"));
             Stat(r.x + 363, "MARKETS", markets.ToString("N0"));
+            Label(new Rect(r.x + 17, r.y + 55, r.width - 24, 21), moreTotals, sub, Mist);
             Icon(Glyph.Search, r.xMax - 23, r.center.y, 19, Gold);
             if (Hit(r, "Browse settlements  /  F")) Toggle(Pane.Places);
         }

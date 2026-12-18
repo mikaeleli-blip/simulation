@@ -14,7 +14,8 @@ namespace Simulation.Map
         static Rect TimeBar => new Rect(Pad, Pad, Mathf.Min(502, W - Pad * 2), BarH);
         static Rect Tools => new Rect(W - Pad - Mathf.Min(468, W - Pad * 2), Pad + (Stacked ? BarH + 6 : 0), Mathf.Min(468, W - Pad * 2), BarH);
         static Rect Drawer => new Rect(W - Pad - Mathf.Min(388, W - Pad * 2), Top, Mathf.Min(388, W - Pad * 2), H - Top - Pad);
-        static Rect Totals => new Rect(Pad, H - Pad - 62, Mathf.Min(482, W - Pad * 2), 62);
+        static Rect SearchRect => new Rect(Drawer.x + 16, Drawer.y + 65, Drawer.width - 32, 38);
+        static Rect Totals => new Rect(Pad, H - Pad - 84, Mathf.Min(482, W - Pad * 2), 84);
         bool FitsLeft => active == Pane.None || Totals.xMax + 12 < Drawer.x;
         static bool HasLegend => WeatherSystem.Instance != null && WeatherSystem.Instance.Ready && WeatherSystem.Instance.Overlay != WeatherOverlay.None;
         static Rect Legend => new Rect(Pad, Totals.y - 88, Totals.width, 78);

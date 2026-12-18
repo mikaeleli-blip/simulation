@@ -122,8 +122,10 @@ namespace Simulation.Map
             float x = r.x + 10;
             Fill(new Rect(x,y+15,width,2), Gold);
             for (int i = 0; i < 3; i++) Fill(new Rect(x + width*i/2,y+11,1,10), Gold);
+            float days = nice / Travel.FootKmPerDay;
+            string duration = days >= 1 ? $"{days:0.#} d" : days >= 0.125f ? $"{days * 8:0.#} h" : $"{Mathf.Max(1, Mathf.RoundToInt(days * 480))} min";
             string txt = nice >= 1 ? $"{nice:N0} km" : $"{nice * 1000:N0} m";
-            Label(new Rect(x + width + 12,y,180,31), $"{txt}   ·   {Travel.FormatDays(nice / Travel.FootKmPerDay)} on foot", sub, Paper);
+            Label(new Rect(x + width + 12,y,180,31), $"{txt}   ·   {duration} on foot", sub, Paper);
         }
 
         void DrawHelp(Rect r)
@@ -201,9 +203,9 @@ namespace Simulation.Map
             var m = GUI.matrix;
             float ang = Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg;
             float len = Vector2.Distance(a, b);
-            GUIUtility.RotateAroundPivot(ang, a);
+            GUI.matrix = m * Matrix4x4.TRS(a, Quaternion.Euler(0, 0, ang), Vector3.one);
             GUI.color = c;
-            GUI.DrawTexture(new Rect(a.x, a.y - width * 0.5f, len, width), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0, -width * 0.5f, len, width), Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.matrix = m;
         }

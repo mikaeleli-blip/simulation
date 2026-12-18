@@ -218,8 +218,8 @@ namespace Simulation.Map
                 {
                     case Tier.City: px = s.Population >= 50000 ? 21 : 18; style = FontStyle.Bold; text = text.ToUpperInvariant(); break;
                     case Tier.Town: px = dist < 800f ? 13 : 14; style = FontStyle.Bold; break;
-                    case Tier.Village: px = 11; style = FontStyle.Normal; break;
-                    case Tier.Hamlet: px = 9; style = FontStyle.Italic; break;
+                    case Tier.Village: px = 13; style = FontStyle.Normal; break;
+                    case Tier.Hamlet: px = 11; style = FontStyle.Italic; break;
                     default: px = 11; style = FontStyle.Italic; break;
                 }
                 if (ruin) { px = 9; style = FontStyle.Italic; }

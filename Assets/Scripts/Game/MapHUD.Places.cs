@@ -9,13 +9,14 @@ namespace Simulation.Map
     {
         const string SearchName = "Place search";
         readonly List<MapSettlement> results = new List<MapSettlement>();
-        static readonly string[] Filters = { "All", "Markets", "Hungry", "Clans", "Ruins" };
+        static readonly string[] Filters = { "All", "Markets", "Hungry", "Clans", "Ruins", "Towns", "Cities", "Capitals" };
         int filter;
         string query = "";
         bool resultsDirty = true;
         float nextResults;
         int historyVersion = -1;
         string lastEntry;
+        readonly List<ChronicleEntry> historyRows = new List<ChronicleEntry>();
         readonly List<float> offsets = new List<float>();
         Vector2 returnScroll;
         Pane returnTo;
@@ -26,6 +27,7 @@ namespace Simulation.Map
             var ss = SettlementSystem.Instance;
             if (ss == null || !ss.Ready) return;
             string term = query.Trim();
+            bool Matches(string name) => name != null && name.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
             foreach (var s in ss.MapList)
             {
                 bool ruin = (s.Flags & SFlags.Ruin) != 0;
@@ -33,7 +35,10 @@ namespace Simulation.Map
                 if (filter == 1 && (s.Inst & Inst.Market) == 0) continue;
                 if (filter == 2 && (s.Flags & SFlags.Starving) == 0) continue;
                 if (filter == 3 && s.Camp != CampKind.NomadClan) continue;
-                if (term.Length > 0 && (s.Name == null || s.Name.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0)) continue;
+                if (filter == 5 && s.Tier != Tier.Town) continue;
+                if (filter == 6 && s.Tier != Tier.City) continue;
+                if (filter == 7 && !ss.Sim.IsCapital(s.Id)) continue;
+                if (term.Length > 0 && !Matches(s.Name) && !Matches(ss.Sim.CultureOf(s.Id)?.Name)) continue;
                 results.Add(s);
             }
             results.Sort((a, b) => a.Population == b.Population ? a.Id.CompareTo(b.Id) : b.Population.CompareTo(a.Population));
@@ -45,7 +50,7 @@ namespace Simulation.Map
         {
             var ss = SettlementSystem.Instance;
             if (ss == null || !ss.Ready) { Label(r, loading, center, Mist); return; }
-            Rect search = new Rect(r.x, r.y, r.width, 38);
+            Rect search = SearchRect;
             var e = Event.current;
             if (Typing && e.type == EventType.KeyDown && (e.keyCode == KeyCode.Escape || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter))
             {
@@ -53,11 +58,6 @@ namespace Simulation.Map
                 e.Use();
                 GUI.FocusControl(null); Typing = false;
                 if (jump && results.Count > 0) { Inspect(results[0], true); return; }
-            }
-            if (e.type == EventType.MouseDown && !search.Contains(e.mousePosition))
-            {
-                Typing = false;
-                GUI.FocusControl(null);
             }
             Fill(search, Typing ? Gold : Rule, 6);
             Fill(Inset(search, 1), Deep, 5);
@@ -67,7 +67,7 @@ namespace Simulation.Map
             string next = GUI.TextField(text, query, 48, field);
             if (focusSearch && e.type == EventType.Repaint) { GUI.FocusControl(SearchName); focusSearch = false; }
             Typing = GUI.GetNameOfFocusedControl() == SearchName;
-            if (!Typing && query.Length == 0) Label(new Rect(text.x + 10, text.y, text.width - 10, text.height), "Search by name", body, Mist);
+            if (!Typing && query.Length == 0) Label(new Rect(text.x + 10, text.y, text.width - 10, text.height), "Search by place or culture", body, Mist);
             if (query.Length > 0)
             {
                 var clear = new Rect(search.xMax - 34, search.y, 34, 38);
@@ -75,15 +75,15 @@ namespace Simulation.Map
                 if (Hit(clear)) { next = ""; focusSearch = true; }
             }
             if (query != next) { query = next; resultsDirty = true; scroll = Vector2.zero; }
-            float w = (r.width + 4) / Filters.Length;
+            float w = (r.width + 4) / 4;
             for (int i = 0; i < Filters.Length; i++)
-                if (Button(new Rect(r.x + i * w, r.y + 48, w - 4, 32), Filters[i], i == filter))
+                if (Button(new Rect(r.x + i % 4 * w, r.y + 48 + (i / 4) * 36, w - 4, 32), Filters[i], i == filter))
                 {
                     filter = i; resultsDirty = true; scroll = Vector2.zero;
                 }
-            if (resultsDirty || (Time.unscaledTime >= nextResults && !Input.GetMouseButton(0))) FindPlaces();
-            Label(new Rect(r.x, r.y + 86, r.width, 24), $"{results.Count:N0} places   /   By population", sub, Mist);
-            Rect list = new Rect(r.x, r.y + 116, r.width, r.height - 116);
+            if (resultsDirty || (e.type == EventType.Repaint && Time.unscaledTime >= nextResults && !Input.GetMouseButton(0))) FindPlaces();
+            Label(new Rect(r.x, r.y + 122, r.width, 24), $"{results.Count:N0} places   /   By population", sub, Mist);
+            Rect list = new Rect(r.x, r.y + 152, r.width, r.height - 152);
             if (results.Count == 0)
             {
                 Label(new Rect(list.x, list.y + 14, list.width, 48), query.Length == 0 ? "No places in this group yet." : "No matches. Try another name or filter.", paragraph, Mist);
@@ -103,7 +103,7 @@ namespace Simulation.Map
                 if (Hot(b)) Fill(b, Highlight, 4);
                 Fill(new Rect(0, b.y + 12, 3, 29), hungry ? Warning : Color.Lerp(s.Hue, Paper, 0.35f));
                 Label(new Rect(12, b.y + 5, width - 110, 23), s.Name, strong, Paper);
-                Label(new Rect(12, b.y + 27, width - 90, 21), SettlementLayer.TierWord(s) + (hungry ? "   ·   Hungry" : ""), sub, hungry ? Warning : Mist);
+                Label(new Rect(12, b.y + 27, width - 90, 21), Role(s) + (hungry ? "   ·   Hungry" : ""), sub, hungry ? Warning : Mist);
                 Label(new Rect(width - 94, b.y, 92, b.height), s.Population.ToString("N0"), center, Gold);
                 Fill(new Rect(0, b.yMax, width, 1), Rule);
                 if (Hit(b)) chosen = i;
@@ -114,7 +114,14 @@ namespace Simulation.Map
 
         void DrawHistory(Rect r)
         {
-            var list = SettlementSystem.Instance?.Sim?.Chronicle;
+            var source = SettlementSystem.Instance?.Sim?.Chronicle;
+            if (source != null && (historyVersion < 0 || (Event.current.type == EventType.Repaint && !Input.GetMouseButton(0)
+                && (source.Count != historyVersion || (source.Count > 0 && source[source.Count-1].Text != lastEntry)))))
+            {
+                historyRows.Clear();
+                historyRows.AddRange(source);
+            }
+            var list = historyRows;
             if (list == null || list.Count == 0)
             {
                 Label(new Rect(r.x, r.y, r.width, 100), "No events recorded yet. Start the clock to follow new towns, migrations, outbreaks and raids.", paragraph, Mist);

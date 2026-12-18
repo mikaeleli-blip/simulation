@@ -19,7 +19,8 @@ which takes a few minutes once.
 ## Exploring the map
 
 The world starts paused. Select **Places** or press **F** to find an inhabited area even at world zoom.
-Search by name, choose a filter, then select a result or press Enter in the search field to visit the first match.
+Search by place or culture, choose a filter such as **Markets** or **Capitals**, then select a result or press Enter to visit the first match.
+Use **Overview** for population, grain stocks and the full settlement record, **People** for customs and faith, **Prices** for the local market and **Land** for weather and resources.
 **Back to places** returns to the list. The population strip also opens Places.
 
 Click an icon to pin its community, including food supply, trade and shortages. Switch to **Land & weather**

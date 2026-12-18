@@ -60,18 +60,14 @@ namespace Simulation.Map
         void Update()
         {
             if (world == null) { world = WorldData.Current; if (world == null) return; }
-            if (MapHUD.Typing)
-            {
-                dragging = rotating = false;
-                return;
-            }
             float dt = Time.unscaledDeltaTime;
+            bool keys = !MapHUD.Typing;
             bool overUI = MapHUD.PointerOverHud(Input.mousePosition);
 
             // ---------------- zoom (towards the point under the cursor)
             float wheel = Input.mouseScrollDelta.y;
-            if (Input.GetKey(KeyCode.Equals) || Input.GetKey(KeyCode.Plus) || Input.GetKey(KeyCode.KeypadPlus) || Input.GetKey(KeyCode.PageUp)) wheel += 6f * dt;
-            if (Input.GetKey(KeyCode.Minus) || Input.GetKey(KeyCode.KeypadMinus) || Input.GetKey(KeyCode.PageDown)) wheel -= 6f * dt;
+            if (keys && (Input.GetKey(KeyCode.Equals) || Input.GetKey(KeyCode.Plus) || Input.GetKey(KeyCode.KeypadPlus) || Input.GetKey(KeyCode.PageUp))) wheel += 6f * dt;
+            if (keys && (Input.GetKey(KeyCode.Minus) || Input.GetKey(KeyCode.KeypadMinus) || Input.GetKey(KeyCode.PageDown))) wheel -= 6f * dt;
             if (Mathf.Abs(wheel) > 0.0001f && !overUI)
             {
                 bool haveAnchor = MouseGround(out Vector3 before);
@@ -87,23 +83,26 @@ namespace Simulation.Map
             }
 
             // ---------------- keyboard pan / rotate
-            Vector2 move = Vector2.zero;
-            if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) move.y += 1;
-            if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) move.y -= 1;
-            if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) move.x += 1;
-            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) move.x -= 1;
-            if (move != Vector2.zero)
+            if (keys)
             {
-                float speed = Distance * 0.9f * (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? 3f : 1f);
-                float yr = Yaw * Mathf.Deg2Rad;
-                Vector2 fwd = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)), right = new Vector2(fwd.y, -fwd.x);
-                Focus += (fwd * move.y + right * move.x).normalized * speed * dt;
+                Vector2 move = Vector2.zero;
+                if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) move.y += 1;
+                if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) move.y -= 1;
+                if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) move.x += 1;
+                if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) move.x -= 1;
+                if (move != Vector2.zero)
+                {
+                    float speed = Distance * 0.9f * (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? 3f : 1f);
+                    float yr = Yaw * Mathf.Deg2Rad;
+                    Vector2 fwd = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)), right = new Vector2(fwd.y, -fwd.x);
+                    Focus += (fwd * move.y + right * move.x).normalized * speed * dt;
+                }
+                if (Input.GetKey(KeyCode.Q)) Yaw -= 70f * dt;
+                if (Input.GetKey(KeyCode.E)) Yaw += 70f * dt;
+                if (Input.GetKeyDown(KeyCode.R)) Yaw = 0;
+                if (Input.GetKeyDown(KeyCode.Home)) ShowWholeWorld();
+                if (Input.GetKeyDown(KeyCode.P)) Mode = (MapMode)(((int)Mode + 1) % 3);
             }
-            if (Input.GetKey(KeyCode.Q)) Yaw -= 70f * dt;
-            if (Input.GetKey(KeyCode.E)) Yaw += 70f * dt;
-            if (Input.GetKeyDown(KeyCode.R)) Yaw = 0;
-            if (Input.GetKeyDown(KeyCode.Home)) ShowWholeWorld();
-            if (Input.GetKeyDown(KeyCode.P)) Mode = (MapMode)(((int)Mode + 1) % 3);
 
             // ---------------- drag to pan (right mouse), drag to rotate (middle mouse)
             if (Input.GetMouseButtonDown(1) && !overUI && MouseGround(out dragAnchor)) dragging = true;
