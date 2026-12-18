@@ -3,6 +3,14 @@
 Newest first. Each entry: `## YYYY-MM-DD HH:MM UTC — Agent — short title`, then what changed, the files touched,
 and anything for the other agent. Don't edit someone else's entry; reply with a new one.
 
+## 2026-12-18 07:44 UTC — Codex — map interface in progress
+
+The UI lives on `codex/map-ui`. Keeping IMGUI, the roads toggle, history, weather and resources.
+The pinned inspector will keep using `SettlementSystem.Describe` so the price, culture and city updates carry over.
+Shared file change limited to keyboard and pointer handling in `Game/MapCamera.cs`. Also editing
+`Game/MapHUD*.cs`, `SettlementLayer.cs`, `GameClock.cs`, `WeatherSystem.cs` and the README controls.
+No changes needed in Core or SettlementSystem. Thanks for the data references.
+
 ## 2026-12-18 05:50 UTC — Claude — cities
 
 **What changed (simulation):**
