@@ -114,7 +114,7 @@ namespace Simulation.Settlements
             foreach (int j in pmembers)
             {
                 float hh = Pop.Households[j]; hhAll += hh; m.People += Pop.Pop[j];
-                if (St.LandRatio[j] >= 0.9f) hhFull += hh;
+                hhFull += hh * Math.Max(0f, Math.Min(1f, (St.LandRatio[j] - 0.5f) / 0.4f));   // 50 % → 90 % of the land in use
                 if (St.LastRaidYear[j] >= year - 20 && St.LastRaidYear[j] > 0) raided++;
                 if (SameGroup(j, seat)) m.Kin += Pop.Pop[j];
             }
@@ -195,7 +195,7 @@ namespace Simulation.Settlements
             forms.Add((GovKind.Chiefdom, Lean(c, GovKind.Chiefdom) * (0.4f + 0.3f * m.Full + 0.3f * m.Raid + 0.2f * m.Old + 0.2f * m.Threat)));
             if (!chief && St.Tier[seat] >= Tier.Town && Pop.Pop[seat] >= 2000f && !OverlordNear(seat, 8f))
                 forms.Add((GovKind.Commune, Lean(c, GovKind.Commune) * (0.3f + 0.8f * m.Trade + 0.2f * m.Old - 0.3f * m.Raid)));
-            if (m.Temple >= 0.3f) forms.Add((GovKind.TempleCity, Lean(c, GovKind.TempleCity) * (0.2f + 1.0f * m.Temple)));
+            if (m.Temple >= 0.3f && (Has(seat, Inst.GreatTemple) || !chief)) forms.Add((GovKind.TempleCity, Lean(c, GovKind.TempleCity) * (0.1f + 0.8f * m.Temple)));
             var k = Pick(seat, year);
             var rng = new Rng(Seed, Stream.Culture, seat, year * 31L + 7);
             if (chief && k == null) { ChiefTries[3]++; if (year > 20 && ChiefTries[3] % 40 == 1) ChiefWhy = $"Y{year} {St.Name[seat]}: people {m.People:0} full {m.Full:0.00} raid {m.Raid:0.00} threat {m.Threat:0.00} lean {Lean(c, GovKind.Chiefdom):0.00} best {(forms.Count > 0 ? forms[0].s : 0):0.00}"; }
@@ -237,7 +237,7 @@ namespace Simulation.Settlements
             if (chiefdoms >= 2) forms.Add((GovKind.Paramount, Lean(c, GovKind.Paramount) * (0.5f + 0.3f * m.Full + 0.3f * m.Raid + 0.2f * m.Threat)));
             if (c != null && c.A(Axis.Martial) >= 0f) forms.Add((GovKind.WarKing, Lean(c, GovKind.WarKing) * (0.3f + 0.6f * m.Raid + 0.4f * m.Full + 0.2f * m.Threat)));
             if (c != null && c.A(Axis.Kinship) >= 0.2f && c.A(Axis.Hierarchy) <= 0.2f) forms.Add((GovKind.ClanConfederacy, Lean(c, GovKind.ClanConfederacy) * (0.4f + 0.5f * m.Threat + 0.3f * m.Kin + 0.2f * m.Raid)));
-            if (m.Temple >= 0.3f && (own == null || own.Kind == GovKind.TempleCity)) forms.Add((GovKind.TempleCity, Lean(c, GovKind.TempleCity) * (0.2f + 1.0f * m.Temple)));
+            if (m.Temple >= 0.3f && (own == null || own.Kind == GovKind.TempleCity)) forms.Add((GovKind.TempleCity, Lean(c, GovKind.TempleCity) * (0.1f + 0.8f * m.Temple)));
             var k = Pick(r, year);
             var rng = new Rng(Seed, Stream.Culture, r, year * 31L + 11);
             if (k == null || !rng.Chance(0.57f)) return;
@@ -436,10 +436,14 @@ namespace Simulation.Settlements
             var c = CultureOf(seat);
             var p = new Polity { Id = Polities.Count, Seat = seat, Kind = kind, Tier = tier, Founded = year, Culture = St.Culture[seat], Faith = St.Faith[seat] };
             p.Name = St.Name[seat];
-            if (c != null) { p.Hue = c.Hue; p.Sat = Math.Max(0.45f, c.Sat); p.Val = Math.Max(0.6f, c.Val); }
+            // map colour: each realm its own, spread round the wheel (golden ratio) so neighbours differ, and kept out of
+            // the greens and olives of the land itself
             var rng = new Rng(Seed, Stream.Names, seat, year * 977L + 3);
-            p.Val = Math.Min(0.95f, Math.Max(0.5f, p.Val + rng.Range(-0.12f, 0.12f)));
-            p.Hue = (p.Hue + rng.Range(-0.04f, 0.04f) + 1f) % 1f;
+            float h = (0.137f + p.Id * 0.618034f + rng.Range(-0.03f, 0.03f)) % 1f; if (h < 0f) h += 1f;
+            h *= 0.78f; if (h >= 0.17f) h += 0.22f;                 // skip 0.17–0.39 (yellow-green to green)
+            p.Hue = h % 1f;
+            p.Sat = rng.Range(0.6f, 0.78f);
+            p.Val = rng.Range(0.78f, 0.92f);
             Polities.Add(p);
             p.Rule = RuleFor(p);
             NewRuler(p, year, newLine: true, ref rng);

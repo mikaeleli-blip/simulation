@@ -212,7 +212,8 @@ lowest lord.
   and every 10 years, by a cost-weighted spread from every place: hamlets reach 6 km, villages 9, towns 16, cities 24
   (+3 for a market, ×1.3 inside a realm), measured in walking cost over the terrain, so mountains and water hold borders.
   Horse-lord clans in a realm claim open grass and steppe up to 70 km. `TerritoryVersion` counts rebuilds.
-- **On the map** (`Game/RealmLayer.cs`): each realm's land is tinted in its colour (a vassal's a shade darker), with ink
+- **On the map** (`Game/RealmLayer.cs`): each realm's land is tinted in its own colour (spread round the colour wheel so
+  neighbours differ, and kept out of the land's greens; a vassal's a shade darker), with ink
   borders between realms and faint ones between a realm's vassals. B toggles it (`RealmLayer.ShowRealms`).
   Free and wild land stay untinted.
 

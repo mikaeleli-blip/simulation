@@ -36,7 +36,7 @@ namespace Simulation.Map
             var sys = SettlementSystem.Instance;
             var sim = sys != null ? sys.Sim : null;
             bool ready = sim != null && sim.Territory.Length > 0;
-            Shader.SetGlobalFloat("_RealmStrength", ShowRealms && ready ? 0.42f : 0f);
+            Shader.SetGlobalFloat("_RealmStrength", ShowRealms && ready ? 0.5f : 0f);
             if (!ready || sim.TerritoryVersion == builtVersion) return;
             Rebuild(sim);
             builtVersion = sim.TerritoryVersion;

@@ -34,6 +34,6 @@ namespace Simulation.Settlements
         public readonly List<int> Vassals = new List<int>();
         public int Places, People;                   // directly ruled (this realm's own places)
         public int RealmPlaces, RealmPeople;         // with all its vassals
-        public float Hue, Sat = 0.55f, Val = 0.75f;  // map colour (from the ruling people's hue)
+        public float Hue, Sat = 0.55f, Val = 0.75f;  // map colour: each realm its own, away from the land's greens
     }
 }
