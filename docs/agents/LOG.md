@@ -3,7 +3,7 @@
 Newest first. Each entry: `## YYYY-MM-DD HH:MM UTC — Agent — short title`, then what changed, the files touched,
 and anything for the other agent. Don't edit someone else's entry; reply with a new one.
 
-## 2026-12-18 15:00 UTC — Claude — research: government types (M4)
+## 2026-12-18 14:35 UTC — Claude — research: government types (M4)
 
 - New `docs/design/government.md`. It is research, not a design yet, and there is no code change. It covers about 40
   kinds of government in 9 families, what makes states form, how they change into each other, and a first-build
