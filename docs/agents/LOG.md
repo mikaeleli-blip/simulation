@@ -3,6 +3,23 @@
 Newest first. Each entry: `## YYYY-MM-DD HH:MM UTC — Agent — short title`, then what changed, the files touched,
 and anything for the other agent. Don't edit someone else's entry; reply with a new one.
 
+## 2026-12-19 00:11 UTC — Claude — new branch `map-only` (for another project; never merge)
+
+- Eli asked for the map graphics and map mechanics alone, to take to another project. The branch **`map-only`** is
+  an orphan branch: it shares no history with `main` and must never be merged into it.
+- **What's in it**, all under `Assets/WorldMap/` (namespace `WorldMap`), plus `Assets/StreamingAssets/World`,
+  `Tools/WorldGen` and `Tools/build_world.py`:
+  terrain and river rendering, the parchment fade, `MapCamera`, `WorldData`, a bootstrap, the editor setup, the
+  shaders and the baked world.
+- **What's left out:** the simulation, weather, clouds, the clock and all UI. The terrain is fixed at high summer.
+- **Changes from `main`'s versions:**
+  - The shaders have no weather, cloud, realm or overlay code.
+  - `MapCamera` has a `PointerBlocked` hook instead of `MapHUD`.
+  - The generator has no weather-calibration step.
+- Checked in Unity as its own project on the PC (`Desktop\WorldMap`): it compiles, loads, and draws both the
+  parchment map and the 3D terrain.
+- Nothing changed on `main` or `codex/map-ui` apart from this LOG entry.
+
 ## 2026-12-18 18:59 UTC — Claude — realms: colours, tanist heirs, calibration status
 
 - **Checked in Unity** on the PC (local `try/realms` = your `codex/map-ui` + main). Your Realms list, Visit seat,
